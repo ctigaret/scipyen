@@ -278,7 +278,7 @@ import core.signalprocessing as sigp
 from core import sysutils
 from core import tiwt # noqa: F401
 from core import xmlutils # noqa: F401
-from core.treedict import TreeDict
+from core.treedict import TreeDict  # noqa: F401
 
 from core.scipyen_config import (markConfigurable, confuse,  # noqa: F401
                                  saveWindowSettings, loadWindowSettings, )
@@ -329,7 +329,7 @@ from . import quickdialog as qd
 # from .resources import resources_rc #as resources_rc
 # from .resources import icons_rc
 if __has_PySide6__:
-    from .resources.pyside6 import breeze_icons_rc
+    from .resources.pyside6 import breeze_icons_rc # noqa: I001
     from .resources.pyside6 import breeze_dark_icons_rc
     from .resources.pyside6 import extra_icons_rc
     from .resources.pyside6 import images_rc
@@ -5637,8 +5637,10 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         # saveVars.triggered.connect(self.slot_saveSelectedVariables)
         saveVars.hovered.connect(self._slot_showActionStatusMessage_)
 
-        if all([isinstance(self.workspace[v], (pd.DataFrame, pd.Series, neo.basesignal.BaseSignal, neo.SpikeTrain, np.ndarray))] for v in varnames):
-            if not any([isinstance(self.workspace[v], np.ndarray) and self.workspace[v].ndim > 2 for v in varnames]):
+        objects = tuple(self.workspace[name] for name in varnames)
+
+        if all(isinstance(obj, (pd.DataFrame, pd.Series, neo.basesignal.BaseSignal, neo.SpikeTrain, np.ndarray)) for obj in objects):
+            if not any((isinstance(obj, np.ndarray) and obj.ndim > 2) for obj in objects):
                 exportCSVAction = cm.addAction(
                     "Export as CSV")
                 exportCSVAction.triggered.connect(self.slot_multiExportToCsv)
@@ -5651,22 +5653,22 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 exportCSVAction.hovered.connect(
                     self._slot_showActionStatusMessage_)
 
-        if all([isinstance(self.workspace[v], str) for v in varnames]):
+        if all([isinstance(obj, str) for obj in objects]):
             exportTextAction = cm.addAction("Save as plain text file")
             exportTextAction.triggered.connect(self.slot_exportSelectedVariablesText)
-            if all([strutils.is_html(self.workspace[v]) for v in varnames]):
+            if all(strutils.is_html(obj) for obj in objects):
                 exportHTMLAction = cm.addAction("Save as HTML file")
                 exportHTMLAction.triggered.connect(self.slot_exportSelectedVariablesAsHTML)
-            elif all([strutils.is_svg(self.workspace[v]) for v in varnames]):
+            elif all(strutils.is_svg(obj) for obj in objects):
                 exportXMLAction = cm.addAction("Save as SVG file")
                 exportXMLAction.triggered.connect(self.slot_exportSelectedVariablesAsSVG)
-            elif all([strutils.is_markdown(self.workspace[v]) for v in varnames]):
+            elif all(strutils.is_markdown(obj) for obj in objects):
                 exportXMLAction = cm.addAction("Save as Markdown file")
                 exportXMLAction.triggered.connect(self.slot_exportSelectedVariablesAsMarkdown)
-            elif all([strutils.is_ReST(self.workspace[v]) for v in varnames]):
+            elif all(strutils.is_ReST(obj) for obj in objects):
                 exportXMLAction = cm.addAction("Save as ReStructuredText file")
                 exportXMLAction.triggered.connect(self.slot_exportSelectedVariablesAsReST)
-            elif all([strutils.is_xml(self.workspace[v]) for v in varnames]):
+            elif all(strutils.is_xml(obj) for obj in objects):
                 exportXMLAction = cm.addAction("Save as XML file")
                 exportXMLAction.triggered.connect(self.slot_exportSelectedVariablesAsXML)
 
@@ -5681,14 +5683,13 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             ns = self.external_console.window.find_tab_title(
                 self.external_console.window.active_frontend)
             cm.addSeparator()
-            copyVarToActiveExternalNamespace = cm.addAction(
-                "Copy to %s namespace" % ns)
+            copyVarToActiveExternalNamespace = cm.addAction(f"Copy to {ns} namespace")
             copyVarToActiveExternalNamespace.setToolTip(
-                "Copies selected variable to the namespace of the active external kernel namespace (currently %s)" % ns)
+                f"Copies selected variable to the namespace of the active external kernel namespace (currently {ns})")
             copyVarToActiveExternalNamespace.setStatusTip(
-                "Copies selected variable to the namespace of the active external kernel namespace (currently %s)" % ns)
+                f"Copies selected variable to the namespace of the active external kernel namespace (currently {ns})")
             copyVarToActiveExternalNamespace.setWhatsThis(
-                "Copies selected variable to the namespace of the active external kernel namespace (currently %s)" % ns)
+                f"Copies selected variable to the namespace of the active external kernel namespace (currently {ns})")
             copyVarToActiveExternalNamespace.triggered.connect(
                 self._slot_copyToExternalWS)
 
