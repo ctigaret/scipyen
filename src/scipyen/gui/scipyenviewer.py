@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+# $Id: scipyenviewer.py $
 # SPDX-FileCopyrightText: 2024 Cezar M. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-License-Identifier: LGPL-2.1-or-later
@@ -11,7 +11,7 @@ from dataclasses import MISSING
 from abc import (ABC, ABCMeta, abstractmethod,) # noqa
 from traitlets import Bunch
 #from abc import (abstractmethod,)
-# import qtpy # noqa
+# import qtpy
 from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork) #, QtDBus) # noqa
 from qtpy.QtCore import (Signal, Slot, Property,) # noqa
 __has_PySide6__ = False
@@ -19,8 +19,8 @@ __has_PyQt6__ = False
 # __has_sip__ = False
 if os.environ["QT_API"] == "pyside6":
     __has_PySide6__ = True
-    # import PySide6 # noqa
-    # from PySide6 import Shiboken # noqa
+    # import PySide6
+    # from PySide6 import Shiboken
     # from PySide6.QtCore import (Signal, Slot, Property,)
     # from PySide6.QtUiTools import loadUiType # -- A-HA!
     QAction = QtGui.QAction
@@ -30,8 +30,8 @@ else:
     if os.environ["QT_API"] == "pyqt6":
         __has_PyQt6__ = True
 
-    # from qtpy import sip # noqa
-    # from qtpy.uic import loadUiType # noqa
+    # from qtpy import sip
+    # from qtpy.uic import loadUiType
     QAction = QtWidgets.QAction
     QActionGroup = QtWidgets.QActionGroup
     QShortcut = QtWidgets.QShortcut
@@ -46,9 +46,9 @@ if sys.platform == "linux":
         __has_qtdbus__ = False
 
 
-from core.utilities import safewrapper
+from core.utilities import safewrapper  # noqa: I001
 from core import desktoputils
-from core.qtutils import qVariant #, QVariantType, fromQVariant)
+from core.qtutils import qVariant, SignalBlocker #, QVariantType, fromQVariant)
 # from core import workspacefunctions as wfunc
 # from .workspacegui import (WorkspaceGuiMixin, _X11WMBridge_,
 #                            saveWindowSettings, loadWindowSettings)
@@ -171,12 +171,12 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
 
     # tuple of 2-tuples (python type, priority)
     # if you don;t want this to be registered as a viewer, then make this attribute empty
-    viewer_for_types = {object:0}
+    viewer_for_types = {object:0}  # noqa: RUF012
     view_action_name = None
 
-    def __init__(self, data: object = None, parent: (QtWidgets.QMainWindow, type(None)) = None,
-                 ID:(int, type(None)) = None, win_title: (str, type(None)) = None,
-                 doc_title: (str, type(None)) = None,
+    def __init__(self, data: object | None = None, parent: QtWidgets.QMainWindow | None = None,
+                 ID: int | None = None, win_title: str | None = None,
+                 doc_title: str | None = None,
                  deleteOnClose:bool=False, **kwargs):
         r"""Constructor.
 
@@ -229,7 +229,11 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
         """
         # print(f"ScipyenViewer<{self.__class__.__name__}>.__init__ data: {type(data).__name__}")
         # print(f"ScipyenViewer<{self.__class__.__name__}>.__init__")
-        if sys.platform.startswith("win32") or os.name == "nt" or platform.uname().system == "Windows":
+        if (
+            (sys.platform.startswith("win32") or os.name == "nt" or platform.uname().system == "Windows")
+            or
+            (sys.platform.startswith("linux") and os.getenv("XDG_SESSION_TYPE").lower() == "wayland")
+            ):
             parent = None
 
         # NOTE: 2024-04-17 11:53:29
@@ -237,11 +241,11 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
         # session
         # >>> NOTE <<< you still get the "qt.qpa.wayland: Wayland does not support QWindow::requestActivate()"
         # warnings at the system console, though ⌢
-        elif sys.platform.startswith("linux") and os.getenv("XDG_SESSION_TYPE").lower() == "wayland":
-            parent = None
+        # elif sys.platform.startswith("linux") and os.getenv("XDG_SESSION_TYPE").lower() == "wayland":
+        #     parent = None
 
-        self._ready_:bool = False
-        self._grab_focus_:bool = False
+        self._ready_: bool = False
+        self._grab_focus_: bool = False
         self._alwaysShow_: bool = True
 
         # print(f"{self.__class__.__name__}.__init__(parent={parent})")
@@ -262,7 +266,7 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
         # It is up to the subclass to manage its contents.
         self._state_ = Bunch() # TODO - not used yet!!!
 
-        self._linkedViewers_ = list()
+        self._linkedViewers_ = []
 
         self._data_ = None # holds a reference to data!
 
@@ -297,12 +301,26 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
         self._global_menu_service_ = None
 
         # if not QtWidgets.qApp.testAttribute(QtCore.Qt.AA_DontUseNativeMenuBar):
-        if not QtWidgets.QApplication.instance().testAttribute(QtCore.Qt.AA_DontUseNativeMenuBar):
-            if desktoputils.is_kde() and __has_qtdbus__:
-                appMenuServiceNames = list(name for name in QtDBus.QDBusConnection.sessionBus().interface().registeredServiceNames().value() if "AppMenu" in name)
+        if (
+            (not QtWidgets.QApplication.instance().testAttribute(QtCore.Qt.AA_DontUseNativeMenuBar))
+            and (desktoputils.is_kde() and __has_qtdbus__)
+            ):
+            appMenuServiceNames = (name for name in QtDBus.QDBusConnection.sessionBus().interface().registeredServiceNames().value() if "AppMenu" in name)
 
-                if len(appMenuServiceNames):
-                    self._global_menu_service_ = appMenuServiceNames[0]
+            try:
+                self._global_menu_service_ = next(appMenuServiceNames)
+            except:
+                self._global_menu_service_ = ""
+
+
+            # if len(appMenuServiceNames):
+            #     self._global_menu_service_ = next(iter(appMenuServiceNames))
+
+            # appMenuServiceNames = [name for name in QtDBus.QDBusConnection.sessionBus().interface().registeredServiceNames().value() if "AppMenu" in name]
+            #
+            # if len(appMenuServiceNames):
+            #     self._global_menu_service_ = appMenuServiceNames[0]
+            # if desktoputils.is_kde() and __has_qtdbus__:
 
         # NOTE: 2019-11-09 09:30:38
         # _data_var_name_ is either None, or the symbol bound to the data in user's namespace
@@ -363,7 +381,7 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
             #self.activateWindow()
         #super().mousePressEvent(evt)
 
-    def _setIconSize(self, val:typing.Optional[QtCore.QSize] = None) -> None:
+    def _setIconSize(self, val: QtCore.QSize | None = None) -> None:
         if not isinstance(val, QtCore.QSize):
             val = self.scipyenWindow.iconSize()
         if self.iconSize() != val:
@@ -376,7 +394,7 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
                 if b.iconSize() != val:
                     b.setIconSize(val)
 
-    def _setToolBarIconSize(self, val:typing.Optional[QtCore.QSize]=None) -> None:
+    def _setToolBarIconSize(self, val: QtCore.QSize | None = None) -> None:
         if not isinstance(val, QtCore.QSize):
             val = self.scipyenWindow.toolBarIconSize
 
@@ -390,7 +408,7 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
                 if b.iconSize() != val:
                     b.setIconSize(val)
 
-    def _setToolBarButtonStyle(self, val:typing.Optional[QtCore.Qt.ToolButtonStyle]) -> None:
+    def _setToolBarButtonStyle(self, val: QtCore.Qt.ToolButtonStyle | None) -> None:
         if not isinstance(val, QtCore.Qt.ToolButtonStyle):
             val = self.scipyenWindow.toolBarButtonStyle
 
@@ -464,8 +482,8 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
 
             return result
 
-    def update_title(self, doc_title: typing.Optional[str] = None,
-                     win_title: typing.Optional[str] = None,
+    def update_title(self, doc_title: str | None = None,
+                     win_title: str | None = None,
                      enforce: bool = False):
         r"""Sets up the window title according to the pattern document - viewer.
 
@@ -545,7 +563,7 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
         """
         pass
 
-    def view(self, data: (object, type(None)), doc_title: (str, type(None)) = None, *args, **kwargs):
+    def view(self, data = None, doc_title: str | None = None, *args, **kwargs):
         r"""Set the data to be displayed by this viewer.
         NOTE: Should be reimplemented in the derived :class:.
         In the derived class, the function binds the data to the actual data
@@ -632,10 +650,12 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
             pass
             # print(f"{self.__class__.__name__}.setData uiParamsPrompt")
 
-        if len(args):
-            if "ObjectInspector" not in self.__class__.__name__:
-                if len(self.viewer_for_types) and not any([self._check_supports_parameter_type_(a) for a in args]):
-                    raise TypeError("Expecting one of the supported types: %s" % " ".join([s.__name__ for s in self.viewer_for_types]))
+        if (len(args)
+            and "ObjectInspector" not in self.__class__.__name__
+            and len(self.viewer_for_types)
+            and not any([self._check_supports_parameter_type_(a) for a in args])
+            ):
+            raise TypeError(f"Expecting one of the supported types: {' '.join([s.__name__ for s in self.viewer_for_types])}")
 
         get_focus = kwargs.get("get_focus", False)
         self._grab_focus_ = get_focus
@@ -671,12 +691,12 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
     @Slot()
     def _slot_update_title(self):
         if isinstance(self._docTitle_, str) and len(self._docTitle_.strip()):
-            self.setWindowTitle("%s - %s" % (self._docTitle_, self._winTitle_))
+            self.setWindowTitle(f"{self._docTitle_} - {self._winTitle_}")
 
         else:
             self.setWindowTitle(self._winTitle_)
 
-    def paintEvent(self, event:QtGui.QPaintEvent):
+    def paintEvent(self, event: QtGui.QPaintEvent):
         super().paintEvent(event)
         if self._ready_:
             return
@@ -695,7 +715,7 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
     def _set_data_(self, data: object, *args, **kwargs):
         r"""Must implement in the subclass
         """
-        pass
+        return
 
     @property
     def data(self):
@@ -760,7 +780,7 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
         return self._winTitle_
 
     @winTitle.setter
-    def winTitle(self, value: (str, type(None)) = None):
+    def winTitle(self, value: str | None = None):
         r"""Sets up a custom display name for the viewer.
 
         Calls self.update_title()
@@ -805,7 +825,7 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
             Calls self.update_title()
         """
         if not isinstance(value, (str, type(None))):
-            raise TypeError("Expecting a str, or None; got %s instead" % type(value).__name__)
+            raise TypeError(f"Expecting a str, or None; got {type(value).__name__} instead")
 
         self.update_title(doc_title=value)
 
@@ -820,15 +840,15 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
 
         self.update_title(doc_title = None, win_title = None, enforce = True)
 
-    def keyPressEvent(self, e: QtGui.QKeyEvent) -> None:
+    def keyPressEvent(self, evt: QtGui.QKeyEvent) -> None:
         # print(f"{self.__class__.__name__}.keyPressEvent({e.key()})")
-        if e.matches(QtGui.QKeySequence.Close):
-            self.closeEvent(e)
+        if evt.matches(QtGui.QKeySequence.Close):
+            self.closeEvent(evt)
         else:
-            super().keyPressEvent(e)
-            e.accept()
+            super().keyPressEvent(evt)
+            evt.accept()
 
-    def closeEvent(self, evt:QtCore.QEvent):
+    def closeEvent(self, evt: QtCore.QEvent):
         r"""All viewers in Scipyen should behave consistently.
         However, this may by reimplemented in derived classes.
         """
@@ -855,7 +875,7 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
 
             self.sig_closeMe.emit()
 
-    def event(self, evt:QtCore.QEvent):
+    def event(self, evt: QtCore.QEvent):
         r"""Generic event handler
         NOTE: This can be reimplemented in the derived :class:
         """
@@ -1109,14 +1129,14 @@ class ScipyenFrameViewer(ScipyenViewer):
     # index of the frame in the data
     frameChanged            = Signal(int, name="frameChanged")
 
-    def __init__(self, data: typing.Optional[object] = None,
-                 parent: typing.Optional[QtWidgets.QMainWindow] = None,
-                 ID: typing.Optional[int] = None,
-                 win_title: typing.Optional[str] = None,
-                 doc_title: typing.Optional[str] = None,
-                 frameIndex: typing.Optional[typing.Union[int, tuple, list, range, slice]] = None,
-                 currentFrame: typing.Optional[int] = None,
-                 missingFrameValue:typing.Optional[object]=None, *args, **kwargs):
+    def __init__(self, data = None,
+                 parent: QtWidgets.QMainWindow | None = None,
+                 ID: int | None = None,
+                 win_title: str | None = None,
+                 doc_title: str | None = None,
+                 frameIndex: int | tuple | list | range | slice | None = None,
+                 currentFrame: int | None = None,
+                 missingFrameValue = None, *args, **kwargs):
         r"""Constructor for ScipyenFrameViewer.
 
         Parameters:
@@ -1253,7 +1273,7 @@ class ScipyenFrameViewer(ScipyenViewer):
         return self._frameIndex_
 
     @frameIndex.setter
-    def frameIndex(self, value:typing.Optional[typing.Union[tuple, list, range]]=None):
+    def frameIndex(self, value: tuple | list | range | None = None):
         if value is None:
             self._frameIndex_ = range(self.nFrames)
             return
@@ -1294,7 +1314,7 @@ class ScipyenFrameViewer(ScipyenViewer):
         return self._current_frame_index_
 
     @currentFrame.setter
-    def currentFrame(self, value:int):
+    def currentFrame(self, value: int):
         r"""Sets value of the current frame (to be displayed).
 
         The function actually sets the index into the current frame index; when
@@ -1320,7 +1340,7 @@ class ScipyenFrameViewer(ScipyenViewer):
         # widgets which we want to prevent from emitting signals, temporarily
         # signals from widgets in this list will be blocked for the lifetime of
         # this list (i.e. until and just before the function returns)
-        blocked_signal_emitters = list()
+        blocked_signal_emitters = []
 
         if isinstance(self._frames_slider_, QtWidgets.QSlider):
             blocked_signal_emitters.append(self._frames_slider_)
@@ -1332,16 +1352,17 @@ class ScipyenFrameViewer(ScipyenViewer):
             blocked_signal_emitters.append(self._frames_spinBoxSlider_)
 
         if len(blocked_signal_emitters):
-            signalBlockers = [QtCore.QSignalBlocker(w) for w in blocked_signal_emitters] # noqa
+            with SignalBlocker((w for w in blocked_signal_emitters)):
+            # signalBlockers = [QtCore.QSignalBlocker(w) for w in blocked_signal_emitters] # noqa
 
-            if isinstance(self._frames_slider_, QtWidgets.QSlider):
-                self._frames_slider_.setValue(value)
+                if isinstance(self._frames_slider_, QtWidgets.QSlider):
+                    self._frames_slider_.setValue(value)
 
-            if isinstance(self._frames_spinner_, QtWidgets.QSpinBox):
-                self._frames_spinner_.setValue(value)
+                if isinstance(self._frames_spinner_, QtWidgets.QSpinBox):
+                    self._frames_spinner_.setValue(value)
 
-            if isinstance(getattr(self, "_frames_spinBoxSlider_", None), SpinBoxSlider):
-                self._frames_spinBoxSlider_.setValue(value)
+                if isinstance(getattr(self, "_frames_spinBoxSlider_", None), SpinBoxSlider):
+                    self._frames_spinBoxSlider_.setValue(value)
 
         self.displayFrame()
 
@@ -1452,7 +1473,7 @@ class ScipyenFrameViewer(ScipyenViewer):
 
     @Slot(int)
     @safewrapper
-    def slot_setFrameNumber(self, value:typing.Union[int, type(MISSING), type(NA), type(None), float]):
+    def slot_setFrameNumber(self, value: int):
         r"""Drives frame navigation from the GUI.
 
         The valueChanged signal of the widget used to select the index of the
@@ -1478,5 +1499,8 @@ class ScipyenFrameViewer(ScipyenViewer):
             # indexing in ScanData, see ScanData.framesMap)
             for viewer in self.linkedViewers:
                 viewer.currentFrame = value
+
+        else:
+            raise TypeError(f"Expecting an int; instead got a {type(value).__name__}")
 
 

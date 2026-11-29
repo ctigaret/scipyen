@@ -191,7 +191,7 @@ class ObjectInspector(ScipyenViewer):
         self._showIntrospection_: bool = kwargs.get("introspect", False)
         self._showCallables_: bool = kwargs.get("showCallables", False)
         self._showValuesOnly_: bool = kwargs.get("showValuesOnly", True)
-        self._useTableEditor_ = useTableEditor
+        # self._useTableEditor_ = useTableEditor
         self._readOnly_ = readOnly is True
         self._alwaysSortRows_: bool = False
         self._showInlineTables_: bool = False
@@ -284,7 +284,7 @@ class ObjectInspector(ScipyenViewer):
 
         expandAllAction = self.toolBar.addAction(
             QtGui.QIcon.fromTheme("expand-all"), "Expand All")
-        expandAllAction.triggered.connect(self.treeView.slot_expandAll)
+        expandAllAction.triggered.connect(self.treeView.expandAllToolButton)
 
         resizeColumnsAction = self.toolBar.addAction(
             QtGui.QIcon.fromTheme("resizecol"), "Fit Columns Size to Contents")
@@ -529,15 +529,13 @@ class ObjectInspector(ScipyenViewer):
             worker.signals.signal_Finished.connect(self._slot_treeViewPopulated)
             worker.run()
 
-        else:
-            # print(f"\n\nsame data -> objName = {objName}; top title = {self._top_title_}")
-            if (
+        elif(
                 isinstance(objName, str)
                 and len(objName.strip())
                 and self._top_title_ != objName
-                ):
-                self._top_title_ = objName
-                self.treeView.setRootName(self._top_title_)
+            ):
+            self._top_title_ = objName
+            self.treeView.setRootName(self._top_title_)
 
     def _populateTreeView_(self):
         if len(self._obj_cache_):
@@ -613,55 +611,6 @@ class ObjectInspector(ScipyenViewer):
         worker.signals.signal_Finished.connect(self._slot_treeViewPopulated)
         worker.run()
 
-#     @property
-#     def docTitle(self):
-#         return super().docTitle
-#
-#     @docTitle.setter
-#     def docTitle(self, value: str | None):
-#         super().docTitle = value
-#         if isinstance(value, str) and len(value.strip()):
-#             self.treeView.
-
-    # @Slot()
-    # @safewrapper
-    # def slot_showInConsole(self):
-    #     if self.scipyenWindow is None or "ScipyenWindow" not in type(self.scipyenWindow).__name__:
-    #         return
-    #
-    #     if self._obj_to_view_[0] is dataclasses.MISSING or len(self._obj_to_view_[1].strip()) == 0:
-    #         return
-    #
-    #     variable, varname = self._obj_to_view_[:2]
-    #     self._showInConsole_(variable)
-    #     self._obj_to_view_ = (dataclasses.MISSING, "")
-
-    # @Slot(QtGui.QStandardItem)
-    # def slot_itemDoubleClicked(self: typing.Self, item:QtGui.QStandardItem):
-    #     # print(f"{self.__class__.__name__}.slot_itemDoubleClicked")
-    #     askForParams = bool(
-    #         QtWidgets.QApplication.keyboardModifiers() & QtCore.Qt.ControlModifier)
-    #
-    #     if not self.model:
-    #         # print(f"\tno model")
-    #         return
-    #
-    #     if item.column() == 0:
-    #         readOnly = item.data(ReadOnlyRole) is True
-    #         obj = self.treeView.sourceModel.getDataObjectForLeaf(item)
-    #         if obj is None:
-    #             return
-    #         name = item.data(QtCore.Qt.DisplayRole)
-    #         if item.data(ObjectDataEditExternallyRole) is True:
-    #             # print(f"{self.__class__.__name__}.slot_itemDoubleClicked -> view externally")
-    #             self._editExternally_(obj, name, askForParams)
-    #
-    #         else:
-    #             # obj = self.treeView.model().getDataObjectForLeaf(item)
-    #             # name = item.data(QtCore.Qt.DisplayRole)
-    #             self.treeView.readOnly = readOnly
-    #             self.view(obj, name)
-    #             # if obj is not None:
 
     # @property
     # def alwaysSortRows(self) -> bool:
@@ -781,8 +730,22 @@ class ObjectInspector(ScipyenViewer):
             self.model.showIntrospection = self._showIntrospection_
             if self.model.modelData is not None:
                 self.slot_refreshDataDisplay()
-        with qtutils.SignalBlocker((self.showIntrospectAction, self.treeView)):
+        with qtutils.SignalBlocker(
+            (
+                self.showIntrospectAction,
+                self.showCallablesAction,
+                self.showValuesOnlyAction,
+                self.showPrivateMembersAction,
+                self.treeView
+                )
+            ):
             self.showIntrospectAction.setChecked(self._showIntrospection_)
+            for w in (
+                self.showCallablesAction,
+                self.showValuesOnlyAction,
+                self.showPrivateMembersAction,
+                ):
+                w.setEnabled(value is True)
 
     @property
     def showValuesOnly(self) -> bool:

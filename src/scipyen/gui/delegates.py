@@ -247,9 +247,11 @@ NOTE: To be used with Scipyen's custom itemmodels only
     @_makeWidget_.register(ephys_protocol.ElectrophysiologyProtocol)
     @_makeWidget_.register(ephys_pathways.PathwaysStimulationLayout)
     def __makeWidget__(self, obj: ephys_protocol.ElectrophysiologyProtocol | ephys_pathways.PathwaysStimulationLayout, name: str) -> QtWidgets.QWidget | None: # noqa
-        from gui.widgets.objectview import ObjectView
-        widget = ObjectView(parent=self, name=self._dataName_)
-        widget.setData(obj)
+        # from gui.widgets.objectview import ObjectView
+        # widget = ObjectView(parent=self, name=self._dataName_)
+        from gui.widgets.objectviewwidget import ObjectViewWidget
+        widget = ObjectViewWidget(self)
+        widget.setData(obj, name=self._dataName_)
         widget.setObjectName(f"{name}_Widget")
         return widget
 
@@ -261,7 +263,7 @@ NOTE: To be used with Scipyen's custom itemmodels only
                        name: str) -> QtWidgets.QWidget | None:
         from gui.widgets import tableeditorwidget
         widget = tableeditorwidget.TableEditorWidget(self)
-        widget.setData(obi)
+        widget.setData(obj)
         widget.setObjectName(f"{name}_Widget")
         return widget
 
@@ -1057,6 +1059,7 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
         # NOTE: 2026-06-07 11:56:17
         # external editor NEEDS a separate QMainWindow!
         # self.sig_editExternally.emit(self.sender(), index)
+        # print(f"{self.__class__.__name__}._slot_editDataExternally")
         sender = self.sender()
         if (
             isinstance(sender, QtWidgets.QPushButton)
@@ -1077,7 +1080,7 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
                 if not isinstance(dataName, str) or len(dataName.strip()) == 0:
                     dataName = f"{type(dataObject).__name__}_"
 
-                self._externalDataEditor_ = ExternalEditorDelegate(dataObject)
+                self._externalDataEditor_ = ExternalEditorDelegate(dataObject, dataName=dataName)
                 self._externalDataEditor_.sig_valueChanged.connect(self._slot_dataEditedExternally)
                 self._externalDataEditor_.sig_closing.connect(self._slot_externalEditorClosing)
 
@@ -1086,6 +1089,7 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
         # NOTE: 2026-06-07 11:56:17
         # external editor NEEDS a separate QMainWindow!
         # self.sig_editExternally.emit(self.sender(), index)
+        # print(f"{self.__class__.__name__}._slot_editDataAttributeExternally")
         sender = self.sender()
         if (
             isinstance(sender, QtWidgets.QPushButton)
@@ -1100,7 +1104,7 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
                 data = modelData[self._currentModelIndex_.row()]
                 attributeName = model._modelDataColumnHeaders_[self._currentModelIndex_.column()]
                 attributeObj = getattr(data, attributeName)
-                self._externalDataEditor_ = ExternalEditorDelegate(attributeObj)
+                self._externalDataEditor_ = ExternalEditorDelegate(attributeObj, dataName=attributeName)
                 self._externalDataEditor_.sig_valueChanged.connect(self._slot_dataAttributeEditedExternally)
                 self._externalDataEditor_.sig_closing.connect(self._slot_externalEditorClosing)
 
@@ -1628,7 +1632,7 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
 
                 if isinstance(originalData, datetime.datetime):
                     if qDate.isValid() and qTime.isValid():
-                        data = datetime.datetime(  # noqa: DTZ001
+                        data = datetime.datetime(
                             qDate.year(), qDate.month(), qDate.day(),
                             qTime.hour(), qTime.minute(), qTime.second(),
                             qTime.msec() * 1000)

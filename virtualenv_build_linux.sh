@@ -736,10 +736,20 @@ function dopyside6 ()
         else
             if [ -z ${uv_exec} ] ; then
                 pip install PySide6
+                pip install PySide6-Addons
+                pip install PySide6-Essentials
+                pip install PySide6-Pdf
+                pip install PySide6-WebEngine
+                pip install PySide6-Examples
                 pip install pyside6-utils
-                
+
             else
                 ${uv_exec} pip install PySide6
+                ${uv_exec} pip install PySide6-Addons
+                ${uv_exec} pip install PySide6-Essentials
+                ${uv_exec} pip install PySide6-Pdf
+                ${uv_exec} pip install PySide6-WebEngine
+                ${uv_exec} pip install PySide6-Examples
                 ${uv_exec} pip install pyside6-utils
             fi
             

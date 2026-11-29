@@ -5709,7 +5709,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         r"""
         Contex menu requested by workspace viewer
         """
-        indexList = self.workspaceView.selectedIndexes()
+        indexList = tuple(index for index in self.workspaceView.selectedIndexes() if index.column() == 0)
 
         if len(indexList) == 0:
             cm = QtWidgets.QMenu("Workspace", self)
@@ -5728,11 +5728,11 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
             return
 
-        # internal_var_indices = [ndx for ndx in indexList
-        #                         if self.workspaceModel.item(ndx.row(), standard_obj_summary_headers.index("Workspace")).text() == "Internal"]
-        internal_var_indices = [ndx for ndx in indexList
-                                if (self.workspaceModel.item(ndx.row(), self._wspace_headers_.index("Workspace")).text() == "Internal"
-                                    and ndx.column() == 0)]
+        internal_var_indices = tuple(ndx for ndx in indexList
+                                if self.workspaceModel.item(ndx.row(), standard_obj_summary_headers.index("Workspace")).text() == "Internal")
+        # internal_var_indices = tuple(ndx for ndx in indexList
+        #                         if (self.workspaceModel.item(ndx.row(), self._wspace_headers_.index("Workspace")).text() == "Internal"
+        #                             and ndx.column() == 0))
 
         external_var_indices = [
             ndx for ndx in indexList if ndx not in internal_var_indices]
@@ -5869,14 +5869,12 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         Presents a dialog prompting for a new variable name.
         """
-        indexList = self.workspaceView.selectedIndexes()
+        varIndexes = tuple(index for index in self.workspaceView.selectedIndexes() if index.column() == 0)
 
-        if len(indexList) != 1:
+        if len(varIndexes) != 1:
             return
 
-        item, varName = self._getWorkspaceVarItemAndName_(indexList[0])
-
-        # varName = self.workspaceModel.item(indexList[0].row(),0).text()
+        item, varName = self._getWorkspaceVarItemAndName_(varIndexes[0])
 
         dlg = qd.QuickDialog(self, "Rename variable")
         dlg.addLabel("Rename '%s'" % varName)

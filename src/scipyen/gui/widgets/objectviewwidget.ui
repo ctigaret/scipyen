@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ObjectViewWidget</class>
+ <widget class="QWidget" name="ObjectViewWidget">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>674</width>
+    <height>371</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Form</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <layout class="QHBoxLayout" name="horizontalLayout">
+     <item>
+      <widget class="QToolButton" name="refreshToolButton">
+       <property name="toolTip">
+        <string>Refresh</string>
+       </property>
+       <property name="statusTip">
+        <string>Refresh</string>
+       </property>
+       <property name="whatsThis">
+        <string>Refresh</string>
+       </property>
+       <property name="text">
+        <string>Refresh</string>
+       </property>
+       <property name="icon">
+        <iconset theme="view-refresh"/>
+       </property>
+       <property name="autoRaise">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QToolButton" name="collapseAllToolButton">
+       <property name="toolTip">
+        <string>Collapse all branches</string>
+       </property>
+       <property name="statusTip">
+        <string>Collapse all branches</string>
+       </property>
+       <property name="whatsThis">
+        <string>Collapse all branches</string>
+       </property>
+       <property name="text">
+        <string>Collapse All</string>
+       </property>
+       <property name="icon">
+        <iconset theme="collapse-all"/>
+       </property>
+       <property name="autoRaise">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QToolButton" name="expandAllToolButton">
+       <property name="toolTip">
+        <string>Expand all branches (one level)</string>
+       </property>
+       <property name="statusTip">
+        <string>Expand all branches (one level)</string>
+       </property>
+       <property name="whatsThis">
+        <string>Expand all branches (one level)</string>
+       </property>
+       <property name="text">
+        <string>Expand All</string>
+       </property>
+       <property name="icon">
+        <iconset theme="expand-all"/>
+       </property>
+       <property name="autoRaise">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QToolButton" name="resizeColumnsToolButton">
+       <property name="toolTip">
+        <string>Fit Columns Size to Contents</string>
+       </property>
+       <property name="statusTip">
+        <string>Fit Columns Size to Contents</string>
+       </property>
+       <property name="whatsThis">
+        <string>Fit Columns Size to Contents</string>
+       </property>
+       <property name="text">
+        <string>Resize Columns</string>
+       </property>
+       <property name="icon">
+        <iconset theme="resizecol"/>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QToolButton" name="inlineTablesToolButton">
+       <property name="toolTip">
+        <string>Use inline tables for tabular data</string>
+       </property>
+       <property name="statusTip">
+        <string>Use inline tables for tabular data</string>
+       </property>
+       <property name="whatsThis">
+        <string>Use inline tables for tabular data</string>
+       </property>
+       <property name="text">
+        <string>Inline Tables</string>
+       </property>
+       <property name="icon">
+        <iconset theme="table"/>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="autoRaise">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QToolButton" name="introspectToolButton">
+       <property name="toolTip">
+        <string>Show object members</string>
+       </property>
+       <property name="statusTip">
+        <string>Show object members</string>
+       </property>
+       <property name="whatsThis">
+        <string>Show object members</string>
+       </property>
+       <property name="text">
+        <string>Introspect</string>
+       </property>
+       <property name="icon">
+        <iconset theme="view-list-details"/>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="autoRaise">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QToolButton" name="valuesOnlyToolButton">
+       <property name="toolTip">
+        <string>Show value members only (hide type members)</string>
+       </property>
+       <property name="statusTip">
+        <string>Show value members only (hide type members)</string>
+       </property>
+       <property name="whatsThis">
+        <string>Show value members only (hide type members)</string>
+       </property>
+       <property name="text">
+        <string>Values only</string>
+       </property>
+       <property name="icon">
+        <iconset theme="object"/>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="autoRaise">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QToolButton" name="showCallablesToolButton">
+       <property name="toolTip">
+        <string>Show Function and Method Members</string>
+       </property>
+       <property name="statusTip">
+        <string>Show Function and Method Members</string>
+       </property>
+       <property name="whatsThis">
+        <string>Show Function and Method Members</string>
+       </property>
+       <property name="text">
+        <string>Callables</string>
+       </property>
+       <property name="icon">
+        <iconset theme="code-function"/>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="autoRaise">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QToolButton" name="showPrivateToolButton">
+       <property name="text">
+        <string>Private</string>
+       </property>
+       <property name="icon">
+        <iconset theme="view-private"/>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="autoRaise">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QToolButton" name="goFirstToolButton">
+       <property name="text">
+        <string>First view</string>
+       </property>
+       <property name="icon">
+        <iconset theme="go-first-symbolic"/>
+       </property>
+       <property name="autoRaise">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QToolButton" name="goBackToolButton">
+       <property name="text">
+        <string>Previous</string>
+       </property>
+       <property name="icon">
+        <iconset theme="go-previous-symbolic"/>
+       </property>
+       <property name="autoRaise">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QToolButton" name="goNextToolButton">
+       <property name="text">
+        <string>Next view</string>
+       </property>
+       <property name="icon">
+        <iconset theme="go-next-symbolic"/>
+       </property>
+       <property name="autoRaise">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="horizontalSpacer">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QToolButton" name="setEditableToolButton">
+       <property name="toolTip">
+        <string>Allow/Prevent Editing</string>
+       </property>
+       <property name="statusTip">
+        <string>Allow/Prevent Editing</string>
+       </property>
+       <property name="whatsThis">
+        <string>Allow/Prevent Editing</string>
+       </property>
+       <property name="text">
+        <string>Edit</string>
+       </property>
+       <property name="icon">
+        <iconset theme="object-locked"/>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="autoRaise">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="ObjectView" name="objectView"/>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>ObjectView</class>
+   <extends>QTreeView</extends>
+   <header location="global">gui.widgets.objectview</header>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>
