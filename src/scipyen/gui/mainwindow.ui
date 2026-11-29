@@ -592,7 +592,7 @@ NOTE: you can click anywhere in the row to select</string>
     <iconset theme="folder-recent"/>
    </property>
    <property name="toolTip">
-    <string>History of console commands &amp; statements</string>
+    <string/>
    </property>
    <property name="statusTip">
     <string>History of console commands &amp; statements</string>
@@ -732,6 +732,9 @@ NOTE: you can click anywhere in the row to select</string>
          <horstretch>0</horstretch>
          <verstretch>0</verstretch>
         </sizepolicy>
+       </property>
+       <property name="mouseTracking">
+        <bool>true</bool>
        </property>
        <property name="contextMenuPolicy">
         <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>

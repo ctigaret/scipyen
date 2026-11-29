@@ -4331,6 +4331,9 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             self.currentSessionTreeWidgetItem = QtWidgets.QTreeWidgetItem(
                 self.historyTreeWidget, ["Current"])
 
+            self.currentSessionTreeWidgetItem.setData(0, QtCore.Qt.ToolTipRole, "Current session")
+            self.currentSessionTreeWidgetItem.setData(1, QtCore.Qt.ToolTipRole, "Current session")
+
             # appent the current session QTreeWidgetItem to items
             items.append(self.currentSessionTreeWidgetItem)
 
@@ -4378,9 +4381,10 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             # is stored in the same local database file in the user's home directory
             self.historyTreeWidget.insertTopLevelItems(0, items)
 
-            self.historyTreeWidget.scrollToItem(self.currentSessionTreeWidgetItem)
+            # self.historyTreeWidget.scrollToItem(self.currentSessionTreeWidgetItem)
+            #
+            # self.historyTreeWidget.setCurrentItem(self.currentSessionTreeWidgetItem)
 
-            self.historyTreeWidget.setCurrentItem(self.currentSessionTreeWidgetItem)
             self.historyTreeWidget.resizeColumnToContents(0)
             # ### END   Populate historyTreeWidget with the ipython history
 
@@ -4623,13 +4627,15 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         item = QtWidgets.QTreeWidgetItem(
             self.currentSessionTreeWidgetItem, [repr(lineno), val])
+        item.setData(0, QtCore.Qt.ToolTipRole, val)
+        item.setData(1, QtCore.Qt.ToolTipRole, val)
 
         for col in range(item.columnCount()):
             item.setFont(col, font)
 
         self.historyTreeWidget.addTopLevelItem(item)
-        self.historyTreeWidget.scrollToItem(item)
-        self.historyTreeWidget.setCurrentItem(item)
+        # self.historyTreeWidget.scrollToItem(item)
+        # self.historyTreeWidget.setCurrentItem(item)
 
         if mustUpdateSessionID:
             self.currentSessionID = self.historyAccessor.get_last_session_id()
@@ -4877,8 +4883,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     def slot_newViewerMenuAction(self):
         r"""Slot for creating new viewer directly from Windows/Create New menu
         """
-        win = self.newViewer(self.sender().text()
-                             )  # inherited: WindowManager.newViewer
+        win = self.newViewer(self.sender().text())  # inherited: WindowManager.newViewer
 
     @Slot(QtCore.QPoint)
     @safewrapper
@@ -4899,10 +4904,10 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         cm.popup(self.historyTreeWidget.mapToGlobal(point), copyHistorySelection)
 
     def _getHistoryTreeWidgetSessionCode_(self, item: QtWidgets.QTreeWidgetItem, /,
-                                asString:bool=True,
-                                lineNumbers:bool=False,
-                                withHeader:bool = False,
-                                skipEmpty:bool=False):
+                                asString: bool = True,
+                                lineNumbers: bool = False,
+                                withHeader: bool = False,
+                                skipEmpty: bool = False):
         r"""Gets the line codes from a selected session in the history tree widget.
     This method does NOT access IPython history database.
     """
@@ -4949,11 +4954,11 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         return ret
 
-    def _getHistoryBlockAsCode_(self, magic:typing.Optional[str]=None, /, lineNumbers:bool = False,
-                                skipEmptySessions:bool=False,
-                                withHeader:bool=False,
-                                suggestTitle:bool=False,
-                                newLineAtEnd:bool=True) -> str:
+    def _getHistoryBlockAsCode_(self, magic: str | None = None, /, lineNumbers: bool = False,
+                                skipEmptySessions: bool = False,
+                                withHeader: bool = False,
+                                suggestTitle: bool = False,
+                                newLineAtEnd: bool = True) -> str:
         r"""Generates a string by concatenating commands from the history.
     Commands are selected in the Command History tree widget.
 
@@ -5208,7 +5213,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         return cmd
 
-    def _historySessionInfo_(self, session:int, /, asString:bool=False) -> typing.Union[str, typing.Sequence[str]] | None:
+    def _historySessionInfo_(self, session:int, /, asString:bool=False) -> str | typing.Sequence[str] | None:
         r"""Create a QTreeWidgetItem with session info.
         The QTreeWidgetItem is owned by self.historyTreeWidget.
         Alternatively, outputs a string for saving to file.
@@ -5247,8 +5252,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         return [sessionInfoText, sessionTimes]
 
-    def _historyLineInfo_(self, line:int, inline:str, /,
-                          asString:bool = False, lineNumbers:bool = True) -> typing.Union[str, list[str]]:
+    def _historyLineInfo_(self, line: int, inline: str, /,
+                          asString: bool = False, lineNumbers: bool = True) -> str | list[str]:
         r"""Returns the lines of code in a history session.
 
         WARNING: This method accesses the IPython history database.
