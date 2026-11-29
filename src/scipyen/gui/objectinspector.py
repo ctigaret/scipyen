@@ -284,7 +284,7 @@ class ObjectInspector(ScipyenViewer):
 
         expandAllAction = self.toolBar.addAction(
             QtGui.QIcon.fromTheme("expand-all"), "Expand All")
-        expandAllAction.triggered.connect(self.treeView.expandAllToolButton)
+        expandAllAction.triggered.connect(self.treeView.slot_expandAll)
 
         resizeColumnsAction = self.toolBar.addAction(
             QtGui.QIcon.fromTheme("resizecol"), "Fit Columns Size to Contents")
