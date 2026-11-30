@@ -4393,21 +4393,19 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                     sessionNo = session  # cache the session
                     sessionInfo = self._historySessionInfo_(sessionNo)
                     sessionItem = QtWidgets.QTreeWidgetItem(self.historyTreeWidget, sessionInfo)
-                    sessionItem.setData(1, QtCore.Qt.ToolTipRole, f"Session: {sessionInfo}")
-                    sessionItem.setToolTip(1, QtCore.Qt.ToolTipRole, f"Session: {sessionInfo}")
-                    sessionItem.setStatusTip(1, QtCore.Qt.ToolTipRole, f"Session: {sessionInfo}")
-                    sessionItem.setWhatsThis(1, QtCore.Qt.ToolTipRole, f"Session number, start - end date & time")
+                    sessionItem.setToolTip(1, f"Session: {sessionInfo}")
+                    sessionItem.setStatusTip(1, f"Session: {sessionInfo}")
+                    sessionItem.setWhatsThis(1, "Session number, start - end date & time")
                     for col in range(sessionItem.columnCount()):
                         sessionItem.setFont(col, font)
                     items.append(sessionItem)
 
                 sessionLine = self._historyLineInfo_(line, inline)
                 lineItem = QtWidgets.QTreeWidgetItem(sessionItem, sessionLine)
-                lineItem.setData(1, QtCore.Qt.ToolTipRole, sessionLine)
-                # lineItem.setToolTip(0, QtCore.Qt.ToolTipRole, "Code line")
-                lineItem.setToolTip(1, QtCore.Qt.ToolTipRole, sessionLine)
-                lineItem.setStatusTip(1, QtCore.Qt.ToolTipRole, "Double-click or drag and drop to console to execute this code")
-                lineItem.setWhatsThis(1, QtCore.Qt.ToolTipRole, "Double-click or drag and drop to console to execute this code")
+                # lineItem.setToolTip(0, "Code line")
+                lineItem.setToolTip(1, sessionLine[1])
+                lineItem.setStatusTip(1, "Double-click or drag and drop to console to execute this code")
+                lineItem.setWhatsThis(1, "Double-click or drag and drop to console to execute this code")
                 for col in range(lineItem.columnCount()):
                     lineItem.setFont(col, font)
                 items.append(lineItem)
@@ -4714,10 +4712,10 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         item = QtWidgets.QTreeWidgetItem(
             self.currentSessionTreeWidgetItem, [repr(lineno), val])
         # item.setData(0, QtCore.Qt.ToolTipRole, val)
-        item.setData(1, QtCore.Qt.ToolTipRole, val)
-        item.setToolTip(1, QtCore.Qt.ToolTipRole, val)
-        item.setStatusTip(1, QtCore.Qt.ToolTipRole, "Double-click or drag and drop to console to execute this code")
-        item.setWhatsThis(1, QtCore.Qt.ToolTipRole, "Double-click or drag and drop to console to execute this code")
+        # item.setData(1, QtCore.Qt.ToolTipRole, val)
+        item.setToolTip(1, val)
+        item.setStatusTip(1, "Double-click or drag and drop to console to execute this code")
+        item.setWhatsThis(1, "Double-click or drag and drop to console to execute this code")
 
         for col in range(item.columnCount()):
             item.setFont(col, font)
@@ -5736,19 +5734,13 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         objects = tuple(self.workspace[name] for name in varnames)
 
-        if all(isinstance(obj, (pd.DataFrame, pd.Series, neo.basesignal.BaseSignal, neo.SpikeTrain, np.ndarray)) for obj in objects):
-            if not any((isinstance(obj, np.ndarray) and obj.ndim > 2) for obj in objects):
-                exportCSVAction = cm.addAction(
-                    "Export as CSV")
-                exportCSVAction.triggered.connect(self.slot_multiExportToCsv)
-                exportCSVAction.setToolTip(
-                    "Export as comma-separated ASCII files")
-                exportCSVAction.setStatusTip(
-                    "Export as comma-separated ASCII file")
-                exportCSVAction.setWhatsThis(
-                    "Export as comma-separated ASCII file")
-                exportCSVAction.hovered.connect(
-                    self._slot_showActionStatusMessage_)
+        if all(isinstance(obj, (pd.DataFrame, pd.Series, neo.basesignal.BaseSignal, neo.SpikeTrain, np.ndarray)) and obj.ndim > 2 for obj in objects):
+            exportCSVAction = cm.addAction("Export as CSV")
+            exportCSVAction.triggered.connect(self.slot_multiExportToCsv)
+            exportCSVAction.setToolTip("Export as comma-separated ASCII files")
+            exportCSVAction.setStatusTip("Export as comma-separated ASCII file")
+            exportCSVAction.setWhatsThis("Export as comma-separated ASCII file")
+            exportCSVAction.hovered.connect(self._slot_showActionStatusMessage_)
 
         if all([isinstance(obj, str) for obj in objects]):
             exportTextAction = cm.addAction("Save as plain text file")
