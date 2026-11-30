@@ -212,15 +212,27 @@
      <addaction name="menuIcon_Sizes"/>
      <addaction name="actionUse_Native_Menu_Bar"/>
     </widget>
+    <widget class="QMenu" name="menuCommand_History">
+     <property name="title">
+      <string>Command History</string>
+     </property>
+     <property name="icon">
+      <iconset theme="view-history"/>
+     </property>
+     <addaction name="actionAuto_Select_Last_Command"/>
+     <addaction name="actionScroll_To_Last_Command"/>
+     <addaction name="actionSet_Go_To_Last_Command_On_Startup"/>
+     <addaction name="useLastHistoryCommandSearchAction"/>
+    </widget>
     <addaction name="actionAuto_launch_Script_Manager"/>
-    <addaction name="menuCode_editor"/>
     <addaction name="actionAuto_delete_viewer"/>
+    <addaction name="menuCode_editor"/>
     <addaction name="actionSet_user_plugins_directory"/>
     <addaction name="actionConfigure_external_HDF_viewer"/>
-    <addaction name="useLastHistoryCommandSearchAction"/>
     <addaction name="actionUseShellAutomagic"/>
     <addaction name="separator"/>
     <addaction name="menuAppearance"/>
+    <addaction name="menuCommand_History"/>
     <addaction name="menuFileNavigation"/>
    </widget>
    <widget class="QMenu" name="menuConsoles">
@@ -632,6 +644,28 @@ NOTE: you can click anywhere in the row to select</string>
          </property>
          <property name="icon">
           <iconset theme="run-build"/>
+         </property>
+         <property name="autoRaise">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QToolButton" name="goToLastCommandToolButton">
+         <property name="toolTip">
+          <string>Go to last executed command</string>
+         </property>
+         <property name="statusTip">
+          <string>Go to last executed command</string>
+         </property>
+         <property name="whatsThis">
+          <string>Go to last executed command</string>
+         </property>
+         <property name="text">
+          <string>Last command</string>
+         </property>
+         <property name="icon">
+          <iconset theme="selection-lower"/>
          </property>
          <property name="autoRaise">
           <bool>true</bool>
@@ -2090,6 +2124,39 @@ NOTE: you can click anywhere in the row to select</string>
    </property>
    <property name="text">
     <string>Column View</string>
+   </property>
+  </action>
+  <action name="actionAuto_Select_Last_Command">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset theme="selection"/>
+   </property>
+   <property name="text">
+    <string>Auto Select Last Command</string>
+   </property>
+  </action>
+  <action name="actionScroll_To_Last_Command">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset theme="selection-lower"/>
+   </property>
+   <property name="text">
+    <string>Auto Scroll To Last Command</string>
+   </property>
+  </action>
+  <action name="actionSet_Go_To_Last_Command_On_Startup">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset theme="go-last"/>
+   </property>
+   <property name="text">
+    <string>Go To Last Command On Startup</string>
    </property>
   </action>
  </widget>

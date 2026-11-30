@@ -1147,6 +1147,10 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         self._fileSystemTimeDisplayFormat_: str = "Standard"
 
+        self._gotoLastCommandItem_: bool = False
+        self._autoSelectLastCommandItem_: bool = False
+        self._gotoLastCommandItemOnStartup_: bool = False
+
 
         # BEGIN configurables; for each of these we define a read-write property
         # decorated with markConfigurable
@@ -3027,7 +3031,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         else:
             return self.currentLocation
 
-
     @property
     def monitoredDirectories(self):
         return self.dirFileMonitor.directories()
@@ -3131,6 +3134,53 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         with qtutils.SignalBlocker(self.useLastHistoryCommandSearchAction):
             self.useLastHistoryCommandSearchAction.setChecked(self._useLastHistoryCommandSearch_)
 
+    @property
+    def gotoLastCommandItem(self) -> bool:
+        return self._gotoLastCommandItem_
+
+    @markConfigurable("CommandHistoryAutoGoToLastCommand")
+    @gotoLastCommandItem.setter
+    def gotoLastCommandItem(self, value: bool):
+        self._gotoLastCommandItem_ = value is True
+        with qtutils.SignalBlocker(self.actionScroll_To_Last_Command):
+            self.actionScroll_To_Last_Command.setChecked(self._gotoLastCommandItem_ is True)
+
+    @Slot(bool)
+    def _slot_set_autoGoToLastCommandItem(self, value: bool):
+        self.gotoLastCommandItem = value is True
+
+    @property
+    def autoSelectLastCommandItem(self) -> bool:
+        return self._autoSelectLastCommandItem_
+
+    @markConfigurable("CommandHistoryAutoSelectLastCommand")
+    @autoSelectLastCommandItem.setter
+    def autoSelectLastCommandItem(self, value: bool):
+        self._autoSelectLastCommandItem_ = value is True
+        with qtutils.SignalBlocker(self.actionAuto_Select_Last_Command):
+            self.actionAuto_Select_Last_Command.setChecked(self._autoSelectLastCommandItem_ is True)
+
+    @Slot(bool)
+    def _slot_setAutoSelectLastCommandItem(self, value: bool):
+        self.autoSelectLastCommandItem = value is True
+
+    @property
+    def gotoLastCommandOnStartup(self) -> bool:
+        return self._gotoLastCommandItemOnStartup_
+
+    @markConfigurable("GoToLastCommandOnStartup")
+    @gotoLastCommandOnStartup.setter
+    def gotoLastCommandOnStartup(self, value: bool):
+        self._gotoLastCommandItemOnStartup_ = value is True
+        with qtutils.SignalBlocker(self.actionSet_Go_To_Last_Command_On_Startup):
+            self.actionSet_Go_To_Last_Command_On_Startup.setChecked(self._gotoLastCommandItemOnStartup_ is True)
+            if self._gotoLastCommandItemOnStartup_:
+                self._slot_goToLastCommand()
+
+    @Slot(bool)
+    def _slot_setGoToLastCommandOnStartup(self, value: bool):
+        self.gotoLastCommandOnStartup = value is True
+
     @Slot(bool)
     def _slot_toggleUseLastHistoryCommandSearch(self, val:bool):
         oldVal = self._useLastHistoryCommandSearch_
@@ -3150,6 +3200,33 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         else:
             self.commandHistoryFinderComboBox.setCurrentIndex(0)
 
+    @Slot()
+    def _slot_goToLastCommand(self):
+        nLineItems = self.currentSessionTreeWidgetItem.childCount()
+        if nLineItems == 0:
+            item = self.currentSessionTreeWidgetItem
+            lastSessionID = self.historyAccessor.get_last_session_id()
+            # print(lastSessionID)
+            items = self.historyTreeWidget.findItems(f"{lastSessionID}",
+                                                     QtCore.Qt.MatchContains,
+                                                     0)
+
+            if len(items):
+                lastSessionItem = items[-1]
+                nLastSessionItems = lastSessionItem.childCount()
+                if nLastSessionItems > 0:
+                    item = lastSessionItem.child(nLastSessionItems-1)
+                else:
+                    item = lastSessionItem
+
+            # else:
+
+        else:
+            item = self.currentSessionTreeWidgetItem.child(nLineitems-1)
+
+        if item:
+            self.historyTreeWidget.scrollToItem(item)
+            self.historyTreeWidget.setCurrentItem(item)
 
     @property
     def commandSearches(self):
@@ -4634,8 +4711,11 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             item.setFont(col, font)
 
         self.historyTreeWidget.addTopLevelItem(item)
-        # self.historyTreeWidget.scrollToItem(item)
-        # self.historyTreeWidget.setCurrentItem(item)
+        if self.gotoLastCommandItem:
+            self.historyTreeWidget.scrollToItem(item)
+
+        if self.autoSelectLastCommandItem:
+            self.historyTreeWidget.setCurrentItem(item)
 
         if mustUpdateSessionID:
             self.currentSessionID = self.historyAccessor.get_last_session_id()
@@ -6343,6 +6423,10 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         # ### BEGIN Menus and actions
         #
+        self.actionScroll_To_Last_Command.setChecked(self._autoSelectLastCommandItem_ is True)
+        self.actionScroll_To_Last_Command.toggled.connect(self._slot_set_autoGoToLastCommandItem)
+        self.actionAuto_Select_Last_Command.setChecked(self._autoSelectLastCommandItem_ is True)
+        self.actionAuto_Select_Last_Command.toggled.connect(self._slot_setAutoSelectLastCommandItem)
         self.actionSet_Icon_Size.triggered.connect(self._slot_configureIconSize) # slot inherited from WorkspaceGuiMixin
         self.actionGUI_Style.triggered.connect(self._slot_set_Application_style)
         self.actionSet_user_plugins_directory.triggered.connect(self._slot_set_Users_Plugins_directory)
@@ -6357,6 +6441,10 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         self.actionTimeDisplayFormat.triggered.connect(self._slot_setFilesystemTimeDisplayFormat)
 
+        self.goToLastCommandToolButton.clicked.connect(self._slot_goToLastCommand)
+
+        self.actionSet_Go_To_Last_Command_On_Startup.setChecked(self._gotoLastCommandItemOnStartup_)
+        self.actionSet_Go_To_Last_Command_On_Startup.toggled.connect(self._slot_setGoToLastCommandOnStartup)
         # ### BEGIN scripts menu
         #
         # NOTE: 2024-09-21 14:55:07
