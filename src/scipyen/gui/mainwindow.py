@@ -3202,6 +3202,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
     @Slot()
     def _slot_goToLastCommand(self):
+        if self.currentSessionTreeWidgetItem is None:
+            return
         nLineItems = self.currentSessionTreeWidgetItem.childCount()
         if nLineItems == 0:
             item = self.currentSessionTreeWidgetItem
@@ -4392,6 +4394,9 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                     sessionInfo = self._historySessionInfo_(sessionNo)
                     sessionItem = QtWidgets.QTreeWidgetItem(self.historyTreeWidget, sessionInfo)
                     sessionItem.setData(1, QtCore.Qt.ToolTipRole, f"Session: {sessionInfo}")
+                    sessionItem.setToolTip(1, QtCore.Qt.ToolTipRole, f"Session: {sessionInfo}")
+                    sessionItem.setStatusTip(1, QtCore.Qt.ToolTipRole, f"Session: {sessionInfo}")
+                    sessionItem.setWhatsThis(1, QtCore.Qt.ToolTipRole, f"Session number, start - end date & time")
                     for col in range(sessionItem.columnCount()):
                         sessionItem.setFont(col, font)
                     items.append(sessionItem)
@@ -4399,6 +4404,10 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 sessionLine = self._historyLineInfo_(line, inline)
                 lineItem = QtWidgets.QTreeWidgetItem(sessionItem, sessionLine)
                 lineItem.setData(1, QtCore.Qt.ToolTipRole, sessionLine)
+                # lineItem.setToolTip(0, QtCore.Qt.ToolTipRole, "Code line")
+                lineItem.setToolTip(1, QtCore.Qt.ToolTipRole, sessionLine)
+                lineItem.setStatusTip(1, QtCore.Qt.ToolTipRole, "Double-click or drag and drop to console to execute this code")
+                lineItem.setWhatsThis(1, QtCore.Qt.ToolTipRole, "Double-click or drag and drop to console to execute this code")
                 for col in range(lineItem.columnCount()):
                     lineItem.setFont(col, font)
                 items.append(lineItem)
@@ -4704,8 +4713,11 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         item = QtWidgets.QTreeWidgetItem(
             self.currentSessionTreeWidgetItem, [repr(lineno), val])
-        item.setData(0, QtCore.Qt.ToolTipRole, val)
+        # item.setData(0, QtCore.Qt.ToolTipRole, val)
         item.setData(1, QtCore.Qt.ToolTipRole, val)
+        item.setToolTip(1, QtCore.Qt.ToolTipRole, val)
+        item.setStatusTip(1, QtCore.Qt.ToolTipRole, "Double-click or drag and drop to console to execute this code")
+        item.setWhatsThis(1, QtCore.Qt.ToolTipRole, "Double-click or drag and drop to console to execute this code")
 
         for col in range(item.columnCount()):
             item.setFont(col, font)
