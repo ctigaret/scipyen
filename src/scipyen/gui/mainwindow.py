@@ -1403,6 +1403,12 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         # ### BEGIN NOTE: 2026-08-02 13:32:44 initialize Scipyen's own console
         #
         self._init_QtConsole_() # also instantiates self.shell, etc
+        if self._gotoLastCommandItemOnStartup_:
+            self._slot_goToLastCommand()
+        elif isinstance(self.currentSessionTreeWidgetItem, QtWidgets.QTreeWidgetItem):
+            self.historyTreeWidget.scrollToItem(self.currentSessionTreeWidgetItem)
+            self.historyTreeWidget.setCurrentItem(self.currentSessionTreeWidgetItem)
+
         #
         # ### END   NOTE: 2026-08-02 13:32:44 initialize Scipyen's own console
 
@@ -3221,7 +3227,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 else:
                     item = lastSessionItem
 
-            # else:
+            else:
+                item = self.currentSessionTreeWidgetItem
 
         else:
             item = self.currentSessionTreeWidgetItem.child(nLineitems-1)
