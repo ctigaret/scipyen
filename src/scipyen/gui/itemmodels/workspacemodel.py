@@ -1720,17 +1720,28 @@ class WorkspaceModel(QtGui.QStandardItemModel):
             data.windowTitleChanged.connect(self._slot_itemGuiObjectTitleChanged)
         self.appendRow(v_row)  # append the row to the model
 
+    def mimeTypes(self):
+        return ["text/plain", "application/octet-stream",
+                "application/x-python-pickle",
+                "image/png" # FIXME: 2026-11-30 00:12:24 is this correct ?!?
+                ]
+
     def mimeData(self, indexes: typing.Sequence[QtCore.QModelIndex]) -> QtCore.QMimeData:
         import pickle
         from iolib import jsonio
         from core import strutils
-        mData = super().mimeData(indexes)
+        # mData = super().mimeData(indexes)
+        mData = QtCore.QMimeData()
+
+        # print(f"{self.__class__.__name__}.mimeData -> {mData.formats()}")
 
         if len(indexes):
             wscol = list(map(lambda c: self.headerData(c, QtCore.Qt.Horizontal),
                                range(self.columnCount()))).index("Workspace")
 
-            items = list(map(lambda i: self.item(i.row(), 0), indexes))
+            items = [self.item(i.row(), 0) for i in indexes if i.column() == 0]
+            # print(f"{self.__class__.__name__}.mimeData -> items: {len(items)}")
+
 
             varnames = list(filter(lambda t: t in self.shell.user_ns,
                                     map(lambda i: i.data(QtCore.Qt.DisplayRole),
@@ -1740,15 +1751,49 @@ class WorkspaceModel(QtGui.QStandardItemModel):
                                     )
                             )
 
+            objects = list(map(lambda v: (v, self.shell.user_ns[v]), varnames))
+
             if bool(QtWidgets.QApplication.keyboardModifiers() & QtCore.Qt.ShiftModifier):
                 varnames = list(map(lambda s: f'"{s}"', varnames))
 
             if bool(QtWidgets.QApplication.keyboardModifiers() & QtCore.Qt.ControlModifier):
                 data = ",\n".join(varnames)
+
             else:
                 data = ", ".join(varnames)
 
             mData.setText(data)
+
+            if len(objects) == 1:
+                obj = objects[0]
+
+                if isinstance(obj, QtGui.QPixmap):
+                    data = obj.toImage()
+                    # mData = QtCore.QMimeData()
+                    mData.setImageData(data)
+
+                elif isinstance(obj, QtGui.QImage):
+                    mData.setImageData(data)
+
+                elif isinstance(obj, str):
+                    if strutils.is_html(obj):
+                        mData.setHtml(data)
+
+                    elif strutils.is_latex(obj):
+                        data = strutils.render_latex(obj, out="bytes")
+                        mData.setImageData(data)
+
+                    else:
+                        data = pickle.dumps(obj)
+                        mData.setData("application/octet-stream", data)
+
+                else:
+                    data = pickle.dumps(obj)
+                    mData.setData("application/octet-stream", data)
+
+            else:
+                data = pickle.dumps(objects)
+                mData.setData("application/octet-stream", data)
 
             # ### BEGIN 2026-04-24 22:23:57 DO NOT DELETE
             # objects = list(map(lambda v: (v, self.shell.user_ns[v]), varnames))

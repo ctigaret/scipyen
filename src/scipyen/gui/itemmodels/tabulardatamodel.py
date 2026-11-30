@@ -201,15 +201,16 @@ class TabularDataModel(QtCore.QAbstractTableModel):
         self._is_vigra_filter_kernel_:bool = False
         self._original_data_:typing.Any = None
         self._modelData_:typing.Any= None
-        self._modelDataRows_:int = 0
+        self._modelDataRows_: int = 0
         self._modelDataRowIndexName_: str | None = None
         # self._modelDataRowIndexName_: str = "Index"
-        self._modelDataColumns_:int = 0
+        self._modelDataColumns_: int = 0
         self._modelDataColumnHeaders_: typing.Mapping | typing.Sequence | None = None
-        self._immutability_:dict = {"columns": [], "rows": [], "joint": False}
-        self._rowBatchSize_:int = 10
-        self._columnBatchSize_:int = 10
-        self._canAddRemoveRows_:bool = False
+        self._immutability_: dict = {"columns": [], "rows": [], "joint": False}
+        self._rowBatchSize_: int = 10
+        self._columnBatchSize_: int = 10
+        self._canAddRemoveRows_: bool = False
+        self._columnsMultiIndex_: bool = False
         self._canAddRemoveColumns_:bool = False
         self._rowValueToInsert_: typing.Any = None
 
@@ -1345,16 +1346,20 @@ class TabularDataModel(QtCore.QAbstractTableModel):
         self._modelDataRows_ = data.shape[0]
         self._modelDataColumns_ = data.shape[1]
 
-        if isinstance(self._modelData_.columns, (pd.MultiIndex, pd.Index)):
-            self._modelDataColumnHeaders_ = {kc: col for kc, col in enumerate(data.columns)}
-            # self._modelDataColumnHeaders_ = dict(
-            #     tuple(
-            #         map(  # noqa: C417
-            #             lambda x: (x[0], f"{x[1]}"),
-            #             enumerate(data.columns)
-            #             )
-            #         )
-            #     )
+        if isinstance(self._modelData_.columns, pd.Index):
+            if isinstance(self._modelData_.columns, pd.MultiIndex):
+                self._modelDataColumnHeaders_ = {kc: "\n".join(col) for kc, col in enumerate(data.columns)}
+                self._canAddRemoveColumns_ = False
+                self._canAddRemoveRows_ = False
+                self._columnsMultiIndex_ = True
+            else:
+                self._modelDataColumnHeaders_ = {kc: col for kc, col in enumerate(data.columns)}
+                self._canAddRemoveColumns_ = True
+                self._canAddRemoveRows_ = True
+                self._columnsMultiIndex_ = False
+
+        else:
+            self._modelDataColumnHeaders_ = {kc: kc for kc in range(data.shape[1])}
 
         self._canAddRemoveColumns_ = True
         self._canAddRemoveRows_ = True
