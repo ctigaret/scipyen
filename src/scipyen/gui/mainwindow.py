@@ -5741,7 +5741,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         objects = tuple(self.workspace[name] for name in varnames)
 
-        if all(isinstance(obj, (pd.DataFrame, pd.Series, neo.basesignal.BaseSignal, neo.SpikeTrain, np.ndarray)) and obj.ndim > 2 for obj in objects):
+        if all(isinstance(obj, (pd.DataFrame, pd.Series, neo.basesignal.BaseSignal, neo.SpikeTrain, np.ndarray)) and obj.ndim <= 2 for obj in objects):
             exportCSVAction = cm.addAction("Export as CSV")
             exportCSVAction.triggered.connect(self.slot_multiExportToCsv)
             exportCSVAction.setToolTip("Export as comma-separated ASCII files")
@@ -5749,7 +5749,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             exportCSVAction.setWhatsThis("Export as comma-separated ASCII file")
             exportCSVAction.hovered.connect(self._slot_showActionStatusMessage_)
 
-        if all([isinstance(obj, str) for obj in objects]):
+        if all(isinstance(obj, str) for obj in objects):
             exportTextAction = cm.addAction("Save as plain text file")
             exportTextAction.triggered.connect(self.slot_exportSelectedVariablesText)
             if all(strutils.is_html(obj) for obj in objects):
