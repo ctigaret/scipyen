@@ -198,6 +198,7 @@ pytest
 python-magic
 pytz
 pywin32 ; sys_platform == 'win32'
+odfpy
 openmath
 openexpressions
 pymep

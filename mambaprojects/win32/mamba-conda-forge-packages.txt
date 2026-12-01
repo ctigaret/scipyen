@@ -30,6 +30,7 @@ marko
 jupyterthemes
 jupyter_qtconsole_colorschemes
 meshio
+odfpy
 
 # # matplotlib # needs pyside6 ?!? + pyside6, qt6-main => NEEDS to be installed via uv pip !!!
 # jupyterthemes

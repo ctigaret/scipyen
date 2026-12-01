@@ -26,3 +26,4 @@ ipfx
 dandi
 # efel: EPFL Blue Brain Project; works with neo!
 efel
+odfpy
