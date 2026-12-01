@@ -1,3 +1,12 @@
+PySide6
+PySide6-Addons
+PySide6-Essentials
+PySide6-Pdf
+PySide6-WebEngine
+PySide6-Examples
+PySide6-Utils
+jupyter
+qtconsole
 confuse
 isodate
 drawsvg

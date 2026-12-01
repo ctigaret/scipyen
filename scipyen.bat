@@ -1,3 +1,4 @@
+@echo off
 set QT_API=pyside6
 set PYQTGRAPH_QT_LIB=PySide6
 set FORCE_QT_API=1
