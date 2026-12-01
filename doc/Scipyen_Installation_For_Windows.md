@@ -66,3 +66,17 @@ You need to decide:
     `cd src\scipyen\gui\scipyen_console_styles`
 
     `uv pip install .`
+
+# Launching Scipyen
+
+1. Launch the miniforge prompt
+2. Activate the `scipyenv` environment:
+
+    `mamba activate c:\scipyenv`
+
+3. Change directory to the scipyen repository
+
+    `cd c:\scipyen`
+
+    
+
