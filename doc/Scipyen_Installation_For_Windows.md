@@ -51,4 +51,18 @@ You need to decide:
 
     `mamba activate c:\scipyenv`
 
+4. Start package installation:
 
+    `mamba -vvv install --yes --use-uv --file mambaprojects\win32\mamba-conda-forge-packages.txt`
+
+5. Install additional packaged from PyPI:
+
+    `pip install uv`
+
+    `uv pip install -r mambaprojects\win32\mamba-pip-packages.txt`
+
+6. Install custom console styles
+
+    `cd src\scipyen\gui\scipyen_console_styles`
+
+    `uv pip install .`
