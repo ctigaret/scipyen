@@ -41,8 +41,9 @@ __module_path__ = os.path.abspath(os.path.dirname(__file__))
 # don't use this yet, until we fully understand how to deal with VigraQt colormap
 # mechanism from Python side
 try:
-    from gui.widgets.editcolormap2_ui.py import Ui_EditColorMapWidget
+    from gui.widgets.editcolormap2_ui import Ui_EditColorMapWidget
 except:
+    traceback.print_exc()
     Ui_EditColorMapWidget, _ = loadUiType(adapt_ui_path(__module_path__,os.path.join("widgets","editcolormap2.ui")))
 
 
