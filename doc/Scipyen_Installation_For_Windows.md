@@ -40,26 +40,30 @@ You need to decide:
 1. From the start menu, open a miniforge prompt. If icon is not showing, just type "miniforge" in the search field in Windows start menu. Once found you can make a shortcut to the start menu ("Pin to Start"), on Desktop or on the Taskbar. 
 2. Once launched, you will be presented with the `miniforge` command window; by default, this uses a default environment named "`base`" (explicitly indicated at the prompt).
 
-## Clone scipyen repository
-(to be written)
+## Clone scipyen repository - NOTE this is for end-users ONLY, not developers!
+1. Navigate to a location on the **local** file system, e.g. `c:\Users\<your_user_name>`
+2. Clone the repository, e.g.: `gh repo clone ctigaret/scipyen`
+3. The scipyen repo will be `c:\Users\<your_user_name>\scipyen`
 
 ## Create an envionment for Scipyen
-1. At the miniforge prompt cd to the scipyen repository (e.g. `cd c:\scipyen`)
-2. This will create an evironment at `c:\scipyenv`: 
+1. At the miniforge prompt cd to the scipyen repository (e.g. `cd c:\Users\<your_user_name>\scipyenv`)
+2. This will create an evironment at `c:\Users\<your_user_name>\scipyenv`: 
 
-    `mamba -vvv create --use-uv --yes --prefix c:\scipyenv --file mambaprojects\win32\scipyenv.yml`
+    `mamba -vvv create --use-uv --yes --prefix c:\Users\<your_user_name>\scipyenv --file mambaprojects\win32\scipyenv.yml`
 
-3. Activate the new environment:
+3. Restart miniforge prompt and activate the new environment:
 
-    `mamba activate c:\scipyenv`
+    `mamba activate c:\Users\<your_user_name>\scipyenv`
+    
+4. CD to whee your scipyen clone is
+    
+    `cd c:\Users\<your_user_name>\scipyen`
 
 4. Start package installation:
 
     `mamba -vvv install --yes --use-uv --file mambaprojects\win32\conda-forge-packages.txt`
 
 5. Install additional packaged from PyPI:
-
-    `pip install uv`
 
     `uv pip install -r mambaprojects\win32\pip-packages.txt`
 
@@ -74,11 +78,14 @@ You need to decide:
 1. Launch the miniforge prompt
 2. Activate the `scipyenv` environment:
 
-    `mamba activate c:\scipyenv`
+    `mamba activate c:\Users\<your_user_name>\scipyenv`
 
 3. Change directory to the scipyen repository
 
-    `cd c:\scipyen`
+    `cd c:\Users\<your_user_name>\scipyen`
+    
+4. run `scipyen`
+
 
     
 
