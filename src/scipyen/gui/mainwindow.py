@@ -8488,7 +8488,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 infoData.append("</html>")
                 docCursor = QtGui.QTextCursor(self.fileSystemColumnViewPreviewWidget.document())
                 docCursor.insertHtml("\n".join(infoData))
-            except:
+            except:  # noqa: E722
                 traceback.print_exc()
 
 

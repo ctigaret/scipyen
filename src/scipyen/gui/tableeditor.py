@@ -13,10 +13,10 @@ NOTE: 2023-11-17 12:09:18 TODO:
 copy/paste entire selection, not just row/column names ⇐ in TableEditorWidget
 """
 #### BEGIN core python modules
-from __future__ import print_function
+# from __future__ import print_function
 
-import os, inspect, warnings, traceback, datetime, typing, sys
-from functools import (singledispatch, singledispatchmethod)
+import os, inspect, warnings, traceback, datetime, typing, sys  # noqa: I001
+from functools import (singledispatch, singledispatchmethod)  # noqa: F401
 from collections import deque
 
 #### END core python modules
@@ -28,8 +28,8 @@ import quantities as pq
 import numpy as np
 import neo
 from core.vigra_patches import vigra
-from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, )
-from qtpy.QtCore import (Signal, Slot, Property,)
+from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, )  # noqa: F401
+from qtpy.QtCore import (Signal, Slot, Property,)  # noqa: F401
 __has_PySide6__ = False
 __has_PyQt6__ = False
 if os.environ["QT_API"] == "pyside6":
@@ -49,17 +49,17 @@ else:
     QShortcut = QtWidgets.QShortcut
 
 
-import matplotlib as mpl
+import matplotlib as mpl  # noqa: I001
 import matplotlib.pyplot as plt
-import matplotlib.pylab as plb
-import matplotlib.mlab as mlb
+# import matplotlib.pylab as plb
+# import matplotlib.mlab as mlb
 #### END 3rd party modules
 
 #### BEGIN pict.core modules
 #from core.patchneo import *
-import core.datatypes
+# import core.datatypes
 
-import core.strutils as strutils
+from core import strutils
 from core.strutils import str2float
 
 from core.prog import (safewrapper, )
@@ -68,19 +68,19 @@ from core.triggerevent import (DataMark, MarkType, TriggerEvent, TriggerEventTyp
 from core.triggerprotocols import (TriggerProtocol, TriggerProtocolList)
 from core.datazone import DataZone
 
-import core.datasignal
+# import core.datasignal
 from core.datasignal import (DataSignal, IrregularlySampledDataSignal,)
-from core.datatypes import array_slice
+# from core.datatypes import array_slice
 
-from core.sysutils import adapt_ui_path
+# from core.sysutils import adapt_ui_path
 
 #### END pict.core modules
 
 #### BEGIN pict.gui modules
 from gui.scipyenviewer import ScipyenViewer #, ScipyenFrameViewer
-from gui.widgets import tableeditorwidget
+# from gui.widgets import tableeditorwidget
 from gui.widgets.tableeditorwidget import TableEditorWidget
-from gui import quickdialog
+# from gui import quickdialog
 # from . import resources_rc
 # from . import icons_rc
 #### END pict.gui modules
@@ -89,7 +89,7 @@ from gui import quickdialog
 import iolib.pictio as pio
 #### END pict.iolib modules
 
-from ephys import (ephys, ephys_pathways)
+from ephys import (ephys, ephys_pathways)  # noqa: F401
 
 # NOTE: 2022-12-25 23:08:51
 # needed for the new plugins framework
@@ -112,7 +112,7 @@ class TableEditor(ScipyenViewer):
 
     # TODO 2019-11-01 22:57:01
     # finish implementing all these
-    viewer_for_types = {pd.DataFrame: 99,
+    viewer_for_types = {pd.DataFrame: 99,  # noqa: RUF012
                         pd.Series: 99,
                         pd.Index: 99,
                         neo.AnalogSignal: 0,
@@ -225,7 +225,7 @@ class TableEditor(ScipyenViewer):
 
     def _save_viewer_settings_(self):
         if type(self._scipyenWindow_).__name__ == "ScipyenWindow":
-            self.qsettings.setValue("/".join([self.__class__.__name__, "UseMatplotlib"]), "%s" % self._use_matplotlib_)
+            self.qsettings.setValue("/".join([self.__class__.__name__, "UseMatplotlib"]), f"{self._use_matplotlib_}")
 
     def _load_viewer_settings_(self):
         if type(self._scipyenWindow_).__name__ == "ScipyenWindow":
@@ -346,13 +346,19 @@ class TableEditor(ScipyenViewer):
 
         if (type(data) not in self.viewer_for_types
             and not any(t in inspect.getmro(type(data)) for t in self.viewer_for_types)):
-            raise TypeError("%s cannot handle data type %s" % (type(self).__name__, type(data).__name__))
+            raise TypeError(f"{type(self).__name__} cannot handle data type {type(data).__name__}")
 
         self._data_ = data
 
         self._viewData_()
 
-        if kwargs.get("show", True) and os.getenv("XDG_SESSION_TYPE").lower() != "wayland":
+        if (
+            kwargs.get("show", True)
+            and (
+                sys.platform != "linux"
+                or os.getenv("XDG_SESSION_TYPE").lower() != "wayland"
+                )
+            ):
             self.activateWindow()
 
     def _viewData_(self):

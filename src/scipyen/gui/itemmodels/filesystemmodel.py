@@ -209,69 +209,38 @@ class FileSystemModel(QtGui.QFileSystemModel):
             raise TypeError(f"Expecting a QFileInfo or QModelIndex; got {type(obj).__name__} instead")
 
         size = int(obj.size())
-        pwr = int(math.log(size, 1024))
+        if size > 0:
+            pwr = int(math.log(size, 1024))
 
-        if pwr < 1:
-            sz = np.round(size*pq.byte, 1)
+            if pwr < 1:
+                sz = np.round(size*pq.byte, 1)
 
-        elif pwr >= 1 and pwr < 2:
-            sz = np.round((size*pq.byte).rescale(pq.KiB), 1)
+            elif pwr >= 1 and pwr < 2:
+                sz = np.round((size*pq.byte).rescale(pq.KiB), 1)
 
-        elif pwr >= 2 and pwr < 3:
-            sz = np.round((size*pq.byte).rescale(pq.MiB), 1)
+            elif pwr >= 2 and pwr < 3:
+                sz = np.round((size*pq.byte).rescale(pq.MiB), 1)
 
-        elif pwr >= 3 and pwr < 4:
-            sz = np.round((size*pq.byte).rescale(pq.GiB), 1)
+            elif pwr >= 3 and pwr < 4:
+                sz = np.round((size*pq.byte).rescale(pq.GiB), 1)
 
-        elif pwr >= 4 and pwr < 5:
-            sz = np.round((size*pq.byte).rescale(pq.TiB), 1)
+            elif pwr >= 4 and pwr < 5:
+                sz = np.round((size*pq.byte).rescale(pq.TiB), 1)
 
-        elif pwr >= 5 and pwr < 6:
-            sz = np.round((size*pq.byte).rescale(pq.PiB), 1)
+            elif pwr >= 5 and pwr < 6:
+                sz = np.round((size*pq.byte).rescale(pq.PiB), 1)
 
-        elif pwr >= 6 and pwr < 7:
-            sz = np.round((size*pq.byte).rescale(pq.EiB), 1)
+            elif pwr >= 6 and pwr < 7:
+                sz = np.round((size*pq.byte).rescale(pq.EiB), 1)
 
-        elif pwr >= 7 and pwr < 8:
-            sz = np.round((size*pq.byte).rescale(pq.ZiB), 1)
+            elif pwr >= 7 and pwr < 8:
+                sz = np.round((size*pq.byte).rescale(pq.ZiB), 1)
+
+            else:
+                sz = np.round((size*pq.byte).rescale(pq.YiB), 1)
+
 
         else:
-            sz = np.round((size*pq.byte).rescale(pq.YiB), 1)
+            sz = 0*pq.byte
 
         return sz
-
-
-        # if not self.isDir(index):
-        #     fileInfo = index.data(QtGui.QFileSystemModel.FileInfoRole)
-        #     infoData = list()
-        #     infoData.append(fileInfo.fileName())
-        #     infoData.append(f"Path: {fileInfo.absolutePath()}")
-        #     if fileInfo.isSymbolicLink():
-        #         infoData.append(f"Linked to: {fileInfo.symLinkTarget()}")
-        #
-        #     bTime = fileInfo.birthTime()
-        #     lastMod = fileInfo.lastModified()
-        #     if isinstance(self.timeFormat, QtCore.QLocale.FormatType):
-        #         infoData.append(f"Created: {guiutils.formatRelativeDateTime(bTime, self.timeFormat)}")
-        #         infoData.append(f"Modified: {guiutils.formatRelativeDateTime(lastMod, self.timeFormat)}")
-        #     elif isinstance(self.timeFormat, str) and self.timeFormat in ("Fancy Short", "Fancy Narrow"):
-        #         tFormat = QtCore.QLocale.ShortFormat if self.timeFormat == "Fancy Short" else QtCore.QLocale.NarrowFormat
-        #         infoData.append(f"Created: {guiutils.formatRelativeDateTime(bTime, tFormat, fancy=True)}")
-        #         infoData.append(f"Modified: {guiutils.formatRelativeDateTime(lastMod, tFormat, fancy=True)}")
-        #
-        #
-        #     group = fileInfo.group()
-        #     if len(group):
-        #         infoData.append(f"Group: {group}")
-        #
-        #     owner = fileInfo.owner()
-        #     if len(owner):
-        #         infoData.append(f"Owner: {owner}")
-        #
-        #     infoData.append(f"Readable: {fileInfo.isReadable()}")
-        #     infoData.append(f"Writable: {fileInfo.isWritable()}")
-        #     infoData.append(f"Executable: {fileInfo.isExecutable()}")
-        #     return "\n".join(infoData)
-
-        # return ""
-
