@@ -12,10 +12,10 @@ channels:
 dependencies:
   - uv
   - pyside6
-  - pyside6-examples
-  - pyside6-essentials
-  - pyside6-addons
-  - pyisde6-utils
+  # - pyside6-examples
+  # - pyside6-essentials
+  # - pyside6-addons
+  # - pyisde6-utils
   # - pyqt6
   # - pyqt6-charts
   # - pyqt6-webengine
