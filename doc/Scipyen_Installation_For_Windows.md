@@ -24,9 +24,11 @@
 ## Upgrading miniforge
 This should be done **ONLY** if you have a version of Miniforge older that 26.9.
 
-1. Navigate to your home directory and remove `.conda` and `.mamba` folders
+1. Navigate to your home directory and remove `.conda`, `.mamba`, and `.local\share\mamba` folders
 
 **NOTE**: The names start with a dot (`.`), hence they may not be visible. In this case, configure the file manager to reveal "hidden" files
+
+**WARNING**: DO NOT remove all the `.local` folder, just the subfolder `.local\share\mamba` 
 
 # Create a virtual python environment for Scipyen
 
