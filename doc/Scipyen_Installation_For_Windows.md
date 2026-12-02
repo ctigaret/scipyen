@@ -55,13 +55,13 @@ You need to decide:
 
 4. Start package installation:
 
-    `mamba -vvv install --yes --use-uv --file mambaprojects\win32\mamba-conda-forge-packages.txt`
+    `mamba -vvv install --yes --use-uv --file mambaprojects\win32\conda-forge-packages.txt`
 
 5. Install additional packaged from PyPI:
 
     `pip install uv`
 
-    `uv pip install -r mambaprojects\win32\mamba-pip-packages.txt`
+    `uv pip install -r mambaprojects\win32\pip-packages.txt`
 
 6. Install custom console styles
 
