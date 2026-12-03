@@ -140,20 +140,22 @@ class ScriptManager(QtWidgets.QMainWindow, Ui_ScriptManagerWindow, WorkspaceGuiM
     def dropEvent(self, evt):
         if evt.mimeData().hasUrls():
             urls = evt.mimeData().urls()
+            # print(f"{self.__class__.__name__}.dropEvent -> urls = {urls}")
             for url in urls:
-                if (url.isRelative() or url.isLocalFile()) and os.path.isfile(url.path()):
+                urlPath = url.path()
+                if sys.platform.startswith("win32"):
+                    if urlPath.startswith("/"):
+                        urlPath = urlPath[1:]
+                # print(f"\t-> path: {urlPath}")
+                # print(f"\t-> relative: {url.isRelative()}")
+                # print(f"\t-> localfile: {url.isLocalFile()}")
+                # print(f"\t-> isfile: {os.path.isfile(urlPath)}")
+                if (url.isRelative() or url.isLocalFile()) and os.path.isfile(urlPath):
                     # check if this is a python source file
-                    mimeType = QtCore.QMimeDatabase().mimeTypeForFile(QtCore.QFileInfo(url.path()))
-                    # print(mimeType.name())
+                    mimeType = QtCore.QMimeDatabase().mimeTypeForFile(QtCore.QFileInfo(urlPath))
+                    # print(f"\t-> mime type: {mimeType.name()}")
                     if all(s in mimeType.name() for s in ("text", "python")):
-                        self.signal_pythonFileAdded.emit(url.path())
-
-            # if len(urls) == 1 and (urls[0].isRelative() or urls[0].isLocalFile()) and os.path.isfile(urls[0].path()):
-                # check if this is a python source file
-                # mimeType = QtCore.QMimeDatabase().mimeTypeForFile(QtCore.QFileInfo(urls[0].path()))
-                # print(mimeType.name())
-                # if all([s in mimeType.name() for s in ("text", "python")]):
-                    # self.signal_pythonFileAdded.emit(urls[0].path())
+                        self.signal_pythonFileAdded.emit(urlPath)
 
         evt.accept()
 
@@ -211,6 +213,8 @@ class ScriptManager(QtWidgets.QMainWindow, Ui_ScriptManagerWindow, WorkspaceGuiM
             delItems.triggered.connect(self.slot_forgetScripts)
             # actions.append(delItems)
 
+
+        if self.scriptsTable.rowCount() > 0:
             clearAction = cm.addAction("Forget All")
             clearAction.setToolTip("Forget All")
             clearAction.triggered.connect(self.slot_forgetAll)
@@ -227,8 +231,8 @@ class ScriptManager(QtWidgets.QMainWindow, Ui_ScriptManagerWindow, WorkspaceGuiM
     def slot_cellDoubleClick(self, row, col):
         item = self.scriptsTable.item(row, 0).text()
         path = self.scriptsTable.item(row, 1).text()
-        script = f"{pathlib.Path(path) / item}"
-
+        script = (pathlib.Path(path) / item).as_posix()
+        # print(f"{self.__class__.__name__}.slot_cellDoubleClick -> script ={script}")
         self.signal_executeScript.emit(script)
 
 
@@ -278,7 +282,7 @@ class ScriptManager(QtWidgets.QMainWindow, Ui_ScriptManagerWindow, WorkspaceGuiM
         item = self.scriptsTable.item(row, 0).text()
         path = self.scriptsTable.item(row, 1).text()
 
-        return f"{pathlib.Path(path)/item}"
+        return (pathlib.Path(path)/item).as_posix()
 
     @Slot()
     @safewrapper

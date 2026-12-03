@@ -3231,7 +3231,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 item = self.currentSessionTreeWidgetItem
 
         else:
-            item = self.currentSessionTreeWidgetItem.child(nLineitems-1)
+            item = self.currentSessionTreeWidgetItem.child(nLineItems-1)
 
         if item:
             self.historyTreeWidget.scrollToItem(item)
@@ -8914,6 +8914,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot(str)
     @safewrapper
     def _slot_runPythonScriptFromManager(self, fileName):
+        # print(f"{self.__class__.__name__}._slot_runPythonScriptFromManager(fileName = {fileName})")
+        # print(f"\t _temp_python_filename_ = {self._temp_python_filename_}")
         if os.path.isfile(fileName):
             self._temp_python_filename_ = fileName
             self._slot_runPythonSource()
@@ -9699,13 +9701,18 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot(object)
     @safewrapper
     def _slot_forgetScripts_(self, o):
-        if isinstance(o, str):
-            if o in self.recentScripts:
-                self.recentScripts.remove(o)
+        # print(f"{self.__class__.__name__}._slot_forgetScripts_({o}:{type(o).__name__})")
+        if isinstance(o, str) and o in self.recentScripts:
+            self.recentScripts.remove(o)
 
-        elif isinstance(o, (tuple, list)) and all([isinstance(v, str) for v in o]):
+        elif (isinstance(o, (tuple, list))
+              and all([isinstance(v, str) for v in o])):
             for v in o:
-                self.recentScripts.remove(v)
+                if v in self.recentScripts:
+                    self.recentScripts.remove(v)
+
+
+
 
         self._refreshRecentScriptsMenu_()
 
@@ -10088,7 +10095,9 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
     @Slot(str)
     def _slot_scriptFileAddedInManager(self, fileName):
+        # print(f"{self.__class__.__name__}._slot_scriptFileAddedInManager(fileName={fileName})")
         self._temp_python_filename_ = fileName
+        # print(f"_temp_python_filename_ = {self._temp_python_filename_}")
         self._slot_registerPythonSource_()
 
     @Slot()
@@ -10154,7 +10163,12 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def _slot_registerPythonSource_(self):
-        if isinstance(self._temp_python_filename_, str) and len(self._temp_python_filename_.strip()) and os.path.isfile(self._temp_python_filename_):
+        # print(f"{self.__class__.__name__}._slot_registerPythonSource_: _temp_python_filename_ = {self._temp_python_filename_}")
+        if isinstance(self._temp_python_filename_, str) and len(self._temp_python_filename_.strip()):
+            isFile = os.path.isfile(self._temp_python_filename_)
+            # print(f"\t-> isFile: {isFile}")
+
+
             if self._temp_python_filename_ not in self.recentScripts:
                 # NOTE:2022-01-28 23:11:59
                 # this bypasses self.recentScript.setter therefore this will NOT
@@ -10211,10 +10225,11 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             else:
                 fname = os.path.splitext(fileName)[0]
 
-                if sys.platform.startswith("win32"):
-                    cmd = f'run -i -n -t "{fname}"'
-                else:
-                    cmd = f"run -i -n -t '{fname}'"
+                cmd = f'run -i -n -t "{fname}"'
+                # if sys.platform.startswith("win32"):
+                #     cmd = f'run -i -n -t "{fname}"'
+                # else:
+                #     cmd = f"run -i -n -t '{fname}'"
 
                 try:
                     self.workspaceModel.preExecute()
