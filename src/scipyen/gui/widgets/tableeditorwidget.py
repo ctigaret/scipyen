@@ -119,8 +119,6 @@ except:
 
 class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
     r"""Uses TableDataView as the UI"""
-    # TODO 2019-11-01 22:57:01
-    # finish implementing all these
     viewer_for_types = (pd.DataFrame, pd.Series, neo.core.baseneo.BaseNeo,
                        neo.AnalogSignal, neo.IrregularlySampledSignal,
                        neo.Epoch, neo.Event, neo.SpikeTrain,
@@ -148,7 +146,7 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
                  **kwargs) -> None:
         super().__init__(parent=parent)
         super(Ui_TableEditorWidget, self).__init__()
-        # FIXME: 2025-11-23 09:58:38 next line is DEPRECATED
+        # FIXME: 2025-11-23 09:58:38 next line is DEPRECATED ?!?
         self._is_vigra_filter_kernel_:bool = False # needed in future implementations of editing functionality
         self._selectedIndexes_ = []
         self._readOnly_:bool = readOnly is True
@@ -339,8 +337,6 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
 
     @property
     def selectedColumnIndex(self) -> int | None:
-        r"""DEPRECATED"""
-        # warnings.warn("This property is deprecated; please use self.selectedColumnIndexes")
         return self._selectedColumnIndex_
 
     @selectedColumnIndex.setter
@@ -357,7 +353,6 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
 
     @property
     def selectedRowIndex(self) -> int | None:
-        r"""DEPRECATED"""
         return self._selectedRowIndex_
 
     @selectedRowIndex.setter
@@ -513,7 +508,7 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
         self.tableView.horizontalHeader().setResizeContentsPrecision(0)
 
         self.tableView.horizontalHeader().setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
-        self.tableView.horizontalHeader().customContextMenuRequested[QtCore.QPoint].connect(self.slot_horizontal_header_context_menu_request)
+        self.tableView.horizontalHeader().customContextMenuRequested[QtCore.QPoint].connect(self.slot_horizontalHeaderContextMenuRequested)
 
         self.tableView.verticalHeader().setSectionsMovable(False)
 
@@ -521,12 +516,12 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
         self.tableView.verticalHeader().setResizeContentsPrecision(0)
 
         self.tableView.verticalHeader().setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
-        self.tableView.verticalHeader().customContextMenuRequested[QtCore.QPoint].connect(self.slot_vertical_header_context_menu_request)
+        self.tableView.verticalHeader().customContextMenuRequested[QtCore.QPoint].connect(self.slot_verticalHeaderContextMenuRequested)
 
 
         self.tableView.setAlternatingRowColors(True)
         self.tableView.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
-        self.tableView.customContextMenuRequested[QtCore.QPoint].connect(self.slot_table_context_menu_requested)
+        self.tableView.customContextMenuRequested[QtCore.QPoint].connect(self.slot_tableContextMenuRequested)
         self.tableView.clicked[QtCore.QModelIndex].connect(self.slot_tableItemClicked)
         self.tableView.pressed[QtCore.QModelIndex].connect(self.slot_tableItemPressed)
         self.tableView.verticalHeader().sectionClicked[int].connect(self.slot_tableRowActivated)
@@ -585,28 +580,72 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
 
     @Slot(QtCore.QPoint)
     @safewrapper
-    def slot_horizontal_header_context_menu_request(self, pos):
+    def slot_horizontalHeaderContextMenuRequested(self, pos):
         if len(self.selectedColumnIndexes) == 0:
             self.selectedColumnIndex = self.tableView.columnAt(pos.x())
         else:
             self.selectedColumnIndex = None
+            # self.selectedColumnIndexes = [self.selectedColumnIndex]
 
         cm = QtWidgets.QMenu("Column Menu", self.tableView)
         copyColumnTitleAction = cm.addAction("Copy column name")
+        copyColumnTitleAction.setIcon(guiutils.getIcon("edit-copy"))
         copyColumnTitleAction.triggered.connect(self.slot_copyColumnName)
 
         resizeColumnToContentsAction = cm.addAction("Resize to contents")
+        resizeColumnToContentsAction.setIcon(guiutils.getIcon("resizecol"))
         resizeColumnToContentsAction.triggered.connect(self.slot_resizeSelectedColumnsToContents)
 
         resizeAllColumsToContextAction = cm.addAction("Resize All Columns To Contents")
+        resizeAllColumsToContextAction.setIcon(guiutils.getIcon("resizecol"))
 
         resizeAllColumsToContextAction.triggered.connect(self.slot_resizeAllColumnsToContents)
 
+        if (isinstance(self.model, TabularDataModel)
+            and isinstance(self.model._modelData_, (pd.DataFrame, pd.Series))
+            and (
+                len(self.selectedColumnIndexes) > 0
+                or isinstance(self.selectedColumnIndex, int)
+                )
+            ):
+            cm.addSeparator()
+            setColumnToCategoryAction = cm.addAction("Set as categorical data")
+            setColumnToCategoryAction.setIcon(guiutils.getIcon("category"))
+            setColumnToCategoryAction.triggered.connect(self._slot_setColumnDataAsCategorical)
+
         cm.exec(self.tableView.mapToGlobal(pos))
+
+    @Slot()
+    def _slot_setColumnDataAsCategorical(self):
+        if (
+            not isinstance(self._dataModel_, TabularDataModel)
+            or not isinstance(self._dataModel_._modelData_, (pd.DataFrame, pd.Series))
+            or (
+                len(self.selectedColumnIndexes) == 0
+                and not isinstance(self.selectedColumnIndex, int)
+                )
+            ):
+            return
+
+        if isinstance(self._dataModel_._modelData_, pd.Series):
+            self._dataModel_._.modelData_ = self._dataModel_._.modelData_astype("category")
+
+        else:
+            if len(self.selectedColumnIndexes):
+                colNames = [self._dataModel_._modelData_.columns[x] for x in self.selectedColumnIndexes]
+                for colName in colNames:
+                    self._dataModel_._modelData_[colName] = self._dataModel_._modelData_[colName].astype("category")
+
+            elif isinstance(self.selectedColumnIndex, int):
+                colName = self._dataModel_._modelData_.columns[self.selectedColumnIndex]
+                self._dataModel_._modelData_[colName] = self._dataModel_._modelData_[colName].astype("category")
+
+        self.selectedColumnIndex = None
+        self.sig_valueChanged.emit()
 
     @Slot(QtCore.QPoint)
     @safewrapper
-    def slot_vertical_header_context_menu_request(self, pos):
+    def slot_verticalHeaderContextMenuRequested(self, pos):
         if len(self.selectedRowIndexes) == 0:
             self.selectedRowIndex = self.tableView.rowAt(pos.x())
         else:
@@ -614,12 +653,15 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
 
         cm = QtWidgets.QMenu("Row Menu", self.tableView)
         copyColumnTitleAction = cm.addAction("Copy row name")
+        copyColumnTitleAction.setIcon(guiutils.getIcon("edit-copy"))
         copyColumnTitleAction.triggered.connect(self.slot_copyRowName)
 
         resizeRowToContentsAction = cm.addAction("Resize to contents")
+        resizeRowToContentsAction.setIcon(guiutils.getIcon("resizerow"))
         resizeRowToContentsAction.triggered.connect(self.slot_resizeSelectedRowsToContents)
 
         resizeAllRowsToContextAction = cm.addAction("Resize All Rows To Contents")
+        resizeAllRowsToContextAction.setIcon(guiutils.getIcon("resizerow"))
 
         resizeAllRowsToContextAction.triggered.connect(self.slot_resizeAllRowsToContents)
 
@@ -637,8 +679,10 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
             ret = self.getColumnNames(self.selectedColumnIndex, quoted=quote)
 
         else:
+            self.selectedColumnIndex = None
             return
 
+        self.selectedColumnIndex = None
         QtWidgets.QApplication.instance().clipboard().setText(ret)
 
     @Slot()
@@ -653,8 +697,10 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
             ret = self.getRowNames(self.selectedRowIndex, quoted = quote)
 
         else:
+            self.selectedRowIndex = None
             return
 
+        self.selectedRowIndex = None
         QtWidgets.QApplication.instance().clipboard().setText(ret)
 
     def getRowNames(self, ndx:typing.Optional[typing.Union[int, typing.Sequence[int]]] = None,
@@ -1011,13 +1057,14 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
 
     @Slot(QtCore.QPoint)
     @safewrapper
-    def slot_table_context_menu_requested(self, pos):
+    def slot_tableContextMenuRequested(self, pos):
         #print("table_context_menu at pos %s" % pos)
 
         cm = QtWidgets.QMenu("Cell menu", self.tableView)
         copySelectedAction = cm.addAction("Copy")
         copySelectedAction.setIcon(guiutils.getIcon("edit-copy"))
         copySelectedAction.triggered.connect(self.slot_copySelection)
+
         if not self.readOnly:
             model = self.tableView.model()
             rowEntity = "row"
@@ -1086,7 +1133,7 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
 
     @property
     def dataModel(self) -> QtCore.QAbstractTableModel:
-        r"""Access the underlying data model used by self.tableView"""
+        r"""Access the underlying data model used by self.tableView; alias to self.model"""
         return self._dataModel_
 
     @property

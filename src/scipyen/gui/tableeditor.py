@@ -274,8 +274,8 @@ class TableEditor(ScipyenViewer):
         csvExportAction.triggered.connect(self.slot_exportAsCSVFile)
 
         self.viewMenu = self.menuBar().addMenu("&View")
-        resizeCandH_Action = self.viewMenu.addAction("Resize Columns And Rows to Content")
-        resizeCandH_Action.triggered.connect(self.slot_resizeAllColumnsAndRowsToContents)
+        resizeCandR_Action = self.viewMenu.addAction("Resize Columns And Rows to Content")
+        resizeCandR_Action.triggered.connect(self.slot_resizeAllColumnsAndRowsToContents)
 
         self.plotMenu = self.menuBar().addMenu("&Plot")
         self.plotMenu.setToolTipsVisible(True)
