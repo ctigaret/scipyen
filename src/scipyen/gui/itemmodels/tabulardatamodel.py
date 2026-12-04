@@ -1057,9 +1057,12 @@ class TabularDataModel(QtCore.QAbstractTableModel):
         raise NotImplementedError(f"{type(mdata).__name__} object are not yet supported")
 
     @_modelDataGetter_.register(pd.DataFrame)
-    @_modelDataGetter_.register(pd.Series)
     def __modelDataGetter__(self, mdata: pd.DataFrame | pd.Series, row: int, col: int) -> object:
         return mdata.iloc[row,col]
+
+    @_modelDataGetter_.register(pd.Series)
+    def __modelDataGetter__(self, mdata: pd.DataFrame | pd.Series, row: int, col: int) -> object:
+        return mdata.iloc[row]
 
     @_modelDataGetter_.register(pd.RangeIndex)
     def __modelDataGetter__(self, mdata: pd.RangeIndex, row: int, col: int) -> object: # noqa
