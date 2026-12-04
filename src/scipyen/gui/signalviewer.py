@@ -7871,7 +7871,7 @@ Var-keyword parameters ("name=value" pairs):
                 self._meta_index = np.recarray((self._number_of_frames_,1), dtype=[('frame', int)])
                 self._meta_index.frame[:,0] = self.frameIndex
 
-            elif all([isinstance(i, np.ndarray) for i in y]):
+            elif all(isinstance(i, np.ndarray) for i in y):
                 if not all(i.ndim <= 2 for i in y):
                     self.criticalMessage(f"Set data ({y.__class__.__name__})", f"Cannot plot sequences containing arrays with more than two dimensions")
                     return False, None, None, 0

@@ -7,7 +7,7 @@ For signal processing on elecctorphysiology signal types (e.g. neo.AnalogSignals
 please use the "ephys" module.
 """
 
-import typing, numbers, functools, warnings, traceback
+import typing, numbers, functools, warnings, traceback  # noqa: I001
 import datetime
 from functools import singledispatch
 
@@ -17,12 +17,12 @@ import scipy
 import pandas as pd
 import quantities as pq
 import neo
-import pywt
+import pywt  # noqa: F401
 from enum import (IntEnum, auto)
 #### END 3rd party modules
 
 #### BEGIN scipyen core modules
-from core import curvefitting as crvf
+from core import curvefitting as crvf  # noqa: F401
 from core import scipyen_quantities as scq
 # from . import datasignal as sds
 from core.datasignal import DataSignal, IrregularlySampledDataSignal
@@ -144,7 +144,7 @@ def simplify_2d_shape(xy: np.ndarray, max_points: int = 5, k: int = 3):
 
     # unique_xy_ndx = np.where((xd1[:,0] != 0) & (xd1[:,1] != 0))[0]
 
-    splines = list()
+    splines = []
 
     if unq_xy_ndx.size == 0:
         return xy, splines  # no reason to go further
@@ -261,23 +261,25 @@ def value_crossings(x: np.ndarray, value: float):
 
 def linear_range_map(x, range_max, ymin, ymax):
     yrange = ymax - ymin
-    if x > range_max:
-        x = range_max
+    x = max(min(x, range_max), 0)
+    # if x > range_max:
+    #     x = range_max
 
-    if x < 0:
-        x = 0
+    # if x < 0:
+    #     x = 0
 
     return ymin + yrange * x / range_max
 
 
 def inverse_linear_range_map(y, range_max, ymin, ymax):
     yrange = ymax - ymin
+    y = max(min(y, ymax), ymin)
 
-    if y > ymax:
-        y = ymax
-
-    if y < ymin:
-        y = ymin
+    # if y > ymax:
+    #     y = ymax
+    #
+    # if y < ymin:
+    #     y = ymin
 
     return (y - ymin) * range_max / yrange
 
@@ -381,10 +383,7 @@ def scale_waveform(x: np.ndarray, α, β):
     return xx if units is None else xx * units
 
 
-def normalise_waveform(
-    x: np.ndarray,
-    axis: typing.Optional[int] = None,
-    rng: typing.Optional[typing.Union[float, np.ndarray]] = None,
+def normalise_waveform(x: np.ndarray, axis: int | None = None, rng: float | np.ndarray | None = None,
 ):
     r"""Waveform normalization.
 
@@ -628,16 +627,16 @@ def waveform_amplitude(x: np.ndarray, method: str = "direct", axis=None):
         return np.abs(np.diff(sl[0]))
 
 
-def shorth_estimator(x: np.ndarray):
-    r"""Shorth estimator for step-like waveforms.
-    See IEEE Std 181-2011:
-        IEEE Standard for Transitions, Pulses, and Related Waveforms
-        Section 5.2.2
-    """
-    # TODO 2023-05-17 11:50:52
-    from scipy import cluster
-
-    cbook, dist = cluster.vq.kmeans(x, 2)  # get the two state occurrences
+# def shorth_estimator(x: np.ndarray):
+#     r"""Shorth estimator for step-like waveforms.
+#     See IEEE Std 181-2011:
+#         IEEE Standard for Transitions, Pulses, and Related Waveforms
+#         Section 5.2.2
+#     """
+#     # TODO 2023-05-17 11:50:52
+#     from scipy import cluster
+#
+#     cbook, dist = cluster.vq.kmeans(x, 2)  # get the two state occurrences
 
 
 def split_histogram(counts, f):
@@ -700,7 +699,7 @@ def split_histogram(counts, f):
 
         else:
             raise ValueError(
-                "A single level fraction must be between 0 and 1; got %f instead" % (f)
+                f"A single level fraction must be between 0 and 1; got {f} instead"
             )
 
     elif isinstance(f, (tuple, list, np.ndarray)):
@@ -714,14 +713,13 @@ def split_histogram(counts, f):
 
             else:
                 raise ValueError(
-                    "A single level fraction must be between 0 and 1; got %f instead"
-                    % (f[0])
+                    f"A single level fraction must be between 0 and 1; got {f[0]} instead"
                 )
 
         elif len(f) == 2:
-            if any([j < 0 for j in f]):
+            if any(j < 0 for j in f):
                 raise ValueError(
-                    "Level fractions cannot have negative values. Got %s" % str(f)
+                    f"Level fractions cannot have negative values. Got {f}"
                 )
 
             if np.sum(f) != 1:
@@ -731,14 +729,13 @@ def split_histogram(counts, f):
                     f.append(1 - fs)
                 else:
                     raise ValueError(
-                        "Level fractions must sum to 1; instead, they sum to %f"
-                        % (np.sum(f))
+                        f"Level fractions must sum to 1; instead, they sum to {np.sum(f)}"
                     )
 
         else:  # allow for multiple level fractions
-            if any([j < 0 for j in f]):
+            if any(j < 0 for j in f):
                 raise ValueError(
-                    "Level fractions cannot have negative values. Got %s" % str(f)
+                    f"Level fractions cannot have negative values. Got {f}"
                 )
 
             if np.sum(f) != 1:
@@ -748,16 +745,15 @@ def split_histogram(counts, f):
                     f.append(1 - fs)
                 else:
                     raise ValueError(
-                        "Level fractions must sum to 1; instead, they sum to %f"
-                        % (np.sum(f))
+                        f"Level fractions must sum to 1; instead, they sum to {np.sum(f)}"
                     )
 
     else:
-        raise ValueError(
+        raise TypeError(
             "Level fractions must be specified as a single scalar between 0 and 1 (inclusive) or as a sequence of scalars that must add up to 1"
         )
 
-    ranges = list()
+    ranges = []
 
     r_hi = range(len(counts))
 
