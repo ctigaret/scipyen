@@ -5731,11 +5731,11 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         pickleVars.triggered.connect(self.slot_pickleSelectedVariables)
         pickleVars.hovered.connect(self._slot_showActionStatusMessage_)
 
-        saveVars = cm.addAction("Export as HDF5")
-        saveVars.setToolTip("Export selected variables as HDF5 files")
-        saveVars.setStatusTip("Export selected variables as HDF5 files")
-        saveVars.setWhatsThis("Export selected variables as HDF5 files")
-        saveVars.triggered.connect(self.slot_exportSelectedVariablesToHDF5)
+        # saveVars = cm.addAction("Export as HDF5")
+        # saveVars.setToolTip("Export selected variables as HDF5 files")
+        # saveVars.setStatusTip("Export selected variables as HDF5 files")
+        # saveVars.setWhatsThis("Export selected variables as HDF5 files")
+        # saveVars.triggered.connect(self.slot_exportSelectedVariablesToHDF5)
         # saveVars.triggered.connect(self.slot_saveSelectedVariables)
         saveVars.hovered.connect(self._slot_showActionStatusMessage_)
 

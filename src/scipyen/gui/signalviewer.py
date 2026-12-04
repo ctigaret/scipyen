@@ -11713,8 +11713,12 @@ Var-keyword parameters ("name=value" pairs):
             for ax in self.axes:
                 self._setAxisIsActive(ax, False)
 
-        if isinstance(self._selected_plot_data_item_, pg.PlotDataItem):
-            if self._selected_plot_data_item_ not in self._selected_plot_item_.items:
+        if (
+            isinstance(self._selected_plot_item_, pg.PlotItem)
+            and isinstance(self._selected_plot_data_item_, pg.PlotDataItem)
+            and self._selected_plot_data_item_ not in self._selected_plot_item_.items
+            ):
+            # if self._selected_plot_data_item_ not in self._selected_plot_item_.items:
                 self._selected_plot_data_item_ = None
 
         # self._selected_plot_data_item_ = None
