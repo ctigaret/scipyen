@@ -700,22 +700,24 @@ class TabularDataModel(QtCore.QAbstractTableModel):
                                 return qVariant(str(self._modelData_.columns[section]))
 
                         elif role in (QtCore.Qt.ToolTipRole, QtCore.Qt.AccessibleDescriptionRole):
-                            if "%s" % self._modelData_.iloc[:,section].dtype == "category":
+                            if f"{self._modelData_.iloc[:,section].dtype}" == "category":
                                 if len(self._modelData_.iloc[:,section].cat.categories) > 6:
-                                    ret = "\n".join(["%s" % v for v in self._modelData_.columns.names] + \
-                                                    ["%d categories:" % len(self._modelData_.iloc[:,section].cat.categories)] + \
-                                                    ["%s" % v for v in self._modelData_.iloc[:,section].cat.categories[0:3]] + \
+                                    categories = self._modelData_.iloc[:,section].cat.categories
+
+                                    ret = "\n".join([f"{v}" for v in self._modelData_.columns.names] + \
+                                                    [f"{len(categories)} categories:"] + \
+                                                    [f"{v}" for v in categories[0:3]] + \
                                                     ["..."] + \
-                                                    ["%s" % v for v in self._modelData_.iloc[:,section].cat.categories[-3:]])
+                                                    [f"{v}" for v in categories[-3:]])
 
 
                                 else:
-                                    ret = "\n".join(["%s" % v for v in self._modelData_.columns.names] + \
+                                    ret = "\n".join([f"{v}" for v in self._modelData_.columns.names] + \
                                                     ["categories:"] +\
-                                                    ["%s" % v for v in self._modelData_.iloc[:,section].cat.categories])
+                                                    [f"{v}" for v in self._modelData_.iloc[:,section].cat.categories])
 
                             else:
-                                ret = "\n".join(["%s" % v for v in self._modelData_.columns.names] + ["(%s)" % self._modelData_.iloc[:,section].dtype])
+                                ret = "\n".join([f"{v}" for v in self._modelData_.columns.names] + ["({self._modelData_.iloc[:,section].dtype})"])
 
                             return qVariant(ret)
 
@@ -1321,6 +1323,33 @@ class TabularDataModel(QtCore.QAbstractTableModel):
 
         else:
             raise NotImplementedError(f"{obj.__name__}")
+
+    def _updateColumnHeaders_(self):
+        if not isinstance(self._modelData_, (pd.DataFrame, pd.Series)):
+            scipywarn(f"This method does not support {type(self._modelData_).__name__} objects")
+
+        self.beginResetModel()
+        if isinstance(self._modelData_, pd.DataFrame):
+            if isinstance(self._modelData_.columns, pd.Index):
+                if isinstance(self._modelData_.columns, pd.MultiIndex):
+                    self._modelDataColumnHeaders_ = {kc: "\n".join(col) for kc, col in enumerate(self._modelData_.columns)}
+                    self._canAddRemoveColumns_ = False
+                    self._canAddRemoveRows_ = False
+                    self._columnsMultiIndex_ = True
+                else:
+                    self._modelDataColumnHeaders_ = {kc: col for kc, col in enumerate(self._modelData_.columns)}
+                    self._canAddRemoveColumns_ = True
+                    self._canAddRemoveRows_ = True
+                    self._columnsMultiIndex_ = False
+
+            else:
+                self._modelDataColumnHeaders_ = {kc: kc for kc in range(self._modelData_.shape[1])}
+
+        else:
+            self._modelDataColumnHeaders_ = {0: self._modelData_.name}
+
+        self.endResetModel()
+        self.headerDataChanged.emit(QtCore.Qt.Horizontal, 0, self._modelDataColumns_)
 
     @singledispatchmethod
     def _makeModelData_(self, data):

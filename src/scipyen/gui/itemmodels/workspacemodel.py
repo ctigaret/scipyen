@@ -1751,7 +1751,8 @@ class WorkspaceModel(QtGui.QStandardItemModel):
                                     )
                             )
 
-            objects = list(map(lambda v: (v, self.shell.user_ns[v]), varnames))
+            # objects = list(map(lambda v: (v, self.shell.user_ns[v]), varnames))
+            objects = [(v, self.shell.user_ns[v]) for v in varnames]
 
             if bool(QtWidgets.QApplication.keyboardModifiers() & QtCore.Qt.ShiftModifier):
                 varnames = list(map(lambda s: f'"{s}"', varnames))
@@ -1765,7 +1766,9 @@ class WorkspaceModel(QtGui.QStandardItemModel):
             mData.setText(data)
 
             if len(objects) == 1:
-                obj = objects[0]
+                obj = objects[0][1]
+
+                # print(f"{self.__class__.__name__}.mimeData for {obj}: {type(obj).__name__}")
 
                 if isinstance(obj, QtGui.QPixmap):
                     data = obj.toImage()
@@ -1787,11 +1790,11 @@ class WorkspaceModel(QtGui.QStandardItemModel):
                         data = pickle.dumps(obj)
                         mData.setData("application/octet-stream", data)
 
-                else:
+                elif not isinstance(obj, QtWidgets.QWidget):
                     data = pickle.dumps(obj)
                     mData.setData("application/octet-stream", data)
 
-            else:
+            elif not isinstance(obj, QtWidgets.QWidget):
                 data = pickle.dumps(objects)
                 mData.setData("application/octet-stream", data)
 

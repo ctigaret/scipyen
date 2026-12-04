@@ -5970,10 +5970,10 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         if len(varIndexes) != 1:
             return
 
-        item, varName = self._getWorkspaceVarItemAndName_(varIndexes[0])
+        _, varName = self._getWorkspaceVarItemAndName_(varIndexes[0])
 
         dlg = qd.QuickDialog(self, "Rename variable")
-        dlg.addLabel("Rename '%s'" % varName)
+        dlg.addLabel(f"Rename {varName}")
         pw = qd.StringInput(dlg, "To :")
         pw.variable.undoAvailable = True
         pw.variable.redoAvailable = True
@@ -5990,11 +5990,11 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         if newVarName == varName:
             return
 
-        newVarNameOK, ctr = validate_varname(newVarName, self.workspace)
+        newVarNameOK, _ = validate_varname(newVarName, self.workspace)
 
         if newVarNameOK != newVarName:
             btn = QtWidgets.QMessageBox.question(
-                self, "Rename variable", "Variable %s will be renamed to %s. Accept?" % (newVarName, newVarNameOK))
+                self, "Rename variable", f"Variable {newVarName} will be renamed to {newVarNameOK}. Accept?")
 
             if btn == QtWidgets.QMessageBox.No:
                 return

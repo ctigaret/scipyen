@@ -36,9 +36,9 @@ __has_PyQt6__ = False
 __has_sip__ = False
 if os.environ["QT_API"] == "pyside6":
     __has_PySide6__ = True
-    # from PySide6 import Shiboken # noqa
+    # from PySide6 import Shiboken
     # from PySide6.QtCore import (Signal, Slot, Property,)
-    from PySide6.QtUiTools import loadUiType  # -- A-HA!
+    # from PySide6.QtUiTools import loadUiType  # -- A-HA!
     QAction = QtGui.QAction
     QActionGroup = QtGui.QActionGroup
     QShortcut = QtGui.QShortcut
@@ -47,7 +47,7 @@ else:
         __has_PyQt6__ = True
 
     from qtpy import sip # noqa
-    from qtpy.uic import loadUiType
+    # from qtpy.uic import loadUiType
     QAction = QtWidgets.QAction
     QActionGroup = QtWidgets.QActionGroup
     QShortcut = QtWidgets.QShortcut
@@ -73,7 +73,7 @@ import matplotlib.mlab as mlb # noqa
 import core.datatypes
 
 from core import utilities
-from core import strutils
+from core import strutils  # noqa: F401
 from core.strutils import str2float # noqa
 
 from core.prog import (safewrapper, scipywarn) # noqa
@@ -85,7 +85,7 @@ from core.datazone import DataZone # noqa
 import core.datasignal # noqa
 from core.datasignal import (DataSignal, IrregularlySampledDataSignal,)
 from core.datatypes import array_slice
-from core.sysutils import adapt_ui_path
+# from core.sysutils import adapt_ui_path
 from core import scipyen_quantities as scq # noqa
 from ephys import ephys_pathways # noqa
 from core import qtutils
@@ -95,11 +95,12 @@ from core import qtutils
 
 #### BEGIN pict.gui modules
 # from gui.scipyenviewer import ScipyenViewer #, ScipyenFrameViewer
-from gui import (quickdialog, guiutils) # noqa
+from gui import (quickdialog, guiutils)
 from gui.delegates import PythonItemDelegate
 # from gui.widgets.tabledataview import TableDataView
 from gui.itemmodels.tabulardatamodel import TabularDataModel, TABULAR_TYPE
 from gui.itemmodels.roles import *
+from gui.widgets.tableeditorwidget_ui import Ui_TableEditorWidget
 #### END pict.gui modules
 
 #### BEGIN pict.iolib modules
@@ -107,15 +108,14 @@ import iolib.pictio as pio # noqa
 #### END pict.iolib modules
 
 __module_path__ = os.path.abspath(os.path.dirname(__file__))
-__ui_path__ = adapt_ui_path(__module_path__, "tableeditorwidget.ui")
+# __ui_path__ = adapt_ui_path(__module_path__, "tableeditorwidget.ui")
 
 __module_name__ = os.path.splitext(os.path.basename(__file__))[0]
 
-try:
-    from gui.widgets.tableeditorwidget_ui import Ui_TableEditorWidget
-
-except:
-    Ui_TableEditorWidget, _ = loadUiType(__ui_path__)
+# try:
+#
+# except:
+#     Ui_TableEditorWidget, _ = loadUiType(__ui_path__)
 
 class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
     r"""Uses TableDataView as the UI"""
@@ -374,7 +374,6 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
             self.autoResizeRows()
 
     def autoResizeRows(self):
-        # signalBlocker = QtCore.QSignalBlocker(self.tableView.verticalHeader()) # noqa
         with qtutils.SignalBlocker(self.tableView.verticalHeader()):
             self.tableView.verticalHeader().resizeSections(QtWidgets.QHeaderView.ResizeToContents)
 
@@ -389,7 +388,6 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
             self.autoResizeColumns()
 
     def autoResizeColumns(self):
-        # signalBlocker = QtCore.QSignalBlocker(self.tableView.horizontalHeader()) # noqa
         with qtutils.SignalBlocker(self.tableView.horizontalHeader()):
             self.tableView.horizontalHeader().resizeSections(QtWidgets.QHeaderView.ResizeToContents)
 
@@ -585,7 +583,6 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
             self.selectedColumnIndex = self.tableView.columnAt(pos.x())
         else:
             self.selectedColumnIndex = None
-            # self.selectedColumnIndexes = [self.selectedColumnIndex]
 
         cm = QtWidgets.QMenu("Column Menu", self.tableView)
         copyColumnTitleAction = cm.addAction("Copy column name")
@@ -609,11 +606,94 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
                 )
             ):
             cm.addSeparator()
-            setColumnToCategoryAction = cm.addAction("Set as categorical data")
+            setColumnToCategoryAction = cm.addAction("Set as Dategorical Data")
             setColumnToCategoryAction.setIcon(guiutils.getIcon("category"))
             setColumnToCategoryAction.triggered.connect(self._slot_setColumnDataAsCategorical)
 
+            if (
+                len(self.selectedColumnIndexes) > 0
+                or isinstance(self.selectedColumnIndex, int)
+                ):
+                renameColumnAction = cm.addAction("Rename Column")
+                renameColumnAction.setIcon(guiutils.getIcon("edit-rename"))
+                renameColumnAction.triggered.connect(self._slot_renameDataColumn)
+
         cm.exec(self.tableView.mapToGlobal(pos))
+
+    @Slot()
+    def _slot_renameDataColumn(self):
+        if (
+            not isinstance(self._dataModel_, TabularDataModel)
+            or not isinstance(self._dataModel_._modelData_, (pd.DataFrame, pd.Series))
+            or (
+                len(self.selectedColumnIndexes) == 0
+                and not isinstance(self.selectedColumnIndex, int)
+                )
+            ):
+            return
+
+        if (
+            len(self.selectedColumnIndexes) == 1
+            or isinstance(self.selectedColumnIndex, int)
+            ):
+
+            if isinstance(self._dataModel_._modelData_, pd.Series):
+                name = self._dataModel_._modelData_.name
+                dlg = quickdialog.QuickDialog(self, "Rename Columns")
+                dlg.addLabel(f"Rename {name}")
+                pw = quickdialog.StringInput(dlg, "To :")
+                pw.variable.undoAvailable = True
+                pw.variable.redoAvailable = True
+                pw.variable.setClearButtonEnabled(True)
+                pw.setText(name)
+                dlg.addWidget(pw)
+                dlg.adjustSize()
+
+                if dlg.exec() == 0:
+                    return
+
+                newName = pw.text()
+
+                if len(newName.strip()) == 0 or newName == name:
+                    return
+
+                self._dataModel_._modelData_.name = newName
+                self._dataModel_._updateColumnHeaders_()
+
+                self.sig_valueChanged.emit()
+
+            else:
+                if len(self.selectedColumnIndexes) == 1:
+                    ndx = self.selectedColumnIndexes[0]
+                else:
+                    ndx = self.selectedColumnIndex
+
+                columns = list(self._dataModel_._modelData_.columns)
+
+                name = columns[ndx]
+                dlg = quickdialog.QuickDialog(self, "Rename Columns")
+                dlg.addLabel(f"Rename {name}")
+                pw = quickdialog.StringInput(dlg, "To :")
+                pw.variable.undoAvailable = True
+                pw.variable.redoAvailable = True
+                pw.variable.setClearButtonEnabled(True)
+                pw.setText(name)
+                dlg.addWidget(pw)
+                dlg.adjustSize()
+
+                if dlg.exec() == 0:
+                    return
+
+                newName = pw.text()
+
+                if len(newName.strip()) == 0 or newName == name:
+                    return
+
+                columns[ndx] = newName
+                self._dataModel_._modelData_.columns = columns
+                self._dataModel_._updateColumnHeaders_()
+
+                self.sig_valueChanged.emit()
 
     @Slot()
     def _slot_setColumnDataAsCategorical(self):
@@ -703,8 +783,8 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
         self.selectedRowIndex = None
         QtWidgets.QApplication.instance().clipboard().setText(ret)
 
-    def getRowNames(self, ndx:typing.Optional[typing.Union[int, typing.Sequence[int]]] = None,
-                    quoted:bool=False, sep:str = "\t", asList:bool=False):
+    def getRowNames(self, ndx: int | typing.Sequence[int] | None = None,
+                    quoted: bool=False, sep: str = "\t", asList: bool=False):
         if ndx is None:
             ndx = range(self.tableView.model().rowCount())
 
@@ -966,7 +1046,7 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
         # minRow = min([m.row() for m in modelIndexes])
         # maxRow = max([m.row() for m in modelIndexes])
 
-        selected_text = list()
+        selected_text = []
         previous = modelIndexes[0]
         #selected_text.append(self._dataModel_.data(previous).toString())
 
@@ -1075,7 +1155,8 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
                         rowEntity = f"{model._modelData_.allowed_contents[0].__name__ if isinstance (model._modelData_.allowed_contents[0], type) else type(model._modelData_.allowed_contents[0]).__name__} object"
 
                     elif len(model._modelData_.allowed_contents) > 1:
-                        rowEntity = f"object ({', '.join(list(map(lambda c: c.__name__ if isinstance(c, type) else type(c).__name__)))})"
+                        rowEntity = f"object ({', '.join([c.__name__ if isinstance(c, type) else type(c).__name__ for c in model._modelData_.allowed_contents])})"
+                        # rowEntity = f"object ({', '.join(list(map(lambda c: c.__name__ if isinstance(c, type) else type(c).__name__)))})"
 
                 selectedIndexes = self.tableView.selectedIndexes()
 
