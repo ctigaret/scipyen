@@ -757,7 +757,7 @@ __green_fire_blue_data = {"red": [(0.0,  0.0,  0.0),
 
 CustomColorMaps = {"GreenFireBlue": __green_fire_blue_data}
 
-def rgb2mpl(val:typing.Union[list, tuple]):
+def rgb2mpl(val: list | tuple):
     r"""Converts Qt style R, G, B (int) triplet into matplotlib R,G,B (float).
     Performs the inverse of mpl2rgb.
     """
@@ -866,15 +866,17 @@ def qcolor(val:typing.Union[QtGui.QColor, int, str, typing.Sequence[typing.Union
         warnings.warn(f"Invalid color specification: {val}")
         return QtGui.QColor()# invalid color!
 
-def hexpalette(palette:typing.Union[dict, tuple, list], fmt:QtGui.QColor.NameFormat=QtGui.QColor.HexRgb):
+def hexpalette(palette: dict | tuple | list] fmt: QtGui.QColor.NameFormat=QtGui.QColor.HexRgb):
     if isinstance(palette, dict):
-        return dict((k, qcolor(c).name(fmt).lower()) for k,c in palette.items())
+        return {k: qcolor(c).name(fmt).lower() for k,c in palette.items()}
+        # return dict((k, qcolor(c).name(fmt).lower()) for k,c in palette.items())
 
     elif isinstance(palette, (tuple, list)):
-        return dict(("%i" % k, qcolor(c).name(fmt).lower()) for k,c in enumerate(palette))
+        return {f"{k}": qcolor(c).name(fmt).lower() for k, c in enumerate(palette)}
+        # return dict(("%i" % k, qcolor(c).name(fmt).lower()) for k,c in enumerate(palette))
 
     else:
-        raise TypeError("Palette expected a dict or sequence; got %s instead" % type(palette).__name__)
+        raise TypeError(f"Palette expected a dict or sequence; got {type(palette).__name__} %s instead")
 
 def get_name_color(x:typing.Union[str, tuple, list, QtCore.Qt.GlobalColor, QtGui.QColor],
                    palette:typing.Optional[typing.Union[dict, tuple, list, str, ColorPalette]]=None,
