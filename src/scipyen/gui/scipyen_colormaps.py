@@ -866,7 +866,7 @@ def qcolor(val:typing.Union[QtGui.QColor, int, str, typing.Sequence[typing.Union
         warnings.warn(f"Invalid color specification: {val}")
         return QtGui.QColor()# invalid color!
 
-def hexpalette(palette: dict | tuple | list] fmt: QtGui.QColor.NameFormat=QtGui.QColor.HexRgb):
+def hexpalette(palette: dict | tuple | list, fmt: QtGui.QColor.NameFormat=QtGui.QColor.HexRgb):
     if isinstance(palette, dict):
         return {k: qcolor(c).name(fmt).lower() for k,c in palette.items()}
         # return dict((k, qcolor(c).name(fmt).lower()) for k,c in palette.items())
