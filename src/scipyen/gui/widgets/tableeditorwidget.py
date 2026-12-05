@@ -201,6 +201,9 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
 
         self._data_ = None
 
+        self._categoricalColumnIndexes_ = []
+        self._nonCategoricalColumnIndexes_ = []
+
         self._slicingAxis_ = None
 
         self._currentSlice_ = 0
@@ -334,6 +337,45 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
             and self._data_.ndim > 2
             and self.currentSlice <= self._data_.shape[self._slicingAxis_] -1 ):
             self.currentSlice = self.currentSlice + 1
+
+    def _getCategoricalDataColumnIndexes_(self):
+        if isinstance(self._dataModel_._modelData_, pd.DataFrame):
+            colNames = self._dataModel_._modelData_.columns
+            yield from (k for k in range(len(colNames)) if isinstance(self._dataModel_._modelData_[colNames[k]].dtype, pd.CategoricalDtype))
+        elif (
+            isinstance(self._dataModel_._modelData_, pd.Series)
+            and isinstance(self._dataModel_._modelData_.dtype, pd.CategoricalDtype)
+            ):
+            yield from (0, )
+
+    def _getNonCategoricalDataColumnIndexes_(self):
+        if isinstance(self._dataModel_._modelData_, pd.DataFrame):
+            colNames = self._dataModel_._modelData_.columns
+            yield from (k for k in range(len(colNames)) if not isinstance(self._dataModel_._modelData_[colNames[k]].dtype, pd.CategoricalDtype))
+
+        elif (
+            isinstance(self._dataModel_._modelData_, pd.Series)
+            and not isinstance(self._dataModel_._modelData_.dtype, pd.CategoricalDtype)
+            ):
+            yield from (0, )
+
+    def _isCategoricalDataColumn_(self, ndx):
+        if not isinstance(self._dataModel_._modelData_, (pd.DataFrame, pd.Series)):
+            return False
+
+        if (
+            isinstance(self._dataModel_._modelData_, pd.Series)
+            ):
+            return isinstance(self._dataModel_._modelData_.dtype, pd.CategoricalDtype)
+
+        else:
+            if ndx not in range(self._dataModel_._modelData_.shape[1]):
+                return False # invalid index here
+
+            column = self._dataModel_._modelData_[self._dataModel_._modelData_.columns[ndx]]
+            return isinstance(column.dtype, pd.CategoricalDtype)
+
+        return False
 
     @property
     def selectedColumnIndex(self) -> int | None:
@@ -605,10 +647,58 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
                 or isinstance(self.selectedColumnIndex, int)
                 )
             ):
+
             cm.addSeparator()
-            setColumnToCategoryAction = cm.addAction("Set as Dategorical Data")
-            setColumnToCategoryAction.setIcon(guiutils.getIcon("category"))
-            setColumnToCategoryAction.triggered.connect(self._slot_setColumnDataAsCategorical)
+
+            if isinstance(self.model._modelData_, pd.DataFrame):
+                if len(self.selectedColumnIndexes) == 1 or isinstance(self.selectedColumnIndex, int):
+                    colNdx = self.selectedColumnIndexes[0] if len(self.selectedColumnIndexes) else self.selectedColumnIndex
+
+                    if not self._isCategoricalDataColumn_(colNdx):
+                        self._nonCategoricalColumnIndexes_ = [colNdx]
+                        self._categoricalColumnIndexes_.clear()
+                        setCategoricalAction = cm.addAction("Set as Categorical Data")
+                        setCategoricalAction.setIcon(guiutils.getIcon("category"))
+                        setCategoricalAction.triggered.connect(self._slot_setCategorical)
+
+                    else:
+                        self._categoricalColumnIndexes_ = [colNdx]
+                        self._nonCategoricalColumnIndexes_.clear()
+                        unsetCategoricalAction = cm.addAction("Remove Categories")
+                        unsetCategoricalAction.setIcon(guiutils.getIcon("category"))
+                        unsetCategoricalAction.triggered.connect(self._slot_unsetCategorical)
+
+                else:
+                    # several columns selected
+                    self._categoricalColumnIndexes_ = [k for k in self.selectedColumnIndexes if self._isCategoricalDataColumn_(k)]
+                    self._nonCategoricalColumnIndexes_ = [k for k in self.selectedColumnIndexes if not self._isCategoricalDataColumn_(k)]
+
+                    if len(self._categoricalColumnIndexes_) == 0 and len(self._nonCategoricalColumnIndexes_)> 0:
+                        setCategoricalAction = cm.addAction("Set as Categorical Data")
+                        setCategoricalAction.setIcon(guiutils.getIcon("category"))
+                        setCategoricalAction.triggered.connect(self._slot_setCategorical)
+
+                    elif len(self._categoricalColumnIndexes_)> 0 and len(self._nonCategoricalColumnIndexes_) == 0:
+                        unsetCategoricalAction = cm.addAction("Remove Categories")
+                        unsetCategoricalAction.setIcon(guiutils.getIcon("category"))
+                        unsetCategoricalAction.triggered.connect(self._slot_unsetCategorical)
+
+                    elif len(self._categoricalColumnIndexes_) > 0 and len(self._nonCategoricalColumnIndexes_) > 0:
+                        toggleCategoricalAction = cm.addAction("Toggle Categorical")
+                        toggleCategoricalAction.setIcon(guiutils.getIcon("category"))
+                        toggleCategoricalAction.triggered.connect(self._slot_toggleCategories)
+
+            else:
+                column = self.model._modelData_ # a pd.Series itself
+                if not isinstance(column.dtype, pd.CategoricalDtype):
+                    setCategoricalAction = cm.addAction("Set as Categorical Data")
+                    setCategoricalAction.setIcon(guiutils.getIcon("category"))
+                    setCategoricalAction.triggered.connect(self._slot_setCategorical)
+
+                else:
+                    unsetCategoricalAction = cm.addAction("Remove Categories")
+                    unsetCategoricalAction.setIcon(guiutils.getIcon("category"))
+                    unsetCategoricalAction.triggered.connect(self._slot_unsetCategorical)
 
             if (
                 len(self.selectedColumnIndexes) > 0
@@ -696,32 +786,63 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
                 self.sig_valueChanged.emit()
 
     @Slot()
-    def _slot_setColumnDataAsCategorical(self):
+    def _slot_setCategorical(self):
         if (
             not isinstance(self._dataModel_, TabularDataModel)
             or not isinstance(self._dataModel_._modelData_, (pd.DataFrame, pd.Series))
-            or (
-                len(self.selectedColumnIndexes) == 0
-                and not isinstance(self.selectedColumnIndex, int)
-                )
             ):
             return
 
-        if isinstance(self._dataModel_._modelData_, pd.Series):
-            self._dataModel_._.modelData_ = self._dataModel_._.modelData_astype("category")
+        if (
+            isinstance(self._dataModel_._modelData_, pd.Series)
+            and not isinstance(self._dataModel_._modelData_.dtype, pd.CategoricalDtype)
+            ):
+            self._dataModel_._.modelData_ = self._dataModel_._.modelData_.astype("category")
 
         else:
-            if len(self.selectedColumnIndexes):
-                colNames = [self._dataModel_._modelData_.columns[x] for x in self.selectedColumnIndexes]
+            if len(self._nonCategoricalColumnIndexes_):
+                colNames = [self._dataModel_._modelData_.columns[x] for x in self._nonCategoricalColumnIndexes_]
                 for colName in colNames:
                     self._dataModel_._modelData_[colName] = self._dataModel_._modelData_[colName].astype("category")
 
-            elif isinstance(self.selectedColumnIndex, int):
-                colName = self._dataModel_._modelData_.columns[self.selectedColumnIndex]
-                self._dataModel_._modelData_[colName] = self._dataModel_._modelData_[colName].astype("category")
+        self._nonCategoricalColumnIndexes_.clear()
 
         self.selectedColumnIndex = None
         self.sig_valueChanged.emit()
+
+
+    @Slot()
+    def _slot_unsetCategorical(self):
+        if (
+            not isinstance(self._dataModel_, TabularDataModel)
+            or not isinstance(self._dataModel_._modelData_, (pd.DataFrame, pd.Series))
+            ):
+            return
+
+        if (
+            isinstance(self._dataModel_._modelData_, pd.Series)
+            and isinstance(self._dataModel_._modelData_.dtype, pd.CategoricalDtype)
+            ):
+            dataDtype = self._dataModel_._.modelData_.cat.categories.dtype
+            self._dataModel_._.modelData_ = self._dataModel_._.modelData_.astype(dataDtype)
+
+        elif len(self._categoricalColumnIndexes_):
+            colNames = [self._dataModel_._modelData_.columns[x] for x in self._categoricalColumnIndexes_]
+            for colName in colNames:
+                dataDtype = self._dataModel_._modelData_[colName].cat.categories.dtype
+                self._dataModel_._modelData_[colName] = self._dataModel_._modelData_[colName].astype(dataDtype)
+
+        self._categoricalColumnIndexes_.clear()
+        self.selectedColumnIndex = None
+        self.sig_valueChanged.emit()
+
+    @Slot()
+    def _slot_toggleCategories(self):
+        if len(self._categoricalColumnIndexes_):
+            self._slot_unsetCategorical()
+
+        if len(self._nonCategoricalColumnIndexes_):
+            self._slot_setCategorical()
 
     @Slot(QtCore.QPoint)
     @safewrapper
