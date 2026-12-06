@@ -525,9 +525,11 @@ class ObjectInspector(ScipyenViewer):
 
             self.goNext.setEnabled(len(self._obj_cache_) > 1 and self._cache_index_ < len(self._obj_cache_)-1)
 
-            worker = WorkerThread(self, self._populateTreeView_)
-            worker.signals.signal_Finished.connect(self._slot_treeViewPopulated)
-            worker.run()
+            self._populateTreeView_()
+            self._slot_update_title()
+            # worker = WorkerThread(self, self._populateTreeView_)
+            # worker.signals.signal_Finished.connect(self._slot_treeViewPopulated)
+            # worker.run()
 
         elif(
                 isinstance(objName, str)
@@ -548,20 +550,29 @@ class ObjectInspector(ScipyenViewer):
             # print(f"{self.__class__.__name__}._populateTreeView_: name = {name}")
             self.update_title(doc_title = name, win_title=self._winTitle_)
 
-            what = {"data": obj,
-                    "root_title": name,
-                    "predicate": self.predicate,
-                    "introspect": self.showIntrospection,
-                    "showPrivate": self.showPrivateMembers,
-                    "valuesOnly": self.showValuesOnly,
-                    "callables":self.showCallables,
-                    "inlineTables": self.showInlineTables,
-                    "readOnly": self.readOnly,
-                    }
-            # print(f"\n\temit self._sig_setTreeViewData_")
-            # NOTE: 2026-09-26 22:22:20
-            # connected to treeView.slot_setData
-            self._sig_setTreeViewData_.emit(what)
+            self.treeView.setData(obj, name=name, predicate=self.predicate,
+                                  introspect=self.showIntrospection,
+                                  showPrivate=self.showPrivateMembers,
+                                  valuesOnly=self.showValuesOnly,
+                                  callables=self.showCallables,
+                                  readOnly = self.readOnly,
+                                  inlineTables = self.showInlineTables)
+
+            # what = {"data": obj,
+            #         "root_title": name,
+            #         "predicate": self.predicate,
+            #         "introspect": self.showIntrospection,
+            #         "showPrivate": self.showPrivateMembers,
+            #         "valuesOnly": self.showValuesOnly,
+            #         "callables":self.showCallables,
+            #         "inlineTables": self.showInlineTables,
+            #         "readOnly": self.readOnly,
+            #         }
+            # # print(f"\n\temit self._sig_setTreeViewData_")
+            # # NOTE: 2026-09-26 22:22:20
+            # # connected to treeView.slot_setData
+            # self._sig_setTreeViewData_.emit(what)
+            # # self._sig_setTreeViewData_.emit(what)
 
     @Slot()
     def _slot_setInitialAutoExpandNodesLevel(self):
@@ -607,9 +618,11 @@ class ObjectInspector(ScipyenViewer):
     @Slot()
     @safewrapper
     def slot_refreshDataDisplay(self):
-        worker = WorkerThread(self, self._populateTreeView_)
-        worker.signals.signal_Finished.connect(self._slot_treeViewPopulated)
-        worker.run()
+        self._populateTreeView_()
+        self._slot_update_title()
+        # worker = WorkerThread(self, self._populateTreeView_)
+        # worker.signals.signal_Finished.connect(self._slot_treeViewPopulated)
+        # worker.run()
 
 
     # @property

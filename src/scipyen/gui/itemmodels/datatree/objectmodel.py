@@ -161,6 +161,7 @@ class ObjectModel(QtGui.QStandardItemModel):
     sig_editCompleted = Signal(object, name="sig_editCompleted")
     sig_modelDataChanged = Signal(name="sig_modelDataChanged")
     sig_standaloneEditorChildExpanded = Signal(QtGui.QStandardItem, name="sig_standaloneEditorChildExpanded")
+    sig_fullPathAssignment = Signal(list, name="sig_fullPathAssignment")
 
     @staticmethod
     def _check_public_member_(x: tuple):
@@ -757,6 +758,7 @@ class ObjectModel(QtGui.QStandardItemModel):
             node = item.data(ObjectDataRole)
 
             if item.data(ReadOnlyRole) is True or node is None or node.objectInfo.readOnly:
+                scipywarn(f"item {item} is readonly or has no node")
                 return
 
             originalObjectInfo = node.objectInfo
@@ -769,6 +771,8 @@ class ObjectModel(QtGui.QStandardItemModel):
             #     lambda n: n.objectInfo == originalObjectInfo and n != node))
 
             path = self._getPathForItemOrIndex_(item)
+            setCommand = list(reversed(self._getPathForItemOrIndex_(item, asString=False)))[1:]
+            setCommand.append(("assign", value))
             # I think this should always be so
             path[-1] = "self.modelData"
 
@@ -776,6 +780,7 @@ class ObjectModel(QtGui.QStandardItemModel):
             setexpr = accexpr + " = value"
             OK = False
             try:
+                node.data = value
                 # print(f"{self.__class__.__name__}.setData: setexpr = {setexpr}")
                 exec(setexpr) # noqa
                 newVal = eval(accexpr)
@@ -807,6 +812,7 @@ class ObjectModel(QtGui.QStandardItemModel):
 
                 OK = True
                 self.sig_modelDataChanged.emit()
+                self.sig_fullPathAssignment.emit(setCommand)
 
             except: # noqa
                 traceback.print_exc()
@@ -871,7 +877,8 @@ class ObjectModel(QtGui.QStandardItemModel):
 
     def _getPathForItemOrIndex_(
         self: typing.Self,
-        indexOrItem: QtCore.QModelIndex | QtGui.QStandardItem
+        indexOrItem: QtCore.QModelIndex | QtGui.QStandardItem,
+        asString: bool = True,# getter: bool=True
         ) -> typing.Sequence:
         if isinstance(indexOrItem, QtCore.QModelIndex):
             item = self.itemFromIndex(indexOrItem)
@@ -917,7 +924,12 @@ class ObjectModel(QtGui.QStandardItemModel):
             return path
 
         if node==self.rootNode:
-            path.append(node.tag)
+            if asString:
+                path.append(node.tag)
+
+            else:
+                path.append(node.data)
+
             return path
 
         parentNode = None
@@ -930,26 +942,60 @@ class ObjectModel(QtGui.QStandardItemModel):
             objectBindingInParent = node.tag
 
             if len(parentAccess) == 1:
-                path.append(f"{parentAccess[0]}{objectBindingInParent}")
+                if asString:
+                    path.append(f"{parentAccess[0]}{objectBindingInParent}")
+                else:
+                    path.append(("attr", objectBindingInParent))
+                    # if getter:
+                    #     path.append(("getattr", objectBindingInParent))
+                    # else:
+                    #     path.append(("setattr", objectBindingInParent))
 
             elif len(parentAccess) == 2:
                 if bindingType is weakref.ReferenceType:
-                    path.append(f"{parentAccess[0]}{objectBindingInParent}{parentAccess[1]}")
+                    if asString:
+                        path.append(f"{parentAccess[0]}{objectBindingInParent}{parentAccess[1]}")
+                    else:
+                        oB = objectBindingInParent.value()
+                        path.append(("index", oB))
+                        # if getter:
+                        #     path.append(("__getitem__", objectBindingInParent))
+                        # else:
+                        #     path.append(("__setitem__", objectBindingInParent))
 
                 else:
-                    if bindingType is str:
-                        oB = f"'{objectBindingInParent}'"
-                    else:
-                        try:
-                            oB = bindingType(objectBindingInParent) # hedging my bets...
-                        except: #noqa
-                            oB = objectBindingInParent
+                    if asString:
+                        if bindingType is str:
+                            oB = f"'{objectBindingInParent}'"
+                        else:
+                            try:
+                                oB = bindingType(objectBindingInParent) # hedging my bets...
+                            except: #noqa
+                                oB = objectBindingInParent
 
-                    path.append(f"{parentAccess[0]}{oB}{parentAccess[1]}")
+                        path.append(f"{parentAccess[0]}{oB}{parentAccess[1]}")
+
+                    else:
+                        if bindingType is str:
+                            oB = objectBindingInParent
+                        else:
+                            try:
+                                oB = bindingType(objectBindingInParent) # hedging my bets...
+                            except: #noqa
+                                oB = objectBindingInParent
+
+                        path.append(("index", oB))
+                        # if getter:
+                        #     path.append(("__getitem__", objectBindingInParent))
+                        # else:
+                        #     path.append(("__setitem__", objectBindingInParent))
 
             node = parentNode
 
-        path.append(self.rootNode.tag)
+        if asString:
+            path.append(self.rootNode.tag)
+        else:
+            path.append(self.rootNode.data)
 
         return path
 

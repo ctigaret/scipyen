@@ -105,7 +105,7 @@ except:  # noqa: E722
     Ui_ObjectViewWidget, _ = loadUiType(__ui_path__)
 
 class ObjectViewWidget(QtWidgets.QWidget, Ui_ObjectViewWidget):
-    r"""Wraps ObjectView in na widget suitable for delegates in other Scipyen's
+    r"""Wraps ObjectView in a widget suitable for delegates in other Scipyen's
     item views
 
     This avoids using ObjectInspector.

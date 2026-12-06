@@ -289,6 +289,7 @@ class ObjectNode(Node):
             super().__init__(tag, identifier)
 
         self._objectInfo_ = objInfo
+        self._originalData_ = data
 
     @property
     def objectInfo(self) -> ObjectInfo:
@@ -403,6 +404,15 @@ class ObjectNode(Node):
             # self._visited_.add(childNode.identifier)
         return result
 
+    @property
+    def originalData(self):
+        return self._originalData_
+
+    # @originalData.setter
+    # def originalData(self, value):
+    #     self._originalData_ = value
+    #     super().data = value
+    #     self.objectInfo =
 
 
 # @timefunc
@@ -683,7 +693,7 @@ def createNode(obj, objName: str, /,
         return ObjectNode(tag=nodeName, data = obj, objInfo = objectInfo)
 
     else:
-        return ObjectNode(tag=objName, objInfo = objectInfo)
+        return ObjectNode(tag=nodeName, objInfo = objectInfo)
 
 
 @singledispatch
@@ -1347,7 +1357,7 @@ def _parseObject_(obj: taxonbridge.Taxon,  # noqa: F811
 @parseObject.register(types.MappingProxyType)
 @parseObject.register(UserDict)
 @parseObject.register(OrderedDict)
-def _parseObject_(obj: dict | types.MappingProxyType | UserDict | OrderedDict,
+def _parseObject_(obj: dict | types.MappingProxyType | UserDict | OrderedDict, # noqa: F811
                   objName: str, /,
                   introspect: bool = False,
                   predicate = None,

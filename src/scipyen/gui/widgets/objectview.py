@@ -24,7 +24,7 @@ import dataclasses
 import typing
 # import enum
 # import pickle
-# from functools import (singledispatch, singledispatchmethod)
+from functools import (singledispatch, singledispatchmethod, partial, partialmethod)
 # from collections import deque
 # from dataclasses import MISSING
 # import math
@@ -93,12 +93,14 @@ class ObjectView(QtWidgets.QTreeView, WorkspaceGuiMixin):
     sig_showPrivateMembersToggled = Signal(bool, name="sig_showPrivateMembersToggled")
     sig_inlineTablesToggled = Signal(bool, name="sig_inlineTablesToggled")
     sig_setReadOnly = Signal(bool, name="sig_setReadOnly")
-
+    sig_fullPathAssignment = Signal(list, name="sig_fullPathAssignment")
     def __init__(self: typing.Self, *args, **kwargs):
         # print(f"{self.__class__.__name__}.__init__")
         parent = kwargs.pop("parent", None)
         super().__init__(parent=parent)
         WorkspaceGuiMixin.__init__(self, parent=parent)
+
+        self._data_ = None
 
         self._readOnly_ = False
         self._defaultEditTriggers_ = self.editTriggers()
@@ -133,6 +135,7 @@ class ObjectView(QtWidgets.QTreeView, WorkspaceGuiMixin):
 
         self.sourceModel.dataChanged.connect(self.sig_dataChanged)
         self.sourceModel.sig_modelDataChanged.connect(self.sig_modelDataChanged)
+        self.sourceModel.sig_fullPathAssignment.connect(self._slot_fullPathAssignment)
         # if hasattr(self.sourceModel, "sig_modelDataChanged"):
 
         if self._useProxyModel_ is True:
@@ -316,6 +319,12 @@ class ObjectView(QtWidgets.QTreeView, WorkspaceGuiMixin):
             parent = parent.parent()
 
         self._currentExpansionDepth_ = max(depth, self._currentExpansionDepth_)
+
+    @Slot(list)
+    def _slot_fullPathAssignment(self, assignmentCommand):
+        # print(f"{self.__class__.__name__}._slot_fullPathAssignment: {assignmentCommand}")
+        self.sig_fullPathAssignment.emit(assignmentCommand)
+
 
     @Slot(QtCore.QModelIndex)
     def _slot_indexCollapsed(self, index: QtCore.QModelIndex):
@@ -837,6 +846,8 @@ class ObjectView(QtWidgets.QTreeView, WorkspaceGuiMixin):
             self.proxyModel.setSourceModel(self.sourceModel)
             self.proxyModel.sort(-1)
 
+        self._data_ = obj
+
 
     def setRootName(self, value: str):
         # print(f"{self.__class__.__name__}.setRootName({value})")
@@ -859,12 +870,12 @@ class ObjectView(QtWidgets.QTreeView, WorkspaceGuiMixin):
 
     @property
     def hasData(self) -> bool:
-        return self.sourceModel._modelData_ is not None
+        return self.sourceModel.modelData is not None
         # return self.model()._modelData_ is not None
 
     @property
     def data(self) -> object:
-        return self.sourceModel._modelData_
+        return self.sourceModel.modelData
         # return self.model()._modelData_
 
     @property
@@ -986,7 +997,7 @@ class ObjectView(QtWidgets.QTreeView, WorkspaceGuiMixin):
 
     @Slot(object)
     def slot_setData(self: typing.Self, what: dict):
-        r"""Preferred way to set the data in this viewer asynchronously.
+        r"""Preferred way to set the data in this viewer, asynchronously.
     Parameters:
     ===========
     :what: a mapping
@@ -1020,6 +1031,9 @@ class ObjectView(QtWidgets.QTreeView, WorkspaceGuiMixin):
         # self.sourceModel.endResetModel()
 
     def mouseDoubleClickEvent(self: typing.Self, evt: QtGui.QMouseEvent):
+        r"""Intercepts double click on items in col 0 for their visualization.
+    NOTE that items in col 2 are passed on to the item delegate.
+    """
         pos = evt.position().toPoint()
         if self._useProxyModel_ is True:
             index = self.proxyModel.mapToSource(self.indexAt(pos))
