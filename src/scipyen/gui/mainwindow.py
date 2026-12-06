@@ -319,8 +319,6 @@ from systems import *
 
 from gui.guiutils import (get_font_style, get_font_weight, treeWidgetItems)
 
-from gui import scipyen_colormaps as scm
-
 from . import delegates # noqa: F401
 from . import interact # noqa: F401
 from . import scipyen_colormaps as colormaps # noqa: F401

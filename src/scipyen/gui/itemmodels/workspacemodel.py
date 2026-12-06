@@ -1,5 +1,4 @@
-# -*- coding: utf-8 -*-
-# SPDX-FileCopyrightText: 2024 Cezar M. Tigaret <cezar.tigaret@gmail.com>
+# SPDX-FileCopyrightText: 2024-2026 Cezar M. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 
@@ -18,22 +17,23 @@ event handlers preExecute() and post_execute().
 # TODO bring here the code for finding variables by name, link to the variable name
 # filter/finder in workspace viewer
 #
-import gc
-import contextlib
-import itertools
-import seaborn as sb
+import gc  # noqa: I001
+# import contextlib
+# import itertools
+# import seaborn as sb
 import numpy as np
-import matplotlib as mpl
-import matplotlib.mlab as mlb
-import matplotlib.pyplot as plt
-from matplotlib._pylab_helpers import Gcf as Gcf
+# import matplotlib as mpl
+# import matplotlib.mlab as mlb
+# import matplotlib.pyplot as plt
+# from matplotlib._pylab_helpers import Gcf as Gcf
 import traceback
 import typing
 import inspect
 import os
-import asyncio
+import collections
+# import asyncio
 import warnings
-from copy import deepcopy
+# from copy import deepcopy
 from functools import partial
 from collections import deque
 import json
@@ -41,24 +41,24 @@ import json
 from traitlets import Bunch
 
 from gui.guiutils import (get_text_width, get_elided_text)
-from gui import pictgui as pgui
+# from gui import pictgui as pgui
 from core.traitcontainers import DataBag
 from core.utilities import (summarize_object_properties,
                             standard_obj_summary_headers,
-                            safe_identity_test,
+                            # safe_identity_test,
                             reverse_mapping_lookup,
                             )
 from core.strutils import (is_cached_output_varname, is_cached_input_varname)
 
-from core.prog import (safewrapper, timefunc, timemethod,
+from core.prog import (safewrapper, timefunc, timemethod, # noqa: F401
                        processtimefunc, timeblock, print_styled)
 from core.typeenum import TypeEnum
 from core import qtutils
 # from jupyter_core.paths import jupyter_runtime_dir
 
 # import qtpy
-from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, )
-from qtpy.QtCore import (Signal, Slot, Property,)
+from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, ) # noqa: F401
+from qtpy.QtCore import (Signal, Slot, Property,) # noqa: F401
 __has_PySide6__ = False
 __has_PyQt6__ = False
 # __has_sip__ = False
@@ -1727,8 +1727,8 @@ class WorkspaceModel(QtGui.QStandardItemModel):
                 ]
 
     def mimeData(self, indexes: typing.Sequence[QtCore.QModelIndex]) -> QtCore.QMimeData:
-        import pickle
-        from iolib import jsonio
+        import pickle  # noqa: I001
+        from iolib import jsonio  # noqa: F401
         from core import strutils
         # mData = super().mimeData(indexes)
         mData = QtCore.QMimeData()
@@ -1736,15 +1736,16 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         # print(f"{self.__class__.__name__}.mimeData -> {mData.formats()}")
 
         if len(indexes):
-            wscol = list(map(lambda c: self.headerData(c, QtCore.Qt.Horizontal),
-                               range(self.columnCount()))).index("Workspace")
+            wscol = [self.headerData(c, QtCore.Qt.Horizontal) for c in range(self.columnCount())].index("Workspace")
+            # wscol = list(map(lambda c: self.headerData(c, QtCore.Qt.Horizontal),
+            #                    range(self.columnCount()))).index("Workspace")
 
             items = [self.item(i.row(), 0) for i in indexes if i.column() == 0]
             # print(f"{self.__class__.__name__}.mimeData -> items: {len(items)}")
 
 
             varnames = list(filter(lambda t: t in self.shell.user_ns,
-                                    map(lambda i: i.data(QtCore.Qt.DisplayRole),
+                                    map(lambda i: i.data(QtCore.Qt.DisplayRole),  # noqa: C417
                                         filter(lambda i: self.item(i.row(), wscol).text() == "Internal",
                                                 items)
                                         )
@@ -1755,7 +1756,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
             objects = [(v, self.shell.user_ns[v]) for v in varnames]
 
             if bool(QtWidgets.QApplication.keyboardModifiers() & QtCore.Qt.ShiftModifier):
-                varnames = list(map(lambda s: f'"{s}"', varnames))
+                varnames = list(map(lambda s: f'"{s}"', varnames))  # noqa: C417
 
             if bool(QtWidgets.QApplication.keyboardModifiers() & QtCore.Qt.ControlModifier):
                 data = ",\n".join(varnames)
@@ -1790,11 +1791,11 @@ class WorkspaceModel(QtGui.QStandardItemModel):
                         data = pickle.dumps(obj)
                         mData.setData("application/octet-stream", data)
 
-                elif not isinstance(obj, QtWidgets.QWidget):
+                elif not isinstance(obj, QtWidgets.QWidget) and not inspect.isfunction(obj) and not inspect.ismodule(obj):
                     data = pickle.dumps(obj)
                     mData.setData("application/octet-stream", data)
 
-            elif not isinstance(obj, QtWidgets.QWidget):
+            elif not any(isinstance(obj, QtWidgets.QWidget) or inspect.isfunction(obj) or inspect.ismodule(obj) for obj in objects):
                 data = pickle.dumps(objects)
                 mData.setData("application/octet-stream", data)
 
