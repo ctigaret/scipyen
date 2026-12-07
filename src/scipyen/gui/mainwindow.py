@@ -5604,6 +5604,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             f"Copy variable {namestr} to clipboard.\nPress SHIFT to quote the {namestr}; press CTRL to have one name per line")
         copyVarNames.triggered.connect(self.slot_copyWorkspaceSelection)
         copyVarNames.hovered.connect(self._slot_showActionStatusMessage_)
+        copyVarNames.setIcon(guiutils.getIcon("send-signal"))
 
         varNamesToConsole = cm.addAction(f"Send {namestr} to console")
         varNamesToConsole.setToolTip(
@@ -5614,6 +5615,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             f"Copy & paste variable {namestr} directly to console.\nPress SHIFT to quote the {namestr}; press CTRL to have one name per line")
         varNamesToConsole.triggered.connect(self.slot_pasteWorkspaceSelection)
         varNamesToConsole.hovered.connect(self._slot_showActionStatusMessage_)
+        varNamesToConsole.setIcon(guiutils.getIcon("scriptnew"))
 
         if len(indexList) == 1:
             # one variable selected
@@ -5623,6 +5625,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             renameVar.setWhatsThis("Rename variable")
             renameVar.triggered.connect(self.slot_renameWorkspaceVar)
             renameVar.hovered.connect(self._slot_showActionStatusMessage_)
+            renameVar.setIcon(guiutils.getIcon("edit-rename"))
 
             varName = self.workspaceModel.item(indexList[0].row(), 0).text()
             obj = self.workspace[varName]
@@ -5634,6 +5637,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 action.setStatusTip("Show this viewer's window")
                 action.setWhatsThis("Show this viewer's window")
                 action.triggered.connect(obj.show)
+                action.setIcon(guiutils.getIcon("document-preview"))
                 if isinstance(obj, scipyenviewer.ScipyenViewer):
                     close_action = cm.addAction("Close")
                     close_action.setToolTip(
@@ -5643,6 +5647,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                     close_action.setWhatsThis(
                         "Closes this viewer's window then removes it from workspace")
                     close_action.triggered.connect(obj.close)
+                    close_action.setIcon(guiutils.getIcon("dialog-close"))
 
                 delVars = cm.addAction("Delete")
                 delVars.setToolTip("Delete selected variables")
@@ -5650,6 +5655,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 delVars.setWhatsThis("Delete selected variables")
                 delVars.triggered.connect(self.slot_deleteSelectedWorkspaceObjects)
                 delVars.hovered.connect(self._slot_showActionStatusMessage_)
+                delVars.setIcon(guiutils.getIcon("trash"))
                 cm.addSeparator()
                 clearWs = cm.addAction("Clear Workspace")
                 clearWs.setToolTip(
@@ -5660,6 +5666,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                     "Remove all variables from the internal workspace")
                 clearWs.triggered.connect(self._slot_clearInternalWorkspace)
                 clearWs.hovered.connect(self._slot_showActionStatusMessage_)
+                clearWs.setIcon(guiutils.getIcon("delete"))
                 return
 
             else:
@@ -5667,6 +5674,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 handler_specs = VTH.get_handler_spec(obj)
                 if len(handler_specs):
                     specialViewMenu = cm.addMenu("View with")
+                    specialViewMenu.setIcon(guiutils.getIcon("quickview"))
                     for handler_spec in handler_specs:
                         action = specialViewMenu.addAction(handler_spec[1])
                         action.setToolTip(
@@ -5686,6 +5694,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                         act.setWhatsThis(
                             f"View using generic ObjectInspector; press {altKeyDescr} to use a new viewer window; press {ctrlKeyDescr} to prompt for configuration dialog ")
                         act.triggered.connect(self.slot_useDataViewer)
+                        act.setIcon(guiutils.getIcon("view-private"))
 
                 else:
                     act1 = cm.addAction("Show in ObjectInspector")
@@ -5696,6 +5705,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                     act1.setWhatsThis(
                         f"View using generic ObjectInspector; press {altKeyDescr} to use a new viewer window; press {ctrlKeyDescr} to prompt for configuration dialog ")
                     act1.triggered.connect(self.slot_useDataViewer)
+                    act1.setIcon(guiutils.getIcon("view-private"))
 
         else:
             # several variables selected
@@ -5709,6 +5719,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             viewVars.setWhatsThis(
                 f"Show variables in default viewer; press {altKeyDescr} to use a new viewer window; press {ctrlKeyDescr} to prompt for configuration dialog ")
             viewVars.hovered.connect(self._slot_showActionStatusMessage_)
+            viewVars.setIcon(guiutils.getIcon("document-preview"))
 
         viewInConsoleAction = cm.addAction("Display in console")
         viewInConsoleAction.setToolTip("Display variable(s) in console")
@@ -5718,6 +5729,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             self.slot_consoleDisplaySelectedVariables)
         viewInConsoleAction.hovered.connect(
             self._slot_showActionStatusMessage_)
+        viewInConsoleAction.setIcon(guiutils.getIcon("scriptnew"))
 
         cm.addSeparator()
 
@@ -5730,6 +5742,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         pickleVars.setWhatsThis("Save selected variables as Pickle files.\nWARNING: Do not use pickle for long-term data storage!")
         pickleVars.triggered.connect(self.slot_pickleSelectedVariables)
         pickleVars.hovered.connect(self._slot_showActionStatusMessage_)
+        pickleVars.setIcon(guiutils.getIcon("document-save"))
 
         # saveVarsHDF = cm.addAction("Export as HDF5")
         # saveVarsHDF.setToolTip("Export selected variables as HDF5 files")
@@ -5748,25 +5761,32 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             exportCSVAction.setStatusTip("Export as comma-separated ASCII file")
             exportCSVAction.setWhatsThis("Export as comma-separated ASCII file")
             exportCSVAction.hovered.connect(self._slot_showActionStatusMessage_)
+            exportCSVAction.setIcon(guiutils.getIcon("document-export"))
 
         if all(isinstance(obj, str) for obj in objects):
             exportTextAction = cm.addAction("Save as plain text file")
             exportTextAction.triggered.connect(self.slot_exportSelectedVariablesText)
+            exportTextAction.setIcon(guiutils.getIcon("document-export"))
             if all(strutils.is_html(obj) for obj in objects):
                 exportHTMLAction = cm.addAction("Save as HTML file")
                 exportHTMLAction.triggered.connect(self.slot_exportSelectedVariablesAsHTML)
+                exportHTMLAction.setIcon(guiutils.getIcon("document-export"))
             elif all(strutils.is_svg(obj) for obj in objects):
                 exportXMLAction = cm.addAction("Save as SVG file")
                 exportXMLAction.triggered.connect(self.slot_exportSelectedVariablesAsSVG)
+                exportXMLAction.setIcon(guiutils.getIcon("document-export"))
             elif all(strutils.is_markdown(obj) for obj in objects):
                 exportXMLAction = cm.addAction("Save as Markdown file")
                 exportXMLAction.triggered.connect(self.slot_exportSelectedVariablesAsMarkdown)
+                exportXMLAction.setIcon(guiutils.getIcon("document-export"))
             elif all(strutils.is_ReST(obj) for obj in objects):
                 exportXMLAction = cm.addAction("Save as ReStructuredText file")
                 exportXMLAction.triggered.connect(self.slot_exportSelectedVariablesAsReST)
+                exportXMLAction.setIcon(guiutils.getIcon("document-export"))
             elif all(strutils.is_xml(obj) for obj in objects):
                 exportXMLAction = cm.addAction("Save as XML file")
                 exportXMLAction.triggered.connect(self.slot_exportSelectedVariablesAsXML)
+                exportXMLAction.setIcon(guiutils.getIcon("document-export"))
 
         delVars = cm.addAction("Delete")
         delVars.setToolTip("Delete selected variables")
@@ -5774,6 +5794,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         delVars.setWhatsThis("Delete selected variables")
         delVars.triggered.connect(self.slot_deleteSelectedWorkspaceObjects)
         delVars.hovered.connect(self._slot_showActionStatusMessage_)
+        delVars.setIcon(guiutils.getIcon("trash"))
 
         if len(self.workspaceModel.foreign_namespaces) > 0 and self.external_console is not None:
             ns = self.external_console.window.find_tab_title(
@@ -5788,6 +5809,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 f"Copies selected variable to the namespace of the active external kernel namespace (currently {ns})")
             copyVarToActiveExternalNamespace.triggered.connect(
                 self._slot_copyToExternalWS)
+            copyVarToActiveExternalNamespace.setIcon(guiutils.getIcon("document-send"))
 
         cm.addSeparator()
         clearWs = cm.addAction("Clear Workspace")
@@ -5798,6 +5820,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             "Remove all variables from the internal workspace")
         clearWs.triggered.connect(self._slot_clearInternalWorkspace)
         clearWs.hovered.connect(self._slot_showActionStatusMessage_)
+        clearWs.setIcon(guiutils.getIcon("delete"))
 
     @Slot("QPoint")
     @safewrapper
@@ -6063,7 +6086,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         Workspace viewer GUI.
         """
         # print(f"{self.__class__.__name__}.slot_deleteSelectedWorkspaceObjects")
-        indexList = self.workspaceView.selectedIndexes()
+        indexList = [index for index in self.workspaceView.selectedIndexes() if index.column() == 0]
+        # print(f"{self.__class__.__name__}.slot_deleteSelectedWorkspaceObjects -> {len(indexList)} selected indexes")
 
         if len(indexList) == 0:
             return
@@ -6080,13 +6104,13 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         msgBox.setDefaultButton(QtWidgets.QMessageBox.No)
 
         if len(indexList) > 1:
-            varNames = list()
+            varNames = []
 
-            varSet = set(self.workspaceModel.getVarName(i) for i in indexList)
+            varSet = {self.workspaceModel.getVarName(i) for i in indexList}
 
             varNames = sorted(varSet)
 
-            prompt = "Delete %d selected variables?" % len(varSet)
+            prompt = f"Delete {len(varSet)} selected variables?"
             wintitle = "Delete variables"
             msgBox.setDetailedText("\n".join(varNames))
 
@@ -6141,7 +6165,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         else:
             varName = self.workspaceModel.getVarName(indexList[0])
 
-            prompt = "Delete '%s'?" % varName
+            prompt = f"Delete '{varName}'?"
             wintitle = "Delete variable"
             msgBox.setWindowTitle(wintitle)
             msgBox.setText(prompt)
