@@ -289,7 +289,7 @@ class ObjectNode(Node):
             super().__init__(tag, identifier)
 
         self._objectInfo_ = objInfo
-        self._originalData_ = data
+        # self._originalData_ = data
 
     @property
     def objectInfo(self) -> ObjectInfo:
@@ -404,9 +404,9 @@ class ObjectNode(Node):
             # self._visited_.add(childNode.identifier)
         return result
 
-    @property
-    def originalData(self):
-        return self._originalData_
+    # @property
+    # def originalData(self):
+    #     return self._originalData_
 
     # @originalData.setter
     # def originalData(self, value):
