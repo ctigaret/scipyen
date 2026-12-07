@@ -1048,35 +1048,79 @@ def genPaletteQColor(x):
         parts = x.lower().split(".")
         if len(parts) > 1:
             if any(s in x for s in ["qt", "qtcore"]):#  Qt global colors
-                yield QtGui.QColor(eval("QtCore.Qt.%s" % parts[-1]))
-            elif any([s in parts for s in ("std", "kde", "standard")]):
+                yield QtGui.QColor(eval(f"QtCore.Qt.{parts[-1]}"))
+            elif any(s in parts for s in ("std", "kde", "standard")):
                 yield QtGui.QColor(standardPaletteDict[parts[-1]])
-            elif any([s in parts for s in ("svg", "x11")]):
+            elif any(s in parts for s in ("svg", "x11")):
                 yield QtGui.QColor(svgPalette[parts[-1]])
-            elif any([s in parts for s in ("base", "mplbase")]):
+            elif any(s in parts for s in ("base", "mplbase")):
                 yield QtGui.QColor(mplBase[parts[-1]])
-            elif any([any([s in p for s in ("css", "mplx11")] for p in parts)]):
+            elif any(any(s in p for s in ("css", "mplx11") for p in parts)):
                 yield QtGui.QColor(mplCSS4[parts[-1]])
-            elif any(["tab" in p for p in parts]):
+            elif any("tab" in p for p in parts):
                 yield QtGui.QColor(mplTab[parts[-1]])
-            elif any(["xkcd" in p for p in parts]):
+            elif any("xkcd" in p for p in parts):
                 yield QtGui.QColor(mplXKCD[parts[-1]])
-            elif any([any([s in p for s in ("mpl", "mat")] for p in parts)]):
+            elif any(any(s in p for s in ("mpl", "mat") for p in parts)):
                 yield QtGui.QColor(mplColors[parts[-1]])
 
             yield QtGui.QColor() # invalid color
 
         elif len(parts) == 1:
-            if parts[0] in qtGlobalColors.keys():
+            if parts[0] in qtGlobalColors:
                 yield qtGlobalColors[parts[0]]
+
             elif parts[0].startswith("#"): # #rgb or rgba format
+
                 yield QtGui.QColor(parts[0])
+
             else:
                 yield QtGui.QColor(parts[0]) # may be invalid!
 
     yield QtGui.QColor() # invalid color
 
-def paletteQColor(palette:typing.Union[dict, list, tuple, str, ColorPalette], index:typing.Union[int, str]):
+def changeSaturationBy(color: QtGui.QColor, factor: float) -> QtGui.QColor:
+    if factor > 1.:
+        factor = 1.
+    elif factor < 0.:
+        factor = 0.
+
+    hue, sat, val, alpha = (color.hueF(), color.saturationF(), color.valueF(), color.alphaF())
+
+    return QtGui.QColor.fromHsvF(hue, sat * factor, val)
+
+def changeAlphaBy(color: QtGui.QColor, factor: float) -> QtGui.QColor:
+    if factor > 1.:
+        factor = 1.
+    elif factor < 0.:
+        factor = 0.
+
+    hue, sat, val, alpha = (color.hueF(), color.saturationF(), color.valueF(), color.alphaF())
+
+    return QtGui.QColor.fromHsvF(hue, sat, val, alpha * factor)
+
+def changeHueBy(color: QtGui.QColor, factor: float) -> QtGui.QColor:
+    if factor > 1.:
+        factor = 1.
+    elif factor < 0.:
+        factor = 0.
+
+    hue, sat, val, alpha = (color.hueF(), color.saturationF(), color.valueF(), color.alphaF())
+
+    return QtGui.QColor.fromHsvF(hue * factor, sat, val, alpha)
+
+def changeValueBy(color: QtGui.QColor, factor: float) -> QtGui.QColor:
+    if factor > 1.:
+        factor = 1.
+    elif factor < 0.:
+        factor = 0.
+
+    hue, sat, val, alpha = (color.hueF(), color.saturationF(), color.valueF(), color.alphaF())
+
+    return QtGui.QColor.fromHsvF(hue, sat, val * factor, alpha)
+
+def paletteQColor(palette: dict | list | tuple | str | ColorPalette,
+                  index: int | str):
     r"""Retrieve color entry from a color palette.
 
     Parameters:
@@ -1138,7 +1182,8 @@ def paletteQColor(palette:typing.Union[dict, list, tuple, str, ColorPalette], in
     except:
         return QtGui.QColor()
 
-def register_colormaps(colormap_dict, prefix:typing.Optional[str]=None, N:typing.Optional[int]=256, gamma:typing.Optional[float]=1.0):
+def register_colormaps(colormap_dict, prefix: str | None  = None,
+                       N: int | None = 256, gamma: float | None = 1.0):
     r"""Register in matplotlib, custom colormaps collected in a dictionary.
 
     Parameters:
@@ -1155,38 +1200,31 @@ def register_colormaps(colormap_dict, prefix:typing.Optional[str]=None, N:typing
         cdata = colormap_dict[cmap]
         register_colormap(cdata, name=cmap, prefix=None, N=N, gamma=gamma)
 
-def register_colormap(cdata, name:typing.Optional[str]=None, prefix:typing.Optional[str]=None, N:typing.Optional[int]=None, gamma:typing.Optional[float]=1.0):
+def register_colormap(cdata, name: str | None = None, prefix: str | None = None,
+                      N: int | None = None, gamma:float | None = 1.0):
     r"""Registers a custom colormap with matplotlib.
     """
     # print(f"register_colormap cdata: {cdata}")
-    if isinstance(cdata, dict) and all([s in cdata for s in ("red", "green", "blue")]):
+    if gamma is None or not isinstance(gamma, float):
+        gamma = 1.
+    if isinstance(cdata, dict) and all(s in cdata for s in ("red", "green", "blue")):
         if not (isinstance(name, str) and len(name.strip())):
             name = "LinearSegmentedMap"
 
         if isinstance(prefix, str) and len(prefix.strip()):
-            name = "%s.%s" % (prefix, name)
+            name = f"{prefix}.{name}"
 
         # print(f"Registering Colormap: {name}")
         if name not in mpl.colormaps:
             mpl.colormaps.register(cmap = colors.LinearSegmentedColormap(name, cdata, N, gamma),
                                     name=name,force=True)
-#         if mpl._version.version_tuple[1] >= 6:
-#
-#
-#         else:
-#             if name in cm._cmap_registry:
-#                 warnings.warn("Colormap %s is already registered; this will overwrite it")
-#
-#             cm.register_cmap(name = name, cmap = colors.LinearSegmentedColormap(name, cdata, N, gamma))
 
-
-
-    elif isinstance(cdata, (tuple, list)) and all([(isinstance(rgb, (tuple, list)) and len(rgb) == 3) for rgb in cdata]):
+    elif isinstance(cdata, (tuple, list)) and all((isinstance(rgb, (tuple, list)) and len(rgb) == 3) for rgb in cdata):
         if not (isinstance(name, str) and len(name.strip())):
             name = "ListedMap"
 
         if isinstance(prefix, str) and len(prefix.strip()):
-            name = "%s.%s" % (prefix, name)
+            name = f"{prefix}.{name}"
 
 
         if mpl._version.version_tuple[1] >= 6:
@@ -1195,7 +1233,7 @@ def register_colormap(cdata, name:typing.Optional[str]=None, prefix:typing.Optio
 
         else:
             if name in cm._cmap_registry:
-                warnings.warn("Colormap %s is already registered; this will overwrite it")
+                warnings.warn(f"Colormap {name} is already registered; this will overwrite it")
 
             cm.register_cmap(name=name, cmap=colors.ListedColormap(np.array(cdata), name, N))
 
@@ -1204,7 +1242,7 @@ def register_colormap(cdata, name:typing.Optional[str]=None, prefix:typing.Optio
             name = "ListedMap"
 
         if isinstance(prefix, str) and len(prefix.strip()):
-            name = "%s.%s" % (prefix, name)
+            name = f"{prefix}.{name}"
 
         if mpl._version.version_tuple[1] >= 6:
             if name not in mpl.colormaps:
@@ -1212,14 +1250,14 @@ def register_colormap(cdata, name:typing.Optional[str]=None, prefix:typing.Optio
 
         else:
             if name in cm._cmap_registry:
-                warnings.warn("Colormap %s is already registered; this will overwrite it")
+                warnings.warn(f"Colormap {name} is already registered; this will overwrite it")
 
             cm.register_cmap(name=name, cmap=colors.ListedColormap(cdata, name, N))
 
     elif isinstance(cdata, colors.Colormap):
         if isinstance(name, str) and len(name.strip()):
             if isinstance(prefix, str) and len(prefix.strip()):
-                name = "%s.%s" % (prefix, name)
+                name = f"{prefix}.{name}"
 
             if mpl._version.versino_tuple[1] >= 6:
                 mpl.colormaps.register(cmap = cdata, name=name, force=True)
@@ -1233,14 +1271,14 @@ def register_colormap(cdata, name:typing.Optional[str]=None, prefix:typing.Optio
                 cm.register_cmap(cmap=cdata)
 
     else:
-        warnings.warn("Cannot interpret color data for %s" % cmap)
+        warnings.warn(f"Cannot interpret color data for {cmap}")
 
 
 def get(name, lut=None, default=None):
     r"""Returns a registered colormap by its name.
     NOTE: This function is aliased as get_colormap in this module
     """
-    mpl_version_tuple = getattr(mpl._version, "version_tuple", tuple())
+    mpl_version_tuple = getattr(mpl._version, "version_tuple", ())
     if len(mpl_version_tuple) == 0:
         mpl_version_tuple = tuple(int(x) for x in mpl._version.version.split('.'))
 
