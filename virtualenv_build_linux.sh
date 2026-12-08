@@ -203,7 +203,7 @@ function makevirtenv ()
             implementation=`cat $virtual_env/pyvenv.cfg | grep "implementation"`
 
             if [ -z "$aa" ] | ( [ -z "$uv_ver" ] & [ -z "$implementation" ] ) ; then
-                echo -e "$virtual_env/does not look like a virtual environment directory: invalid 'pyvenv.cfg' file. Goodbye!\n "
+                echo -e "$virtual_env does not look like a virtual environment directory: invalid 'pyvenv.cfg' file. Goodbye!\n "
                 exit 1
             fi
 
@@ -211,13 +211,13 @@ function makevirtenv ()
             # => check for bin subdirerctory
             if [ ! -d $virtual_env/bin ] ; then
                 # bin subdirectory missing -> BAD!!!
-                echo -e "$virtual_env/ does not look like a virtual environment directory (no 'bin' subdirectory). Goodbye!\n"
+                echo -e "$virtual_env  does not look like a virtual environment directory (no 'bin' subdirectory). Goodbye!\n"
                 exit 1
             fi
 
             if [ ! -r $virtual_env/bin ] ; then
                 # bin subdirectory not readable -> BAD!!!
-                echo -e "$virtual_env/ does not look like a virtual environment directory ('bin' subdirectory unreadable). Goodbye!\n"
+                echo -e "$virtual_env  does not look like a virtual environment directory ('bin' subdirectory unreadable). Goodbye!\n"
                 exit 1
             fi
 
@@ -243,9 +243,10 @@ function makevirtenv ()
 
     else
         # putative virtual environment directory not found => need to generate one
-        if [ -z ${uv_exec} ] ; then
+        if [ -z ${uv_exec} ]  || [[ $use_uv -eq 0 ]] ; then
             ${python_executable} -m virtualenv --python ${python_executable} $virtual_env
         else
+            echo -e "Using ${uv_exec} venv"
             ${uv_exec} venv --python ${python_executable} $virtual_env
         fi
 
@@ -318,9 +319,10 @@ function installpipreqs_part1 ()
 
 #         echo -e "Using ${python_executable} as `whoami` to install PyPI packages\n"
 
-        if [ -z ${uv_exec} ] ; then
+        if [ -z ${uv_exec} ]  || [[ $use_uv -eq 0 ]] ; then
             ${python_executable} -m pip install -r "$reqfile"
         else
+        echo -e "Using ${uv_exec} pip"
             ${uv_exec} pip install -r "$reqfile"
         fi
 
@@ -357,9 +359,10 @@ function installpipreqs_part2 ()
 
 #         echo -e "Using ${python_executable} as `whoami` to install PyPI packages\n"
 
-        if [ -z ${uv_exec} ] ; then
+        if [ -z ${uv_exec} ]  || [[ $use_uv -eq 0 ]] ; then
             ${python_executable} -m pip install -r "$installscriptdir"/pip_requirements_linux_2.txt
         else
+            echo -e "Using ${uv_exec} pip"
             ${uv_exec} pip install -r "$installscriptdir"/pip_requirements_linux_2.txt
         fi
 
@@ -373,6 +376,7 @@ function installpipreqs_part2 ()
     fi
 }
 
+# ### BEGIN
 # function dopyqt5 ()
 # {
 #     # Builds, then installs a pyqt5 wheel locally - I chose this approach because
@@ -515,137 +519,140 @@ function installpipreqs_part2 ()
 #         fi
 #     fi
 # }
+# ### END
 
-# function dopyqt6 ()
-# {
-#     if [[ -z "$VIRTUAL_ENV" ]] ; then
-#         echo -e "Not in an active environment! Goodbye!\n"
-#         exit 1
-#     fi
-#
-#     if [ ! -r ${VIRTUAL_ENV}/.pyqt6done ] || [[ $reinstall_pyqt6 -gt 0 ]]; then
-#         if [[ $build_pyqt6 -eq 1 ]] ; then
-#
-#             findqmake6
-#
-#             mkdir -p ${VIRTUAL_ENV}/src && cd ${VIRTUAL_ENV}/src
-#
-#             if [ `pwd` != "$VIRTUAL_ENV"/src ]; then
-#                 echo -e "Not inside $VIRTUAL_ENV/src - goodbye\n"
-#                 exit 1
-#             fi
-#
-#             # NOTE: 2025-06-22 14:57:15
-#             # DON'T WORK AS ROOT !
-#             py_exec="$VIRTUAL_ENV/bin/${python_exec}"
-#             sip_wheel_exec="$VIRTUAL_ENV/bin/sip-wheel"
-#             if [[ `id -u` -eq 0 ]] ; then
-#                 echo -e "\n****\nCannot run as administrator!\n****\n"
-#                 exit 1
-#             fi
-#
-# #             echo "Using ${py_exec} as `whoami` to build PyQt6"
-#
-#             # NOTE: locate_pyqt6_src.py uses distlib to locate the (latest) source
-#             # archive (i.e., the sdist) of PyQt6 - its file name typically ends with
-#             # .tar.gz
-#             pyqt6_src_url=`${py_exec} $installscriptdir/locate_pyqt6_src.py`
-#             pyqt6_src=`basename $pyqt6_src_url`
-#
-#             pyqt6_src_dir=${VIRTUAL_ENV}/src/${pyqt6_src%.tar.gz}
-#
-#             echo "PyQt6 source is in "${pyqt6_src_dir}
-#
-#             # NOTE: the sdist might have been downloaded alreay - so check this first
-#             # before actually downloading
-#             if [ ! -r ${pyqt6_src} ] ; then
-#                 wget ${pyqt6_src_url} && tar xzf ${pyqt6_src}
-#
-#                 if [[ $? -ne 0 ]] ; then
-#                 echo -e "Cannot obtain the PyQt6 source. Bailing out. Goodbye!\n"
-#                 exit 1
-#                 fi
-#             else
-#                 if [ -d ${pyqt6_src_dir} ] ; then
-#                     rm -fr ${pyqt6_src_dir}
-#                 fi
-#                 tar xzf ${pyqt6_src}
-#             fi
-#
-#             # NOTE: good practice is to create an out-of-source build tree, » ...
-#             pyqt6_build_dir=${VIRTUAL_ENV}/src/"PyQt6-build"
-#
-#             # NOTE: clear build dir if it exists -- best to start fresh
-#             if [ -d ${pyqt6_build_dir} ] ; then
-#                 rm -fr ${pyqt6_build_dir}
-#             fi
-#             mkdir -p ${pyqt6_build_dir}
-#
-#             # NOTE: » ... but run the build process INSIDE the expanded sdist dir
-#             # this is because sip-wheel will get extra options from there :)
-#             cd ${pyqt6_src_dir}
-#
-#             echo "Generating PyQt6 wheel in "$(pwd)"..."
-#
-#             # NOTE: 2023-03-23 14:03:48 - enable parallel jobs - to change, either:
-#             # • change the value of the --jobs option (e.g. half the number of
-#             # cores in your system seems to be a good choice), or
-#             # • remove the --jobs option altogether
-#             if [[ $njobs -gt 0 ]] ; then
-#                 ${sip_wheel_exec} --verbose --build-dir ${pyqt6_build_dir} --qmake ${qmake6_binary} --confirm-license --license-dir ${pyqt6_src_dir}/sip --jobs $njobs
-#             else
-#                 ${sip_wheel_exec} --verbose --build-dir ${pyqt6_build_dir} --qmake ${qmake6_binary} --confirm-license --license-dir ${pyqt6_src_dir}/sip
-#             fi
-#
-#             if [[ $? -ne 0 ]] ; then
-#                 echo -e "sip Cannot build a PyQt6 wheel. Bailing out. Goodbye!\n"
-#                 echo -e "You might want to upgrade sip and PyQt6-sip in this environment\n"
-#                 echo -e " by calling \n\n"
-#                 echo -e "pip install --upgrade sip\n"
-#                 echo -e "pip install --upgrade PyQt6-sip\n\n"
-#                 echo -e "Then run this script again"
-#                 exit 1
-#             fi
-#
-#             # NOTE: check is a wheel file has been produced; the filename typically
-#             # ends in .whl » if found then call pip to install it inside the
-#             # environment ⟶ IT WORKS!
-#             wheel_file=`ls | grep whl`
-#             if [ -z ${wheel_file} ] ; then
-#                 echo -e "No wheel file found in "$(pwd)" - goodbye!\n"
-#                 exit 1
-#             else
-#                 if [ -z ${uv_exec} ] ; then
-#                     pip install --force-reinstall ${wheel_file}
-#                 else
-#                     ${uv_exec} pip install --force-reinstall ${wheel_file}
-#                 fi
-#
-#                 if [[ $? -ne 0 ]] ; then
-#                     echo -e "Cannot install the PyQt6 wheel; check console output. Goodbye!\n"
-#                     exit 1
-#                 else
-#                     echo "PyQt6 built and installed "$(date '+%Y-%m-%d_%H-%M-%s') > ${VIRTUAL_ENV}/.pyqt6done
-#                     echo "PyQt6" > ${VIRTUAL_ENV}/.python_qt
-#                     echo -e "\n\n=====================\n# Pyqt6 installed!\n=====================\n\n"
-#                 fi
-#             fi
-#         else
-#             if [ -z ${uv_exec} ] ; then
-#                 pip install pyqt6
-#             else
-#                 ${uv_exec} pip install pyqt6
-#             fi
-#             if [[ $? -ne 0 ]] ; then
-#                 echo -e "Cannot install PyQt6 from PyPi; check console output. Goodbye!\n"
-#                 exit 1
-#             else
-#                 echo "PyQt6 pip package installed "$(date '+%Y-%m-%d_%H-%M-%s') > ${VIRTUAL_ENV}/.pyqt6done
-#                 echo "PyQt6" > ${VIRTUAL_ENV}/.python_qt
-#             fi
-#         fi
-#     fi
-# }
+function dopyqt6 ()
+{
+    if [[ -z "$VIRTUAL_ENV" ]] ; then
+        echo -e "Not in an active environment! Goodbye!\n"
+        exit 1
+    fi
+
+    if [ ! -r ${VIRTUAL_ENV}/.pyqt6done ] || [[ $reinstall_pyqt6 -gt 0 ]]; then
+        if [[ $build_pyqt6 -eq 1 ]] ; then
+
+            findqmake6
+
+            mkdir -p ${VIRTUAL_ENV}/src && cd ${VIRTUAL_ENV}/src
+
+            if [ `pwd` != "$VIRTUAL_ENV"/src ]; then
+                echo -e "Not inside $VIRTUAL_ENV/src - goodbye\n"
+                exit 1
+            fi
+
+            # NOTE: 2025-06-22 14:57:15
+            # DON'T WORK AS ROOT !
+            py_exec="$VIRTUAL_ENV/bin/${python_exec}"
+            sip_wheel_exec="$VIRTUAL_ENV/bin/sip-wheel"
+            if [[ `id -u` -eq 0 ]] ; then
+                echo -e "\n****\nCannot run as administrator!\n****\n"
+                exit 1
+            fi
+
+#             echo "Using ${py_exec} as `whoami` to build PyQt6"
+
+            # NOTE: locate_pyqt6_src.py uses distlib to locate the (latest) source
+            # archive (i.e., the sdist) of PyQt6 - its file name typically ends with
+            # .tar.gz
+            pyqt6_src_url=`${py_exec} $installscriptdir/locate_pyqt6_src.py`
+            pyqt6_src=`basename $pyqt6_src_url`
+
+            pyqt6_src_dir=${VIRTUAL_ENV}/src/${pyqt6_src%.tar.gz}
+
+            echo "PyQt6 source is in "${pyqt6_src_dir}
+
+            # NOTE: the sdist might have been downloaded alreay - so check this first
+            # before actually downloading
+            if [ ! -r ${pyqt6_src} ] ; then
+                wget ${pyqt6_src_url} && tar xzf ${pyqt6_src}
+
+                if [[ $? -ne 0 ]] ; then
+                echo -e "Cannot obtain the PyQt6 source. Bailing out. Goodbye!\n"
+                exit 1
+                fi
+            else
+                if [ -d ${pyqt6_src_dir} ] ; then
+                    rm -fr ${pyqt6_src_dir}
+                fi
+                tar xzf ${pyqt6_src}
+            fi
+
+            # NOTE: good practice is to create an out-of-source build tree, » ...
+            pyqt6_build_dir=${VIRTUAL_ENV}/src/"PyQt6-build"
+
+            # NOTE: clear build dir if it exists -- best to start fresh
+            if [ -d ${pyqt6_build_dir} ] ; then
+                rm -fr ${pyqt6_build_dir}
+            fi
+            mkdir -p ${pyqt6_build_dir}
+
+            # NOTE: » ... but run the build process INSIDE the expanded sdist dir
+            # this is because sip-wheel will get extra options from there :)
+            cd ${pyqt6_src_dir}
+
+            echo "Generating PyQt6 wheel in "$(pwd)"..."
+
+            # NOTE: 2023-03-23 14:03:48 - enable parallel jobs - to change, either:
+            # • change the value of the --jobs option (e.g. half the number of
+            # cores in your system seems to be a good choice), or
+            # • remove the --jobs option altogether
+            if [[ $njobs -gt 0 ]] ; then
+                ${sip_wheel_exec} --verbose --build-dir ${pyqt6_build_dir} --qmake ${qmake6_binary} --confirm-license --license-dir ${pyqt6_src_dir}/sip --jobs $njobs
+            else
+                ${sip_wheel_exec} --verbose --build-dir ${pyqt6_build_dir} --qmake ${qmake6_binary} --confirm-license --license-dir ${pyqt6_src_dir}/sip
+            fi
+
+            if [[ $? -ne 0 ]] ; then
+                echo -e "sip Cannot build a PyQt6 wheel. Bailing out. Goodbye!\n"
+                echo -e "You might want to upgrade sip and PyQt6-sip in this environment\n"
+                echo -e " by calling \n\n"
+                echo -e "pip install --upgrade sip\n"
+                echo -e "pip install --upgrade PyQt6-sip\n\n"
+                echo -e "Then run this script again"
+                exit 1
+            fi
+
+            # NOTE: check is a wheel file has been produced; the filename typically
+            # ends in .whl » if found then call pip to install it inside the
+            # environment ⟶ IT WORKS!
+            wheel_file=`ls | grep whl`
+            if [ -z ${wheel_file} ] ; then
+                echo -e "No wheel file found in "$(pwd)" - goodbye!\n"
+                exit 1
+            else
+                if [ -z ${uv_exec} ]  || [[ $use_uv -eq 0 ]] ; then
+                    pip install --force-reinstall ${wheel_file}
+                else
+                    echo -e "Using ${uv_exec} pip"
+                    ${uv_exec} pip install --force-reinstall ${wheel_file}
+                fi
+
+                if [[ $? -ne 0 ]] ; then
+                    echo -e "Cannot install the PyQt6 wheel; check console output. Goodbye!\n"
+                    exit 1
+                else
+                    echo "PyQt6 built and installed "$(date '+%Y-%m-%d_%H-%M-%s') > ${VIRTUAL_ENV}/.pyqt6done
+                    echo "PyQt6" > ${VIRTUAL_ENV}/.python_qt
+                    echo -e "\n\n=====================\n# Pyqt6 installed!\n=====================\n\n"
+                fi
+            fi
+        else
+            if [ -z ${uv_exec} ]  || [[ $use_uv -eq 0 ]] ; then
+                pip install pyqt6
+            else
+                echo -e "Using ${uv_exec} pip"
+                ${uv_exec} pip install pyqt6
+            fi
+            if [[ $? -ne 0 ]] ; then
+                echo -e "Cannot install PyQt6 from PyPi; check console output. Goodbye!\n"
+                exit 1
+            else
+                echo "PyQt6 pip package installed "$(date '+%Y-%m-%d_%H-%M-%s') > ${VIRTUAL_ENV}/.pyqt6done
+                echo "PyQt6" > ${VIRTUAL_ENV}/.python_qt
+            fi
+        fi
+    fi
+}
 
 function dopyside6 ()
 {
@@ -677,11 +684,12 @@ function dopyside6 ()
             # cd pyside-setup && git checkout 6.11
             # cd pyside-setup && git checkout 6.9
 #             cd pyside-setup && git checkout 6.8
-            if [ -z ${uv_exec} ] ; then
+            if [ -z ${uv_exec} ]  || [[ $use_uv -eq 0 ]] ; then
                 pip install -r requirements.txt
                 pip install -r requirements-doc.txt
                 pip install -r requirements-coin.txt
             else
+                echo -e "Using ${uv_exec} pip"
                 ${uv_exec} pip install -r requirements.txt
                 ${uv_exec} pip install -r requirements-doc.txt
                 ${uv_exec} pip install -r requirements-coin.txt
@@ -693,16 +701,18 @@ function dopyside6 ()
             patch build_scripts/qtinfo.py ${qtinfopatch}
 
             if [[ $njobs -gt 0 ]] ; then
-                if [ -z ${uv_exec} ] ; then
-                    python setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir} --parallel=$njobs
+                if [ -z ${uv_exec} ]  || [[ $use_uv -eq 0 ]] ; then
+                    python setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir} --build-docs --parallel=$njobs
                 else
-                    uv run setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir} --parallel=$njobs
+                    echo -e "Calling ${uv_exec} run setup.py build"
+                    uv run setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir} --build-docs --parallel=$njobs
                 fi
             else
-                if [ -z ${uv_exec} ] ; then
-                    python setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir}
+                if [ -z ${uv_exec} ]  || [[ $use_uv -eq 0 ]] ; then
+                    python setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir} --build-docs
                 else
-                    uv run setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir}
+                    echo -e "Calling ${uv_exec} run setup.py build"
+                    uv run setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir} --build-docs
                 fi
             fi
 
@@ -718,9 +728,10 @@ function dopyside6 ()
                 exit 1
             fi
 
-            if [ -z ${uv_exec} ] ; then
+            if [ -z ${uv_exec} ]  || [[ $use_uv -eq 0 ]] ; then
                 pip install ${VIRTUAL_ENV}/src/pyside-setup/dist/*.whl
             else
+                echo -e "Using ${uv_exec} pip"
                 uv pip install ${VIRTUAL_ENV}/src/pyside-setup/dist/*.whl
             fi
 
@@ -734,23 +745,24 @@ function dopyside6 ()
             fi
 
         else
-            if [ -z ${uv_exec} ] ; then
+            if [ -z ${uv_exec} ] || [[ $use_uv -eq 0 ]] ; then
                 pip install PySide6
                 pip install PySide6-Addons
                 pip install PySide6-Essentials
                 pip install PySide6-Pdf
                 pip install PySide6-WebEngine
                 pip install PySide6-Examples
-                pip install pyside6-utils
+                # pip install pyside6-utils
 
             else
+                echo -e "Using ${uv_exec} pip"
                 ${uv_exec} pip install PySide6
                 ${uv_exec} pip install PySide6-Addons
                 ${uv_exec} pip install PySide6-Essentials
                 ${uv_exec} pip install PySide6-Pdf
                 ${uv_exec} pip install PySide6-WebEngine
                 ${uv_exec} pip install PySide6-Examples
-                ${uv_exec} pip install pyside6-utils
+                # ${uv_exec} pip install pyside6-utils
             fi
 
             if [[ $? -ne 0 ]] ; then
@@ -910,9 +922,10 @@ function install_console_styles()
         # NOTE: install console color schemes
         cd $scipyendir/src/scipyen/gui/scipyen_console_styles
         echo -e "\n\n=====================\n# Installing custom console styles\n=====================\n\n"
-        if [ -x ${uv_exec} ] ; then
+        if [ -x ${uv_exec} ] || [[ $use_uv -eq 0 ]] ; then
             pip install .
         else
+        echo -e "Using uv pip"
             ${uv_exec} pip install .
         fi
         cd $scipyendir
@@ -1414,7 +1427,7 @@ use_core_neuron=0
 with_pyside6=1 # this is now the default 2026-08-04 10:30:35
 build_pyside6=0
 # with_pyqt6=0
-# build_pyqt6=0
+build_pyqt6=0
 # with_pyqt5=0
 # build_pyqt5=0
 install_fenicsx=0
@@ -1423,6 +1436,7 @@ reinstall_desktop=0
 reinstall_console_styles=0
 refresh_git_repos=0
 make_dist=0
+use_uv=0
 
 target_dir=${HOME}/bin
 
@@ -1446,46 +1460,50 @@ for i in "$@" ; do
         use_pypi_neuron=0
         shift
         ;;
-        # --build_pyqt6)
-        # with_pyqt6=1
-        # build_pyqt6=1
-        # with_pyqt5=0
-        # build_pyqt5=0
-        # with_pyside6=0
-        # build_pyside6=0
-        # shift
-        # ;;
-        # --with_pyside6)
-        # with_pyside6=1
-        # build_pyside6=0
-        # with_pyqt6=0
-        # build_pyqt6=0
-        # with_pyqt5=0
-        # build_pyqt5=0
-        # shift
-        # ;;
-        --build_pyside6)
-        build_pyside6=1
+        --build_pyqt6)
+        with_pyqt6=0
+        build_pyqt6=1
         with_pyside6=0
-        # with_pyqt6=0
-        # build_pyqt6=0
+        build_pyside6=0
         # with_pyqt5=0
         # build_pyqt5=0
         shift
         ;;
-        # --with_pyqt5)
-        # with_pyqt5=1
+        --with_pyside6)
+        with_pyside6=1
+        build_pyside6=0
+        with_pyqt6=0
+        build_pyqt6=0
+        # with_pyqt5=0
         # build_pyqt5=0
-        # with_pyqt6=0
-        # build_pyqt6=0
-        # with_pyside6=0
-        # build_pyside6=0
-        # shift
-        # ;;
-        # --build_pyqt5)
+        shift
+        ;;
+        --build_pyside6)
+        build_pyside6=1
+        with_pyside6=0
+        with_pyqt6=0
+        build_pyqt6=0
+        # with_pyqt5=0
+        # build_pyqt5=0
+        shift
+        ;;
+        --with_pyqt6)
+        with_pyqt6=1
+        build_pyqt6=0
+        with_pyside6=0
+        build_pyside6=0
         # with_pyqt5=1
         # build_pyqt5=1
+        shift
+        ;;
+        --use_uv)
+        use_uv=1
+        shift
+        ;;
+        # --build_pyqt5)
         # with_pyqt6=0
+        # with_pyqt5=1
+        # build_pyqt5=1
         # build_pyqt6=0
         # with_pyside6=0
         # build_pyside6=0
@@ -1673,15 +1691,13 @@ if [[ ( -n "$VIRTUAL_ENV" ) && ( -d "$VIRTUAL_ENV" ) ]] ; then
     if  [[ ( $with_pyside6 -eq 1 ) || ( $build_pyside6 -eq 1 ) ]]  ; then
         dopyside6
 
-    elif [[ ( $with_pyqt5 -eq 1 ) || ( $build_pyqt5 -eq 1 ) ]] ; then
-        echo -e "PyQt5 is no longer supported"
-        exit -1
-        # dopyqt5
+    # elif [[ ( $with_pyqt6 -eq 1 ) || ( $build_pyqt6 -eq 1 ) ]] ; then
+    #     echo -e "PyQt5 is no longer supported"
+    #     exit -1
+    #     # dopyqt5
 
     else
-        echo -e "PyQt6 is no longer supported"
-        exit -1
-        # dopyqt6
+        dopyqt6
 
     fi
 
