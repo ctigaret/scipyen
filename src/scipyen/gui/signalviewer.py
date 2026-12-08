@@ -3668,7 +3668,7 @@ The ID of the newly created SignalCursor
             # dynamic cursor at any time
             if len(self._data_cursors_):
                 for c in [c for c in self._data_cursors_.values() if c.isDynamic]:
-                    self.slot_removeCursor(c.ID)
+                    self.removeCursor(c.ID)
 
                 self._cursor_coordinates_text_=""
                 self._update_coordinates_viewer_()
@@ -4197,7 +4197,7 @@ Var-keyword parameters ("name=value" pairs):
         if len(ids) == 0:
             raise ValueError("Link to what?")
 
-        if not self._hasCursor_(id1):
+        if not self.hasCursor(id1):
             raise ValueError("SignalCursor %s not found" % id1)
 
         ct = self.signalCursor(id1).cursorType()
@@ -4205,7 +4205,7 @@ Var-keyword parameters ("name=value" pairs):
         other = list()
 
         for cid in ids:
-            if not self._hasCursor_(cid):
+            if not self.hasCursor(cid):
                 raise ValueError("SignalCursor %s not found" % cid)
 
             if self.signalCursor(cid).cursorType() != ct:
@@ -4227,14 +4227,14 @@ Var-keyword parameters ("name=value" pairs):
 
             return
 
-        if not self._hasCursor_(id1):
+        if not self.hasCursor(id1):
             raise ValueError("SignalCursor %s not found" % id1)
 
         ct = self.signalCursor(id1).cursorType()
 
         if len(ids) == 1:
             if isinstance(ids[0], str): # it is a cursor ID
-                if not self._hasCursor_(ids[0]):
+                if not self.hasCursor(ids[0]):
                     raise ValueError("SignalCursor %s not found" % ids[0])
 
                 if self.signalCursor(id1).cursorType() != self.signalCursor(ids[0]).cursorType():
@@ -4245,7 +4245,7 @@ Var-keyword parameters ("name=value" pairs):
             elif isinstance(ids[0], tuple) or isinstance(ids[0], list):# this is a tuple or list of cursor IDs: we unlink id1 from each one, keep their link state unchanged
                 other = list()
                 for cid in ids[0]:
-                    if not self._hasCursor_(cid):
+                    if not self.hasCursor(cid):
                         raise ValueError("SignalCursor %s not found" % cid)
 
                     if self.signalCursor(cid).cursorType() != ct:
@@ -4259,7 +4259,7 @@ Var-keyword parameters ("name=value" pairs):
             other = list()
 
             for cid in ids:
-                if not self._hasCursor_(cid):
+                if not self.hasCursor(cid):
                     raise ValueError("SignalCursor %s not found " % cid)
 
                 if self.signalCursor(cid).cursorType() != ct:
@@ -4292,7 +4292,7 @@ Var-keyword parameters ("name=value" pairs):
 
         self.displayFrame()
 
-    def _hasCursor_(self, crsID): #  syntactic sugar
+    def hasCursor(self, crsID) -> bool: #  syntactic sugar
         if len(self._data_cursors_) == 0:
             return False
 
@@ -4310,8 +4310,6 @@ Var-keyword parameters ("name=value" pairs):
                                    )
 
             if len(ret):
-                #print("ret")
-                #pprint(ret)
                 prop_normal.fset(self, ret.Normal.name)
                 prop_linked.fset(self, ret.Linked.name)
 
@@ -5611,8 +5609,59 @@ Var-keyword parameters ("name=value" pairs):
         self.slot_removeSelectedCursor()
 
     @safewrapper
-    def removeCursor(self, crsID=None):
-        self.slot_removeCursor(crsID)
+    def removeCursor(self, crsID: str | None = None, cursorType: str | SignalCursorTypes | None = None):
+
+        self._removeCursor_(crsID, cursorType)
+
+    @safewrapper
+    def _removeCursor_(self, crsID: str | None = None, cursorType: str | SignalCursorTypes | None = None):
+        removedCursors = []
+        if isinstance(cursorType, str):
+            cursorType = SignalCursorTypes.getType(cursorType)
+
+        if self.hascursor(crsID):
+            if cursorType is None:
+                if crsID in self._crosshairSignalCursors_:
+                    removedCursors.append(self._crosshairSignalCursors_.pop(crsID, None))
+
+                elif crsID in self._horizontalSignalCursors_:
+                    removedCursors.append(self._horizontalSignalCursors_.pop(crsID, None))
+
+                elif crsID in self._verticalSignalCursors_:
+                    removedCursors.append(self._verticalSignalCursors_.pop(crsID, None))
+
+            elif cursorType == SignalCursorTypes.vertical:
+                removedCursors.append(self._verticalSignalCursors_.pop(crsID, None))
+            elif cursorType == SignalCursorTypes.horizontal:
+                removedCursors.append(self._horizontalSignalCursors_.pop(crsID, None))
+            elif cursorType == SignalCursorTypes.crosshair:
+                removedCursors.append(self._crosshairSignalCursors_.pop(crsID, None))
+
+            else:
+                return
+
+            if len(removedCursors):
+                for crs in removedCursors:
+                    if crs is not None:
+                        crs.detach()
+
+                    self._cached_cursors_.clear()
+
+                    # in case a manual request was made and this happens to be the selected cursor
+                    if isinstance(self.selectedDataCursor, SignalCursor):
+                        if self.selectedDataCursor.ID == crsID:
+                            self.selectedDataCursor = None
+                            self.slot_reportCursorPosition(None)
+
+                        else:
+                            self.slot_reportCursorPosition(self.selectedDataCursor.ID)
+
+                    else:
+                        self.slot_reportCursorPosition(None)
+
+                    self._cursor_coordinates_text_=""
+                    self._update_coordinates_viewer_()
+
 
     @Slot()
     @safewrapper
@@ -5641,54 +5690,56 @@ Var-keyword parameters ("name=value" pairs):
         if len(self._data_cursors_) == 0:
             return
 
-        if not isinstance(crsID, str):
-            d = qd.QuickDialog(self, "Select cursor to remove")
+        # if not isinstance(crsID, str):
+        d = qd.QuickDialog(self, "Select cursor to remove")
 
-            cursorComboBox = qd.QuickDialogComboBox(d, "Select cursor:")
-            cursorComboBox.setItems([c for c in self._data_cursors_])
-            cursorComboBox.setValue(0)
+        cursorComboBox = qd.QuickDialogComboBox(d, "Select cursor:")
+        cursorComboBox.setItems([c for c in self._data_cursors_])
+        cursorComboBox.setValue(0)
 
-            d.cursorComboBox = cursorComboBox
-            d.adjustSize()
+        d.cursorComboBox = cursorComboBox
+        d.adjustSize()
 
-            if d.exec() == QtWidgets.QDialog.Accepted:
-                crsID = d.cursorComboBox.text()
+        if d.exec() == QtWidgets.QDialog.Accepted:
+            crsID = d.cursorComboBox.text()
 
-        if crsID not in self._data_cursors_:
-            return
+            self.removeCursor(crsID)
 
-        crs = None
-
-        if crsID in self._crosshairSignalCursors_:
-            crs = self._crosshairSignalCursors_.pop(crsID, None)
-
-        elif crsID in self._horizontalSignalCursors_:
-            crs = self._horizontalSignalCursors_.pop(crsID, None)
-
-        elif crsID in self._verticalSignalCursors_:
-            crs = self._verticalSignalCursors_.pop(crsID, None)
-
-        # now, also remove its line2D objects from the axes
-        if crs is not None:
-            crs.detach()
-
-        self._cached_cursors_.clear()
-
-        # in case a manual request was made and this happens to be the selected cursor
-        if isinstance(self.selectedDataCursor, SignalCursor):
-            if self.selectedDataCursor.ID == crsID:
-                self.selectedDataCursor = None
-                self.slot_reportCursorPosition(None)
-
-            else:
-                self.slot_reportCursorPosition(self.selectedDataCursor.ID)
-
-        else:
-            self.slot_reportCursorPosition(None)
-            #self.slot_reportCursorPosition(self.selectedDataCursor.ID)
-
-        self._cursor_coordinates_text_=""
-        self._update_coordinates_viewer_()
+    # if crsID not in self._data_cursors_:
+    #     return
+    #
+    # crs = None
+    #
+    # if crsID in self._crosshairSignalCursors_:
+    #     crs = self._crosshairSignalCursors_.pop(crsID, None)
+    #
+    # elif crsID in self._horizontalSignalCursors_:
+    #     crs = self._horizontalSignalCursors_.pop(crsID, None)
+    #
+    # elif crsID in self._verticalSignalCursors_:
+    #     crs = self._verticalSignalCursors_.pop(crsID, None)
+    #
+    # # now, also remove its line2D objects from the axes
+    # if crs is not None:
+    #     crs.detach()
+    #
+    # self._cached_cursors_.clear()
+    #
+    # # in case a manual request was made and this happens to be the selected cursor
+    # if isinstance(self.selectedDataCursor, SignalCursor):
+    #     if self.selectedDataCursor.ID == crsID:
+    #         self.selectedDataCursor = None
+    #         self.slot_reportCursorPosition(None)
+    #
+    #     else:
+    #         self.slot_reportCursorPosition(self.selectedDataCursor.ID)
+    #
+    # else:
+    #     self.slot_reportCursorPosition(None)
+    #     #self.slot_reportCursorPosition(self.selectedDataCursor.ID)
+    #
+    # self._cursor_coordinates_text_=""
+    # self._update_coordinates_viewer_()
 
     @Slot()
     @safewrapper
@@ -5697,7 +5748,7 @@ Var-keyword parameters ("name=value" pairs):
             return
 
         if isinstance(self.selectedDataCursor, SignalCursor):
-            self.slot_removeCursor(self.selectedDataCursor.ID)
+            self.removeCursor(self.selectedDataCursor.ID)
             self.selectedDataCursor = None
 
         self._cursor_coordinates_text_=""
@@ -8754,20 +8805,20 @@ Var-keyword parameters ("name=value" pairs):
     #     return self.signalCursor(ID)
 
     def cursorWindow(self, crsID:str) -> numbers.Number:
-        if self._hasCursor_(crsID):
+        if self.hasCursor(crsID):
             #print(crsID)
             return (self._data_cursors_[crsID].xwindow, self._data_cursors_[crsID].ywindow)
         else:
             raise Exception("SignalCursor %s not found" % crsID)
 
     def cursorX(self, crsID:str) -> numbers.Number:
-        if self._hasCursor_(crsID):
+        if self.hasCursor(crsID):
             return self._data_cursors_[crsID].x
         else:
             return None
 
     def cursorY(self, crsID:str) -> numbers.Number:
-        if self._hasCursor_(crsID):
+        if self.hasCursor(crsID):
             return self._data_cursors_[crsID].y
 
     def selectedCursorWindow(self):
@@ -8821,7 +8872,7 @@ Var-keyword parameters ("name=value" pairs):
         else:
             return []
 
-    def getSignalCursors(self, cursorType:typing.Optional[typing.Union[str, SignalCursorTypes]]=None):
+    def getSignalCursors(self, cursorType: str | SignalCursorTypes | None = None):
         r"""Returns the dictionary of SignalCursor objects with the specified type.
         All cursors with the same cursor type are stored in the same dictionary
         regardless whether they are atatched to a specific axis or not.
@@ -8840,16 +8891,15 @@ Var-keyword parameters ("name=value" pairs):
 
         return getattr(self, attr, dict())
 
-    def getDataCursors(self, cursorType:typing.Optional[typing.Union[str, SignalCursorTypes]]):
+    def getDataCursors(self, cursorType: str | SignalCursorTypes | None = None):
         r""" Calls self.getSignalCursors:
         Returns a dictionary of SignalCursor objects with the specified type."""
         return self.getSignalCursors(cursorType)
 
-    def getCursors(self, cursorType:typing.Optional[typing.Union[str, SignalCursorTypes]]):
+    def getCursors(self, cursorType: str | SignalCursorTypes | None = None):
         return self.getSignalCursors(cursorType)
 
-    def registerCursor(self, cursor, cursorDict:typing.Optional[dict]=None,
-                       **kwargs):
+    def registerCursor(self, cursor, cursorDict: dict | None = None, **kwargs):
         r"""Register externally-created cursors.
         """
         # TODO: 2023-06-12 23:11:50
@@ -8910,9 +8960,16 @@ Var-keyword parameters ("name=value" pairs):
         # cursorDict[crsId].sig_lineContextMenuRequested[str].connect(self.slot_cursorMenu)
         # cursorDict[crsId].sig_editMe[str].connect(self.slot_editCursor)
 
+    def getDataCursor(self, crsId: str, cursorType: str | SignalCursorTypes | None = None) -> list:
+        r"""Returns a (pssibily empty) list of data cursors with the ID specified by `crsId`.
+    This can be restricted to a cursor type specified by `cursorType`.
+    """
+        if cursorType is not None:
+            cursors = self.getDataCursors(cursorType)
+        else:
+            cursors = self.cursors
 
-
-
+        return [cursor for cursor in cursors if cursor.ID == crsId]
 
     @property
     def verticalCursors(self):
