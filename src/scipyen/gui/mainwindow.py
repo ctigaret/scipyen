@@ -5604,7 +5604,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             f"Copy variable {namestr} to clipboard.\nPress SHIFT to quote the {namestr}; press CTRL to have one name per line")
         copyVarNames.triggered.connect(self.slot_copyWorkspaceSelection)
         copyVarNames.hovered.connect(self._slot_showActionStatusMessage_)
-        copyVarNames.setIcon(guiutils.getIcon("send-signal"))
+        # copyVarNames.setIcon(guiutils.getIcon("send_signal"))
+        copyVarNames.setIcon(guiutils.getIcon("edit-copy-path"))
 
         varNamesToConsole = cm.addAction(f"Send {namestr} to console")
         varNamesToConsole.setToolTip(
@@ -5615,7 +5616,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             f"Copy & paste variable {namestr} directly to console.\nPress SHIFT to quote the {namestr}; press CTRL to have one name per line")
         varNamesToConsole.triggered.connect(self.slot_pasteWorkspaceSelection)
         varNamesToConsole.hovered.connect(self._slot_showActionStatusMessage_)
-        varNamesToConsole.setIcon(guiutils.getIcon("scriptnew"))
+        varNamesToConsole.setIcon(guiutils.getIcon("text-field-framed"))
 
         if len(indexList) == 1:
             # one variable selected
@@ -5655,7 +5656,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 delVars.setWhatsThis("Delete selected variables")
                 delVars.triggered.connect(self.slot_deleteSelectedWorkspaceObjects)
                 delVars.hovered.connect(self._slot_showActionStatusMessage_)
-                delVars.setIcon(guiutils.getIcon("trash"))
+                delVars.setIcon(guiutils.getIcon("trash-empty"))
+
                 cm.addSeparator()
                 clearWs = cm.addAction("Clear Workspace")
                 clearWs.setToolTip(
@@ -5794,7 +5796,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         delVars.setWhatsThis("Delete selected variables")
         delVars.triggered.connect(self.slot_deleteSelectedWorkspaceObjects)
         delVars.hovered.connect(self._slot_showActionStatusMessage_)
-        delVars.setIcon(guiutils.getIcon("trash"))
+        delVars.setIcon(guiutils.getIcon("trash-empty"))
 
         if len(self.workspaceModel.foreign_namespaces) > 0 and self.external_console is not None:
             ns = self.external_console.window.find_tab_title(
@@ -8038,7 +8040,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                         openIcon = guiutils.getIcon("document-open")
 
                 else:
-                    openIcon = guiutils.getIcon("project-open")
+                    openIcon = guiutils.getIcon("document-open")
+                    # openIcon = guiutils.getIcon("project-open")
 
                 openFileObjects = cm.addAction(openIcon, "Open")
                 openFileObjects.triggered.connect(self.slot_openSelectedFileItems)
