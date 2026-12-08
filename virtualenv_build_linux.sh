@@ -13,9 +13,9 @@
 # Changelog:
 # 2025-10-04 09:18:30
 # • Python virtual environment built for local build of PyQt6 by DEFAULT.
-#   Building for PyQt5 is still possible, by passing --with_pyqt5 or --build_pyqt5 
+#   Building for PyQt5 is still possible, by passing --with_pyqt5 or --build_pyqt5
 #   options to this script.
-# 
+#
 # • Updating the local builds for VIGRA and PyQt5/6 or PySide6 are now handled
 #   by dedicated scripts. Therefore the corresponding --reinstall options have
 #   been removed.
@@ -39,10 +39,10 @@
 #   ∘ python (>=3.13, ∗)
 #   ∘ gnu toolchain and cmake
 #   ∘ boost-python bindings (∗)
-#   ∘ for a complete list please see 
+#   ∘ for a complete list please see
 #       https://ukoethe.github.io/vigra/doc-release/vigra/Installation.html
 
-function showinstalldoc () 
+function showinstalldoc ()
 {
     glowexec=`which glow`
     if [ -n $glowexec ] ; then
@@ -145,7 +145,7 @@ function findcmake ()
         echo -e "Cannot build vigra without cmake. Goodbye!\n"
         exit 1
     fi
-    
+
 }
 
 function upgrade_virtualenv ()
@@ -178,22 +178,22 @@ function makevirtenv ()
     # Generates if necessary, then activates the virtual environment for Scipyen.
     #
     echo -e "Trying to create/use virtual environment ${virtual_env} in ${install_dir} using ${using_python}\n"
-    
+
     # Checks if the environment directory exists and that it does belong to a
     # virtual python environment:
     # 1) it contains a file named "pyenv.cfg" defining a "virtualenv" variable
-    # 2) contains a "bin" directory with "activate" script which can be sourced 
+    # 2) contains a "bin" directory with "activate" script which can be sourced
     #   to generate — among other things — a VIRTUAL_ENV environment variable
     # If such directory does NOT exist then tries to create a virtual environment
     # using virtualenv package (NOT python's standard library venv !!!)
-    # 
+    #
     # If either was successful then activates the environment for the script to
     # proceed with installation of dependencies in this environment
     #
-    
-    if [ -d $virtual_env ] ; then 
+
+    if [ -d $virtual_env ] ; then
         # virtual environment directory apparently found
-        if [ -a $virtual_env/pyvenv.cfg ] ; then 
+        if [ -a $virtual_env/pyvenv.cfg ] ; then
             # and has pyvenv.cfg => check if pyvenv.cfg is what is expected to be
             aa=`cat $virtual_env/pyvenv.cfg | grep "virtualenv"`
             # NOTE: 2025-10-06 11:16:02
@@ -246,9 +246,9 @@ function makevirtenv ()
         if [ -z ${uv_exec} ] ; then
             ${python_executable} -m virtualenv --python ${python_executable} $virtual_env
         else
-            ${uv_exec} venv --python ${python_executable} $virtual_env 
+            ${uv_exec} venv --python ${python_executable} $virtual_env
         fi
-        
+
         if [[ $? -ne 0 ]] ; then
             # the above attempt failed => bail out
             echo -e "Could NOT create a virtual environment at ${virtual_env}. Bailing out...\n"
@@ -261,19 +261,19 @@ function makevirtenv ()
         # so far so good:  virtual environment directory tree created, now try
         # to activate it
         source $virtual_env/bin/activate
-        
+
         if [[ $? -ne 0 ]] ; then
             echo -e "Could NOT activate the virtual environment at ${virtual_env}. Bailing out...\n"
             exit 1
         fi
-        
+
         # just cache this for the rest of this script
         python_executable=`which python3`
-        
+
         echo -e "Virtual environment at ${VIRTUAL_ENV} activated; python executable is ${python_executable}\n"
-        
+
     fi
-    
+
 }
 
 function installpipreqs_part1 ()
@@ -284,46 +284,46 @@ function installpipreqs_part1 ()
         echo -e "Not in an active environment! Goodbye!\n"
         exit 1
     fi
-    
+
     if [[ $with_pyside6 -eq 1 ]] ; then
         if [[ $build_pyside6 -eq 1 ]] ; then
             reqfile="$installscriptdir"/pip_requirements_linux_1_pyside6_build.txt
         else
             reqfile="$installscriptdir"/pip_requirements_linux_1_pyside6_pypi.txt
         fi
-        
+
     elif [[ $with_pyqt6 -eq 1 ]] ; then
         if [[ $build_pyqt6 -eq 1 ]] ; then
             reqfile="$installscriptdir"/pip_requirements_linux_1_pyqt6_build.txt
         else
             reqfile="$installscriptdir"/pip_requirements_linux_1_pyqt6_pypi.txt
         fi
-        
+
     else
         reqfile="$installscriptdir"/pip_requirements_linux_1.txt
     fi
-    
+
     if [ ! -r ${VIRTUAL_ENV}/.pips1_done ] || [[ $reinstall_pips -gt 0 ]] ; then
-        # NOTE: since around Jan 2023 sklearn has been deprecated in favour of 
+        # NOTE: since around Jan 2023 sklearn has been deprecated in favour of
         # scikit-learn, such that an error message is issued whenever pip tries
         # to install sklearn.
-        # HOWEVER, a LARGE number of packages still list sklearn among their 
+        # HOWEVER, a LARGE number of packages still list sklearn among their
         # dependencies, yet pip has no way to check this BEFORE installing them.
         #
         # Until all of them catch up with this, we circumvent the error message
         # by setting up the environment variable below
         # For details please see https://pypi.org/project/sklearn/
         #
-        export SKLEARN_ALLOW_DEPRECATED_SKLEARN_PACKAGE_INSTALL=True 
-        
+        export SKLEARN_ALLOW_DEPRECATED_SKLEARN_PACKAGE_INSTALL=True
+
 #         echo -e "Using ${python_executable} as `whoami` to install PyPI packages\n"
-        
+
         if [ -z ${uv_exec} ] ; then
             ${python_executable} -m pip install -r "$reqfile"
         else
             ${uv_exec} pip install -r "$reqfile"
         fi
-        
+
         if [[ $? -ne 0 ]] ; then
             echo -e "Cannot install required packages from PyPI. Bailing out. Goodbye!\n"
             exit 1
@@ -341,28 +341,28 @@ function installpipreqs_part2 ()
         echo -e "Not in an active environment! Goodbye!\n"
         exit 1
     fi
-    
+
     if [ ! -r ${VIRTUAL_ENV}/.pips2_done ] || [[ $reinstall_pips -gt 0 ]] ; then
-        # NOTE: since around Jan 2023 sklearn has been deprecated in favour of 
+        # NOTE: since around Jan 2023 sklearn has been deprecated in favour of
         # scikit-learn, such that an error message is issued whenever pip tries
         # to install sklearn.
-        # HOWEVER, a LARGE number of packages still list sklearn among their 
+        # HOWEVER, a LARGE number of packages still list sklearn among their
         # dependencies, yet pip has no way to check this BEFORE installing them.
         #
         # Until all of them catch up with this, we circumvent the error message
         # by setting up the environment variable below
         # For details please see https://pypi.org/project/sklearn/
         #
-        export SKLEARN_ALLOW_DEPRECATED_SKLEARN_PACKAGE_INSTALL=True 
-        
+        export SKLEARN_ALLOW_DEPRECATED_SKLEARN_PACKAGE_INSTALL=True
+
 #         echo -e "Using ${python_executable} as `whoami` to install PyPI packages\n"
-        
+
         if [ -z ${uv_exec} ] ; then
             ${python_executable} -m pip install -r "$installscriptdir"/pip_requirements_linux_2.txt
         else
             ${uv_exec} pip install -r "$installscriptdir"/pip_requirements_linux_2.txt
         fi
-        
+
         if [[ $? -ne 0 ]] ; then
             echo -e "Cannot install required packages from PyPI. Bailing out. Goodbye!\n"
             exit 1
@@ -653,7 +653,7 @@ function dopyside6 ()
         echo -e "Not in an active environment! Goodbye!\n"
         exit 1
     fi
-    
+
     if [ ! -r ${VIRTUAL_ENV}/.pyside6done ] || [[ $reinstall_pyside6 -eq 1 ]] ; then
         if [[ $build_pyside6 -eq 1 ]]; then
             get_qtpaths
@@ -705,25 +705,25 @@ function dopyside6 ()
                     uv run setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir}
                 fi
             fi
-            
+
             if [[ $? -ne 0 ]] ; then
                 echo -e "Could not build PySide6. Goodbye!\n"
                 exit 1
             fi
             build_dir=${base_build_dir}/`basename ${VIRTUAL_ENV}`
             python create_wheels.py --no-examples --build-dir=${build_dir}
-            
+
             if [[ $? -ne 0 ]] ; then
                 echo "Could not create PySide6 wheels. Goodbye!\n"
                 exit 1
             fi
-            
+
             if [ -z ${uv_exec} ] ; then
                 pip install ${VIRTUAL_ENV}/src/pyside-setup/dist/*.whl
             else
                 uv pip install ${VIRTUAL_ENV}/src/pyside-setup/dist/*.whl
             fi
-            
+
             if [[ $? -ne 0 ]] ; then
                 echo -e "Could not install PySide6 wheels. Goodbye!\n"
                 exit 1
@@ -732,7 +732,7 @@ function dopyside6 ()
                 echo "PySide6" > ${VIRTUAL_ENV}/.python_qt
                 echo "PySide6 wheel have been successfully built and installed"
             fi
-            
+
         else
             if [ -z ${uv_exec} ] ; then
                 pip install PySide6
@@ -752,7 +752,7 @@ function dopyside6 ()
                 ${uv_exec} pip install PySide6-Examples
                 ${uv_exec} pip install pyside6-utils
             fi
-            
+
             if [[ $? -ne 0 ]] ; then
                 echo -e "\nCould not install PySide6 from PyPi. Goodbye!\n"
                 exit 1
@@ -770,15 +770,15 @@ function dovigra ()
         echo -e "Not in an active environment! Goodbye!\n"
         exit 1
     fi
-    
+
     if [ ! -r ${VIRTUAL_ENV}/.vigra_done ] || [[ $reinstall_vigra -gt 0 ]]; then
         mkdir -p ${VIRTUAL_ENV}/src && cd $VIRTUAL_ENV/src
-        
+
         findcmake
-        
+
         vigra_src=$VIRTUAL_ENV/src/vigra
         vigra_build=$VIRTUAL_ENV/src/vigra-build
-        
+
         echo -e "VIGRA source will be downloaded to ${vigra_src}"
         echo -e "VIGRA source will be built in ${vigra_build}"
 
@@ -789,7 +789,7 @@ function dovigra ()
                 echo -e "Cannot clone vigra git repository. Goodbye!\n"
                 exit 1
             fi
-            
+
         else
             # refresh the gir repo...
             if [[ $refresh_git_repos -gt 0 ]] ; then
@@ -799,26 +799,26 @@ function dovigra ()
                 cd ${mydir}
             fi
         fi
-          
+
         if [ -d ${vigra_build} ] ; then
             rm -fr ${vigra_build}
         fi
-        
+
         echo -e "Creating vigra build tree outside the source tree\n"
         mkdir -p ${vigra_build} && cd ${vigra_build}
-        
+
         $cmake_binary -DPython_INCLUDE_DIRS=$(python -c "import sysconfig; print(sysconfig.get_paths()['include'])") \
                       -DPython_LIBRARIES=$(python -c "import distutils.sysconfig as sysconfig; print(sysconfig.get_config_var('LIBDIR'))") \
                       -DPython_EXECUTABLE:FILEPATH=`which python` \
                       -DCMAKE_INSTALL_PREFIX=$VIRTUAL_ENV -DCMAKE_SKIP_INSTALL_RPATH=1 -DCMAKE_SKIP_RPATH=1 -DWITH_BOOST_GRAPH=1 -DWITH_BOOST_THREAD=1 -DWITH_HDF5=1 -DWITH_OPENEXR=1 -DWITH_VIGRANUMPY=1 -DLIB_SUFFIX=64 ${vigra_src}
-        
+
         if [[ $njobs -gt 0 ]] ; then
             make --jobs=$njobs && make install
         else
             make && make install
         fi
-        
-        
+
+
         if [[ $? -ne 0 ]] ; then
             echo -e "Cannot build vigra; check console output. Bailing out. Goodbye!\n"
             exit 1
@@ -827,8 +827,8 @@ function dovigra ()
             echo -e "\n\n=====================\n# Building vigra DONE!\n=====================\n\n"
         fi
     fi
-    
-    
+
+
 }
 
 function make_desktop_entry ()
@@ -916,7 +916,7 @@ function install_console_styles()
             ${uv_exec} pip install .
         fi
         cd $scipyendir
-        
+
         echo -e "Custom console styles installed on "$(date '+%Y-%m-%d_%H-%M-%s') > ${VIRTUAL_ENV}/.styles_done
         echo -e "\n\n=====================\n# Custom console styles installed!\n=====================\n\n"
     fi
@@ -935,7 +935,7 @@ function doneuron ()
         py_exec=${python_exec}
         sip_wheel_exec=sip-wheel
     fi
-    
+
 #     echo "Reinstall neuron: $reinstall_neuron"
 #     echo "Using PyPI: $use_pypi_neuron"
 #     echo "Using coreneuron: $use_core_neuron"
@@ -963,16 +963,16 @@ function doneuron ()
                 echo -e "Cannot install NEURON; check console output. Bailing out. Goodbye!\n"
                 exit 1
             else
-                echo "NEURON installed on "$(date '+%Y-%m-%d_%H-%M-%s') > ${VIRTUAL_ENV}/.nrndone 
+                echo "NEURON installed on "$(date '+%Y-%m-%d_%H-%M-%s') > ${VIRTUAL_ENV}/.nrndone
                 echo -e "\n\n=====================\n# Building NEURON DONE!\n=====================\n\n"
             fi
         else
             cd $VIRTUAL_ENV/src
-            
+
             findcmake
-            
+
             nrn_build=${VIRTUAL_ENV}/src/nrn-build
-            
+
             if [ ! -d ${VIRTUAL_ENV}/src/nrn ] ; then
                 echo -e "Cloning nrn repository"
                 git clone https://github.com/neuronsimulator/nrn
@@ -984,9 +984,9 @@ function doneuron ()
                     cd ..
                 fi
             fi
-            
+
             mkdir -p ${VIRTUAL_ENV}/src/nrn-build && cd ${VIRTUAL_ENV}/src/nrn-build
-            
+
             if [ $use_core_neuron -ne 0 ] ; then
                 echo -e "Configuring local neuron build with coreneuron ..."
                 $cmake_binary -DPYTHON_EXECUTABLE=${py_exec} -DCMAKE_INSTALL_PREFIX=$VIRTUAL_ENV -DCMAKE_INSTALL_LIBDIR=lib64 -DCMAKE_INSTALL_LIBEXECDIR=libexec -DCMAKE_SKIP_INSTALL_RPATH=0 -DCMAKE_SKIP_RPATH=0 -DIV_ENABLE_SHARED=1 -DNRN_AVOID_ABSOLUTE_PATHS=0 -DNRN_ENABLE_MPI=1 -DNRN_ENABLE_CORENEURON=1 -DNRN_ENABLE_INTERVIEWS=1 -DNRN_ENABLE_PYTHON_DYNAMIC=1 -DNRN_ENABLE_RX3D=1 -DNRN_ENABLE_SHARED=1 -DNRN_ENABLE_THREADS=1 -DNRN_ENABLE_MECH_DLL_STYLE=1 -DLIB_INSTALL_DIR=$VIRTUAL_ENV/lib64 -DLIB_SUFFIX=64 -DMOD2C_ENABLE_LEGACY_UNITS=0 -DNRN_ENABLE_DOCS=ON ../nrn
@@ -996,27 +996,27 @@ function doneuron ()
                 $cmake_binary -DPYTHON_EXECUTABLE=${py_exec} -DCMAKE_INSTALL_PREFIX=$VIRTUAL_ENV -DCMAKE_INSTALL_LIBDIR=lib64 -DCMAKE_INSTALL_LIBEXECDIR=libexec -DCMAKE_SKIP_INSTALL_RPATH=0 -DCMAKE_SKIP_RPATH=0 -DIV_ENABLE_SHARED=1 -DNRN_AVOID_ABSOLUTE_PATHS=0 -DNRN_ENABLE_MPI=1 -DNRN_ENABLE_INTERVIEWS=1 -DNRN_ENABLE_PYTHON_DYNAMIC=1 -DNRN_ENABLE_RX3D=1 -DNRN_ENABLE_SHARED=1 -DNRN_ENABLE_THREADS=1 -DNRN_ENABLE_MECH_DLL_STYLE=1 -DLIB_INSTALL_DIR=$VIRTUAL_ENV/lib64 -DLIB_SUFFIX=64 -DMOD2C_ENABLE_LEGACY_UNITS=0 -DNRN_ENABLE_DOCS=ON ../nrn
 #                 $cmake_binary -DPYTHON_EXECUTABLE=$(which python3) -DCMAKE_INSTALL_PREFIX=$VIRTUAL_ENV -DCMAKE_INSTALL_LIBDIR=lib64 -DCMAKE_INSTALL_LIBEXECDIR=libexec -DCMAKE_SKIP_INSTALL_RPATH=0 -DCMAKE_SKIP_RPATH=0 -DIV_ENABLE_SHARED=1 -DNRN_AVOID_ABSOLUTE_PATHS=0 -DNRN_ENABLE_MPI=1 -DNRN_ENABLE_INTERVIEWS=1 -DNRN_ENABLE_PYTHON_DYNAMIC=1 -DNRN_ENABLE_RX3D=1 -DNRN_ENABLE_SHARED=1 -DNRN_ENABLE_THREADS=1 -DNRN_ENABLE_MECH_DLL_STYLE=1 -DLIB_INSTALL_DIR=$VIRTUAL_ENV/lib64 -DLIB_SUFFIX=64 -DMOD2C_ENABLE_LEGACY_UNITS=0 -DNRN_ENABLE_DOCS=ON ../nrn
             fi
-            
+
             echo -e "Building neuron locally and installing ..."
             if [[ $njobs -gt 0 ]] ; then
                 $cmake_binary --build . --parallel $njobs --target install
             else
                 $cmake_binary --build . --target install
             fi
-            
-            
+
+
             if [[ $? -ne 0 ]] ; then
                 echo -e "Cannot build NEURON; check console output. Bailing out. Goodbye!\n"
                 exit 1
             fi
-            
+
 #             echo -e "Installing nrnpython"
             # check where nrnpython is installed:
             lib_sites=`${py_exec} -c "import sys, os; venv=os.getenv(\"VIRTUAL_ENV\"); print([p for p in sys.path if p.startswith(venv) and \"lib\" in p][0])"`
             lib64_sites=`${py_exec} -c "import sys, os; venv=os.getenv(\"VIRTUAL_ENV\"); print([p for p in sys.path if p.startswith(venv) and \"lib64\" in p][0])"`
 #             lib_sites=`python -c "import sys, os; venv=os.getenv(\"VIRTUAL_ENV\"); print([p for p in sys.path if p.startswith(venv) and \"lib\" in p][0])"`
 #             lib64_sites=`python -c "import sys, os; venv=os.getenv(\"VIRTUAL_ENV\"); print([p for p in sys.path if p.startswith(venv) and \"lib64\" in p][0])"`
-  
+
             # try to see if neuron is in lib/site-packages/python3.10
             if [ ! -d ${lib_sites}/neuron ] ; then
                 # not found => try to see if it is in lib64_sites
@@ -1037,14 +1037,14 @@ function doneuron ()
                 fi
             fi
 #             cd ${VIRTUAL_ENV}/src/nrn-build/src/nrnpython && python3 setup.py install
-            
+
 #             python3 -m pip install -r ${VIRTUAL_ENV}/src/nrn/docs/docs_requirements.txt
-            
+
             if [[ $? -ne 0 ]] ; then
                 echo -e "Cannot build NEURON; check console output. Bailing out. Goodbye!\n"
                 exit 1
             fi
-            echo "NEURON installed on "$(date '+%Y-%m-%d_%H-%M-%s') > ${VIRTUAL_ENV}/.nrndone 
+            echo "NEURON installed on "$(date '+%Y-%m-%d_%H-%M-%s') > ${VIRTUAL_ENV}/.nrndone
             echo -e "\n\n=====================\n# Building NEURON DONE!\n=====================\n\n"
         fi
     fi
@@ -1063,18 +1063,18 @@ function dofenicsx ()
         py_exec=${python_exec}
         sip_wheel_exec=sip-wheel
     fi
-    
+
     if [ ! -r ${VIRTUAL_ENV}/.fenicsxdone ] || [[ $reinstall_fenicsx -gt 0 ]]; then
         mkdir -p ${VIRTUAL_ENV}/src && cd $VIRTUAL_ENV/src
-        
+
         findcmake
-        
+
     fi
 }
 
-function make_scipyenrc () 
+function make_scipyenrc ()
 {
-# When the installer script is run as regular user, it will create 
+# When the installer script is run as regular user, it will create
 # ${HOME}/.scipeynrc which allows activation of the virtual python environment
 # used to run Scipyen.
 #
@@ -1143,7 +1143,7 @@ END
 shopt -u lastpipe
 }
 
-function update_bashrc () 
+function update_bashrc ()
 {
 rcfile=${HOME}/.scipyenrc
 qtenvpath=""
@@ -1155,7 +1155,7 @@ if [[ $with_pyside6 -eq 1 ]] ; then
     #     # rcfile=${HOME}/.scipyen_pyside6_pypi_rc
     #     qtenvpath=""
     fi
-    
+
 # elif [[ $with_pyqt6 -eq 1 ]] ; then
 #     if [[ $build_pyqt6 -eq 1 ]] ; then
 #         rcfile=${HOME}/.scipyen_pyqt6_build_rc
@@ -1201,7 +1201,7 @@ declare -a ver_array
 ver_array=( `python3 --version` )
 pyver=${ver_array[1]}
 oldifs=$IFS
-IFS=. 
+IFS=.
 read major minor micro <<EOF
 ${pyver##*-}
 EOF
@@ -1238,7 +1238,7 @@ fi
 full_path_to_qtpaths=`readlink -f ${qtpaths_exec}`
 }
 
-function make_launch_script () 
+function make_launch_script ()
 {
 target_dir=${HOME}/bin
 
@@ -1267,7 +1267,7 @@ if [ -r ${scriptfile} ] ; then
 fi
 shopt -s lastpipe
 
-cat <<END > ${scriptfile} 
+cat <<END > ${scriptfile}
 #! /bin/sh
 
 if [ -z \${VIRTUAL_ENV} ]; then
@@ -1375,7 +1375,7 @@ fi
 END
 
 shopt -u lastpipe
-# chmod +x ${target_dir}/scipyen 
+# chmod +x ${target_dir}/scipyen
 chmod +x ${scriptfile}
 echo -e "Scipyen startup script created in ${target_dir} \n"
 }
@@ -1521,13 +1521,13 @@ for i in "$@" ; do
         case $reinstall in
             neuron)
             reinstall_neuron=1
-            ;;    
+            ;;
             Neuron)
             reinstall_neuron=1
-            ;;    
+            ;;
             NEURON)
             reinstall_neuron=1
-            ;;    
+            ;;
             fenicsx)
             reinstall_fenicsx=1
             ;;
@@ -1577,21 +1577,21 @@ if [ -d ${install_dir} ]; then
         echo -e "You do not have permission to install in ${install_dir}.\nPlease choose a location to create the virtual environment where you have permissions"
         exit 1
     fi
-    
+
 else
     updir=`dirname ${install_dir}`
-    
+
     if ! [ -w ${updir} ]; then
         echo -e "You do not have permission to create ${install_dir}"
         exit 1
     fi
-    
+
     mkdir ${install_dir}
-    
+
 fi
 
 
-echo -e "Will install in ${install_dir}" 
+echo -e "Will install in ${install_dir}"
 
 # # NOTE: 2025-10-04 09:25:06 create environment with local PyQt6 build by default
 # if  [[ $with_pyside6 -eq 1 ]] ; then
@@ -1625,7 +1625,7 @@ using_python=${python_exec}
 fi
 # makes a virtual environment and activates it
 if [[ -z ${VIRTUAL_ENV} ]] ; then
-# NOTE: 2023-06-25 20:57:31 
+# NOTE: 2023-06-25 20:57:31
 # these two MUST be run
 makevirtenv
 # upgrade_virtualenv && makevirtenv
@@ -1648,18 +1648,18 @@ fi
 if [[ ( -n "$VIRTUAL_ENV" ) && ( -d "$VIRTUAL_ENV" ) ]] ; then
     echo -e "Checking for, or making 'src' directory inside $VIRTUAL_ENV ...\n"
     mkdir -p "$VIRTUAL_ENV/src" && cd "$VIRTUAL_ENV/src"
-    
+
     # install pip requirements NOTE: 2023-06-25 10:55:09 FIXME how to pass the virtualenv python to builder when run as root?
     installpipreqs_part1
-    
+
     if [[ $? -ne 0 ]] ; then
         echo -e "Could not install pip requirements (part 1); check the console for messages. Goodbye!\n"
         exit 1
     fi
-    
+
     # NOTE: we need at least pyqt5; on Linux we build the wheel from scratch unless
     # specifically requested
-    
+
     # NOTE/BUG 2025-03-12 00:37:03 FIXME
     # after upgrading platform OS (with full migration to python3.13)
     # the PyQt5 build has issues with xcb and wayland plugins (i.e., they're not found)
@@ -1669,7 +1669,7 @@ if [[ ( -n "$VIRTUAL_ENV" ) && ( -d "$VIRTUAL_ENV" ) ]] ; then
     # may take a while until conda packages are also uptodate :)
     # • splitting pip package installation in two batches (installpipreqs_part1 & installpipreqs_part2
     # see changelog above)
-    
+
     if  [[ ( $with_pyside6 -eq 1 ) || ( $build_pyside6 -eq 1 ) ]]  ; then
         dopyside6
 
@@ -1684,30 +1684,30 @@ if [[ ( -n "$VIRTUAL_ENV" ) && ( -d "$VIRTUAL_ENV" ) ]] ; then
         # dopyqt6
 
     fi
-    
+
     installpipreqs_part2
 
     dovigra
-    
+
     if [ $install_neuron -ne 0 ] ; then
         doneuron
     fi
-    
+
     if  [ $install_fenicsx -ne 0 ] ; then
         dofenicsx
     fi
-    
+
     # make scripts
     make_scipyenrc
-    
+
     make_launch_script
-    
+
     make_desktop_entry
-    
+
     install_console_styles
 
     update_bashrc
-    
+
 #     # NOTE: install console color schemes
 #     cd $scipyendir/src/scipyen/gui/scipyen_console_styles
 #     if [ -x ${uv_exec} ] ; then
@@ -1716,7 +1716,7 @@ if [[ ( -n "$VIRTUAL_ENV" ) && ( -d "$VIRTUAL_ENV" ) ]] ; then
 #         ${uv_exec} pip install .
 #     fi
 #     cd $scipyendir
-    
+
 fi
 
 dfile=`echo "${desktopfile%*.*}"`
@@ -1736,7 +1736,7 @@ echo "Before using Scipyen, either restart the terminal, or call 'source ${rcfil
 echo "Scipyen can be launched by calling ${scriptfile} or via the ${dfile} application in your Applications launcher or in your Desktop folder"
 echo ""
 echo "If you have previously run Scipyen uner a PyQt* environment please remove"
-echo "your confuguration files manually before launching Scipyen."
+echo "your configuration files manually before launching Scipyen."
 #
 #### END   Main script action happens here ###
 
