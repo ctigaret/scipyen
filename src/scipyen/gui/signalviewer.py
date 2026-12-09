@@ -3550,7 +3550,7 @@ Var-keyword arguments ("name=value" pairs):
                   follows_mouse: bool = False,
                   axis: typing.Optional[int] = None,
                   editFirst: bool=False,
-                  **kwargs) -> str:
+                  **kwargs) -> str | SignalCursor:
         r""" Add a cursor to the selected axes in the signal viewer window.
 
 When no data has been plotted, the cursor is created in the scene.
@@ -3634,14 +3634,19 @@ relative: bool, default is True.
 label_position: float, default is 0.5; the initial position of the cursor's
     label, as a fraction of the cursor's line extent
 
+return_cursor: bool default False; when True, returns the newly created cursors
+    else, returns the ID of the newly created cursor
+
 Returns:
 --------
-The ID of the newly created SignalCursor
+The ID of the newly created SignalCursor (if return_cursor is False) else the
+newly created SignalCursor itself.
 
 
         """
         # NOTE: 2020-02-26 14:23:40
         # creates the cursor DIRECTLY at the specified coordinates
+        # return_cursor = kwargs.pop("return_cursor", False)
         kwargs["show_value"] = self._cursorsShowValue_ == True
         precision = kwargs.pop("precision", self.cursorLabelPrecision)
 
@@ -4396,7 +4401,6 @@ Var-keyword parameters ("name=value" pairs):
         r"""Common landing zone for signal cursor creation methods.
         kwargs: var-keyword parameters for SignalCursor constructor (pen, etc)
         """
-        # print(f"{self.__class__.__name__}_addCursor_ cursor_type = {cursor_type}, x = {x} ,y = {y}, xwindow = {xwindow}, ywindow = {ywindow},xBounds = {xBounds},yBounds = {yBounds}, axis={axis}, label= {label}, follows_mouse = {follows_mouse}")
         relative = kwargs.pop("relative", True)
         label_position = kwargs.pop("label_position", 0.5)
         xUnits = None
@@ -4441,9 +4445,6 @@ Var-keyword parameters ("name=value" pairs):
             ax_xUnits = axis.data(0)
             ax_yUnits = axis.data(1)
 
-            # data_range = guiutils.getPlotItemDataBoundaries(axis)
-            # view_range = axis.viewRange()
-
         else:
             ax_xUnits = None
             ax_yUnits = None
@@ -4471,16 +4472,6 @@ Var-keyword parameters ("name=value" pairs):
                 else:
                     xwindow = xwindow * ax_xUnits
                     xUnits = xwindow.units
-
-            # if isinstance(x, DataCursor):
-            #     xwindow = x.span
-            #
-            # elif isinstance(x, Interval):
-            #     xwindow = x.durations[0]
-            #     xUnits = xwindow.units
-            #     xwindow = float(xwindow.magnitude.flatten()[0])
-            # else:
-            #     xwindow = self.defaultCursorWindowSizeX
 
         elif isinstance(xwindow, pq.Quantity):
             xUnits = xwindow.units
@@ -4522,20 +4513,6 @@ Var-keyword parameters ("name=value" pairs):
                 else:
                     ywindow = ywindow * ax_yUnits
                     yUnits = ywindow.units
-
-            # if isinstance(y, DataCursor):
-            #     if isinstance(ywindow, pq.Quantity):
-            #         yUnits = ywindow.units
-            #         ywindow = float(ywindow.magnitude.flatten()[0])
-            #     else:
-            #         ywindow = float(y.span[0]) if isinstance(y.span, np.ndarray) else float(y.span)
-            #
-            # elif isinstance(y, Interval):
-            #     ywindow = y.durations[0]
-            #     yUnits = ywindow.units
-            #     ywindow = float(ywindow.magnitude.flatten()[0])
-            # else:
-            #     ywindow = self.defaultCursorWindowSizeY
 
         elif isinstance(ywindow, pq.Quantity):
             yUnits = ywindow.units
@@ -4581,7 +4558,6 @@ Var-keyword parameters ("name=value" pairs):
                 elif isinstance(y_label, str) and len(y_label.strip()):
                     label = y_label
 
-            # print(f"{self.__class__.__name__}._addCursor_ (DataCursor): cursor_type = {cursor_type}")
         else:
             if isinstance(cursor_type, SignalCursorTypes):
                 cursor_type = cursor_type.name
@@ -4589,10 +4565,6 @@ Var-keyword parameters ("name=value" pairs):
         if cursor_type in ("vertical", "v", SignalCursorTypes.vertical):
             cursorDict = self._verticalSignalCursors_
             crsPrefix = "dv" if follows_mouse else "v"
-
-            # NOTE: 2026-05-22 11:35:05
-            # dealt with this earlier
-            # ywindow = 0.0 * yUnits if isinstance(yUnits, pq.Quantity) else 0.0
 
             pen = QtGui.QPen(QtGui.QColor(self.cursorColors["vertical"]), 1., self._cursorLineStyle_)
             linkedPen = QtGui.QPen(QtGui.QColor(self.linkedCursorColors["vertical"]), 1., self._cursorLineStyle_)
@@ -4605,10 +4577,6 @@ Var-keyword parameters ("name=value" pairs):
         elif cursor_type in ("horizontal", "h", SignalCursorTypes.horizontal):
             cursorDict = self._horizontalSignalCursors_
             crsPrefix = "dh" if follows_mouse else "h"
-
-            # NOTE: 2026-05-22 11:35:05
-            # dealt with this earlier
-            # xwindow = 0.0 * xUnits if isinstance(xUnits, pq.Quantity) else 0.0
 
             pen = QtGui.QPen(QtGui.QColor(self.cursorColors["horizontal"]), 1, self._cursorLineStyle_)
             linkedPen = QtGui.QPen(QtGui.QColor(self.linkedCursorColors["horizontal"]), 1, self._cursorLineStyle_)
@@ -4630,6 +4598,8 @@ Var-keyword parameters ("name=value" pairs):
 
         else:
             raise ValueError("unsupported cursor type %s" % cursor_type)
+
+        #
         # ### END figure out cursor type; adjust cursor windows as needed (set 0 for unused cursor lines)
 
 
@@ -4639,8 +4609,6 @@ Var-keyword parameters ("name=value" pairs):
         if isinstance(axis, pg.PlotItem): # single-axis cursor - a.k.a cursor in axis
             if axis not in self.signalsLayout.items:
                 return
-
-            # print(f"{self.__class__.__name__}._addCursor_ single-axis received x = {x}")
 
             # NOTE: 2025-07-14 22:29:19
             # use embedded user data in the QGraphicsItem (Qt API), see also:
@@ -4663,9 +4631,6 @@ Var-keyword parameters ("name=value" pairs):
                     x.rescale(ax_xUnits)
                     xUnits = x.units
 
-                # x = float(x.magnitude.flatten()[0])
-
-            # elif isinstance(x, numbers.Number):
 
             elif not isinstance(x, (numbers.Number, DataCursor)):
                 raise TypeError("Unexpected type for x coordinate: %s" % type(x).__name__)
@@ -4677,7 +4642,6 @@ Var-keyword parameters ("name=value" pairs):
                 xBounds = data_range[0]
                 if isinstance(ax_xUnits, pq.Quantity):
                     xBounds = tuple(map(lambda v: v * ax_xUnits, xBounds))
-                # xBounds = view_range[0]
 
             if y is None:
                 y = view_range[1][0] + (view_range[1][1] - view_range[1][0])/2
@@ -4691,10 +4655,9 @@ Var-keyword parameters ("name=value" pairs):
                     y = y.rescale(ax_yUnits)
                     yUnits = y.units
 
-                # y = float(y.magnitude.flatten()[0])
-
             elif not isinstance(y, (numbers.Number, DataCursor)):
                 raise TypeError("Unexpected type for y coordinate: %s" % type(y).__name__ )
+
             else:
                 xUnits = ax_xUnits
                 yUnits = ax_yUnits
@@ -4703,18 +4666,12 @@ Var-keyword parameters ("name=value" pairs):
                 yBounds = data_range[1]
                 if isinstance(ax_yUnits, pq.Quantity):
                     yBounds = tuple(map(lambda v: v* ax_yUnits, yBounds))
-                # yBounds = view_range[1]
-
-            # print(f"{self.__class__.__name__}._addCursor_ single-axis x = {x}")
 
         elif isinstance(axis, pg.GraphicsScene): # multi-axis cursor - a.k.a cursor in scene
             if axis is not self.signalsLayout.scene():
                 return
 
             if len(self.signalsLayout.items) == 0:
-                # there is no axis (plotitem) - never executed, see NOTE: 2023-01-14 23:23:06
-                # warnings.warn(f"{self.__class__.__name__} <{self.windowTitle()}>: There is no axis in the viewer; have you plotted anything yet?\nThe cursor's coordinates will be reset when plotting")
-
                 scene_rect = self.signalsLayout.scene().sceneRect()
 
                 if xBounds is None:
@@ -4746,7 +4703,6 @@ Var-keyword parameters ("name=value" pairs):
                 if x.ndim>0:
                     x = x[0]
                 x = float(x)
-                # print(f"auto x = {x}")
 
             elif isinstance(x, pq.Quantity):
                 x = float(x.magnitude.flatten()[0])
@@ -4755,7 +4711,6 @@ Var-keyword parameters ("name=value" pairs):
                 raise TypeError("Unexpected type for x coordinate: %s" % type(x).__name__)
 
             if y is None:
-                # y = min_point.y() + (max_point.y() - min_point.y())/2.
                 x = yBounds[0] + np.diff(yBounds)/2
                 if x.ndim > 0:
                     x = x[0]
@@ -4773,19 +4728,13 @@ Var-keyword parameters ("name=value" pairs):
             if isinstance(ywindow, pq.Quantity):
                 ywindow = ywindow.magnitude
 
-            # print(f"{self.__class__.__name__}._addCursor_ multi-axis x = {x}")
-
-        #### END check cursors coordinates (and units) - see also TODO 2025-07-14 22:40:39 streamline this
+        #
+        # ### END check cursors coordinates (and units) - see also TODO 2025-07-14 22:40:39 streamline this
 
         if not isinstance(cursor_type, (str, SignalCursorTypes)):
             raise TypeError("cursor_type expected to be a str or a SignalCursorTypes; got %s instead" % type(cursor_type).__name__)
 
-        # hoverPen = QtGui.QPen(QtGui.QColor(self._cursorHoverColor_), 1, QtCore.Qt.SolidLine)
-        # hoverPen.setCosmetic(True)
-
         nCursors = len(cursorDict)
-
-        # print(f"{self.__class__.__name__}._addCursor_ crsPrefix = {crsPrefix}")
 
         if label is None:
             if cursor_type in ("vertical", "v", SignalCursorTypes.vertical) and isinstance(x, DataCursor):
@@ -4800,20 +4749,16 @@ Var-keyword parameters ("name=value" pairs):
                     label = "_".join(labels)
 
             if label is None or (isinstance(label, str) and len(label.strip()) == 0):
-                # crsId = "%s%s" % (crsPrefix, str(nCursors))
                 crsId = f"{crsPrefix}{nCursors}"
 
             else:
                 currentCursorLabels = list(cursorDict.keys() )
                 crsId = counter_suffix(label, currentCursorLabels, returns_counter=False)
-                # crsId = label
 
         else:
             currentCursorLabels = list(cursorDict.keys() )
 
             crsId = counter_suffix(label, currentCursorLabels, returns_counter=False)
-
-        # print(f"{self.__class__.__name__}._addCursor_: crsId -> {crsId}")
 
         if precision is None:
             if isinstance(axis, pg.PlotItem):
@@ -4823,9 +4768,6 @@ Var-keyword parameters ("name=value" pairs):
                 if len(self.plotItems):
                     pi_precisions = [self.getAxis_xDataPrecision(ax) for ax in self.plotItems]
                     precision = min(pi_precisions)
-
-        # print(f"{self.__class__.__name__}._addCursor_ x = {x}, xwindow = {xwindow}, y = {y}, ywindow = {ywindow}")
-        # print(f"{self.__class__.__name__}._addCursor_ kwargs = {kwargs}")
 
         cursor = SignalCursor(axis,
                                    x = x, y = y, xwindow=xwindow, ywindow=ywindow,
@@ -4859,7 +4801,7 @@ Var-keyword parameters ("name=value" pairs):
         if editFirst:
             crsId = self._editCursor_(crsId=crsId)
 
-        return crsId
+        return crsId if kwargs.get("return_cursor", False) is False else cursor
 
     def _editCursor_(self, crsId=None, choose=False):
 
@@ -8801,9 +8743,6 @@ Var-keyword parameters ("name=value" pairs):
         if len(self._data_cursors_) and ID in self._data_cursors_:
             return self._data_cursors_[ID]
 
-    # def signalCursor(self, ID:str) -> SignalCursor:
-    #     return self.signalCursor(ID)
-
     def cursorWindow(self, crsID:str) -> numbers.Number:
         if self.hasCursor(crsID):
             #print(crsID)
@@ -8891,12 +8830,12 @@ Var-keyword parameters ("name=value" pairs):
 
         return getattr(self, attr, dict())
 
-    def getDataCursors(self, cursorType: str | SignalCursorTypes | None = None):
+    def getDataCursors(self, cursorType: str | SignalCursorTypes | None = None) -> dict:
         r""" Calls self.getSignalCursors:
         Returns a dictionary of SignalCursor objects with the specified type."""
         return self.getSignalCursors(cursorType)
 
-    def getCursors(self, cursorType: str | SignalCursorTypes | None = None):
+    def getCursors(self, cursorType: str | SignalCursorTypes | None = None) -> dict:
         return self.getSignalCursors(cursorType)
 
     def registerCursor(self, cursor, cursorDict: dict | None = None, **kwargs):
@@ -8964,10 +8903,12 @@ Var-keyword parameters ("name=value" pairs):
         r"""Returns a (pssibily empty) list of data cursors with the ID specified by `crsId`.
     This can be restricted to a cursor type specified by `cursorType`.
     """
-        if cursorType is not None:
-            cursors = self.getDataCursors(cursorType)
+        if isinstance(cursorType, (str, SignalCursorTypes)):
+            cursors = list(self.getDataCursors(cursorType).values())
         else:
             cursors = self.cursors
+
+        # print(f"{self.__class__.__name__}.getDataCursor: -> cursors = {cursors}")
 
         return [cursor for cursor in cursors if cursor.ID == crsId]
 
@@ -12133,10 +12074,6 @@ Var-keyword parameters ("name=value" pairs):
     # def selectedAxis(self):
     #     return self._selected_plot_item_
 
-    # aliases to setData
-    plot = setData
-    view = setData
-
     @Slot(object)
     def _slot_plotItemRangeChangedManually(self, obj: object):
         sender=self.sender()
@@ -12344,3 +12281,8 @@ Var-keyword parameters ("name=value" pairs):
 
     def getDataCurvesInSelectedAxis(self) -> list:
         return self.getAxisDataCurves(self.selectedAxis)
+
+    # aliases to setData
+    plot = setData
+    view = setData
+

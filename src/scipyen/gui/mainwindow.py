@@ -7514,7 +7514,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                     parent = dirItems[-1]
 
                 info = parent.data(QtGui.QFileSystemModel.FileInfoRole)
-                if not parent.exists() or not parent.isDir() or not parent.isWritable():
+                if not info.exists() or not info.isDir() or not info.isWritable():
                     return
 
         else:
