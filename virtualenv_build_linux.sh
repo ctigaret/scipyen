@@ -528,10 +528,24 @@ function dopyqt6 ()
         exit 1
     fi
 
+
+
     if [ ! -r ${VIRTUAL_ENV}/.pyqt6done ] || [[ $reinstall_pyqt6 -gt 0 ]]; then
         if [[ $build_pyqt6 -eq 1 ]] ; then
 
-            findqmake6
+            if [ -z ${uv_exec} ]  || [[ $use_uv -eq 0 ]] ; then
+                pip install PyQt-builder
+                # ppi instal Pyqt5-sip
+                # pip install -r requirements.txt
+                # pip install -r requirements-doc.txt
+                # pip install -r requirements-coin.txt
+            else
+                echo -e "Using ${uv_exec} pip"
+                ${uv_exec} pip install PyQt-builder
+                # ${uv_exec} pip install Pyqt5-sip
+                # ${uv_exec} pip install -r requirements-coin.txt
+            fi
+           findqmake6
 
             mkdir -p ${VIRTUAL_ENV}/src && cd ${VIRTUAL_ENV}/src
 
@@ -702,17 +716,17 @@ function dopyside6 ()
 
             if [[ $njobs -gt 0 ]] ; then
                 if [ -z ${uv_exec} ]  || [[ $use_uv -eq 0 ]] ; then
-                    python setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir} --build-docs --parallel=$njobs
+                    python setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir} --parallel=$njobs
                 else
                     echo -e "Calling ${uv_exec} run setup.py build"
-                    uv run setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir} --build-docs --parallel=$njobs
+                    uv run setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir}  --parallel=$njobs
                 fi
             else
                 if [ -z ${uv_exec} ]  || [[ $use_uv -eq 0 ]] ; then
-                    python setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir} --build-docs
+                    python setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir}
                 else
                     echo -e "Calling ${uv_exec} run setup.py build"
-                    uv run setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir} --build-docs
+                    uv run setup.py build --qtpaths=${full_path_to_qtpaths} --build-tests --ignore-git --build-base=${base_build_dir}
                 fi
             fi
 
@@ -1109,40 +1123,23 @@ qtenvpath=""
 
 if [[ $with_pyside6 -eq 1 ]] ; then
     if [[ $build_pyside6 -eq 1 ]] ; then
-        # rcfile=${HOME}/.scipyen_pyside6_build_rc
         qtenvpath=${VIRTUAL_ENV}/lib64/python$major.$minor/site-packages/PySide6/Qt/libexec
-    # else
-        # rcfile=${HOME}/.scipyen_pyside6_pypi_rc
     fi
-# elif [[ $with_pyqt5 -eq 1 ]] ; then
-#     if [[ $build_pyqt5 -eq 1 ]] ; then
-#         # rcfile=${HOME}/.scipyen_pyqt5_build_rc
-#         qtenvpath=""
-#     else
-#         # rcfile=${HOME}/.scipyen_pyqt5_pypi_rc
-#         qtenvpath=""
-#     fi
-# else
-    # rcfile=${HOME}/.scipyenrc
 fi
 
 echo -e "\nCreating ${rcfile}\n"
 
 py_exec=${python_exec}
-# if [ -r ${HOME}/.scipyenrc ] ; then
 if [ -r ${rcfile} ] ; then
 # make a backup copy of .scipyenrc
 shopt -s lastpipe
-# echo "Copying ${HOME}/.scipyenrc to ${HOME}/.scipyenrc.$dt"
-# cp ${HOME}/.scipyenrc ${HOME}/.scipyenrc.$dt
 echo "Copying ${rcfile} to ${rcfile}.$dt"
 cp ${rcfile} ${rcfile}.$dt
 fi
-# cat<<END > ${HOME}/.scipyenrc
 cat<<END > ${rcfile}
 scipyact () {
 source ${VIRTUAL_ENV}/bin/activate
-export LD_LIBRARY_PATH=${VIRTUAL_ENV}/lib:${VIRTUAL_ENV}/lib64:\$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=${VIRTUAL_ENV}/lib:${VIRTUAL_ENV}/lib64
 END
 if [[ ( $build_pyside6 -eq 1 ) ]] ; then
 cat <<END >> ${rcfile}
@@ -1293,7 +1290,7 @@ source \$VIRTUAL_ENV/bin/browser
 fi
 fi
 
-export LD_LIBRARY_PATH=${VIRTUAL_ENV}/lib:${VIRTUAL_ENV}/lib64:\${LD_LIBRARY_PATH}
+export LD_LIBRARY_PATH=${VIRTUAL_ENV}/lib:${VIRTUAL_ENV}/lib64 #:\${LD_LIBRARY_PATH}
 export OUTDATED_IGNORE=1
 
 a=\`which xrdb\` # do we have xrdb to read the X11 resources? (on Unix almost surely yes)

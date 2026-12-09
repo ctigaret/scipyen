@@ -52,6 +52,4 @@ dbus-next; sys_platform == "linux"
 Pillow
 PyLEMS
 qtpy
-PyQt-builder ; sys_platform == 'linux'
-Pyqt5-sip ; sys_platform == 'linux'
 
