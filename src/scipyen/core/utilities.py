@@ -3661,10 +3661,10 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             elif isinstance(obj, (bytes, bytearray)):
                 icon = getIcon("code-block")
 
-        elif isinstance(obj, (types.CodeType, dis.ByteCode)):
+        elif isinstance(obj, (types.CodeType, dis.Bytecode)):
             icon = getIcon("code-block")
 
-        elif isinstance(obj, (inspect.Frameinfo, inspect.Traceback)):
+        elif isinstance(obj, (inspect.FrameInfo, inspect.Traceback)):
             icon = getIcon("debug-step-over")
 
         elif isinstance(obj, pathlib.Path):
