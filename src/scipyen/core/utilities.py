@@ -3659,7 +3659,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
                 elif has_unicode(obj):
                     icon = getIcon("kdenlive-insert-unicode")
                 else:
-                    icon = getIcon("draw-text")
+                    icon = getIcon("draw-text", "edittext")
 
             elif isinstance(obj, (bytes, bytearray)):
                 icon = getIcon("code-block")
@@ -3694,7 +3694,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             memsz = str(getsizeof(obj))
             memsztip = "memory size: "
 
-            icon = getIcon("drawnumber")
+            icon = getIcon("draw-number")
             
         elif isinstance(obj, pd.Series):
             dtype = obj.dtype
@@ -3864,6 +3864,7 @@ def augment_obj_prop_dict(prop_dict):
     See summarize_object_properties for what a properties dict looks like
     """
     import builtins
+    from gui.guiutils import getIcon
     if 'Icon' not in prop_dict.keys(): # don't overwrite what summarize_object_properties did
         tt = prop_dict["Object Type"]["display"]
         

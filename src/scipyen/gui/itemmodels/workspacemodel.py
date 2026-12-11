@@ -1418,11 +1418,11 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         item.setWhatsThis(tooltip)
 
     def _generateModelItemForObject_(self, propdict: dict,
-                                     icon: typing.Optional[QtGui.QIcon] = None,
-                                     editable: typing.Optional[bool] = False,
-                                     elidetip: typing.Optional[bool] = False,
-                                     background: typing.Optional[QtGui.QBrush] = None,
-                                     foreground: typing.Optional[QtGui.QBrush] = None) -> QtGui.QStandardItem:
+                                     icon: QtGui.QIcon | None = None,
+                                     editable: bool | None = False,
+                                     elidetip: bool | None = False,
+                                     background: QtGui.QBrush | None = None,
+                                     foreground: QtGui.QBrush | None = None) -> QtGui.QStandardItem:
         # print(f"_generateModelItemForObject_ propdict = {propdict}")
         item = QtGui.QStandardItem(propdict["display"])
 
