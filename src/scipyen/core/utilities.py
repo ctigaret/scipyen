@@ -3396,7 +3396,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
     the Scipyen main window.
     
     """
-    import builtins  # noqa: I001
+    import builtins, enum  # noqa: I001
     from core.datatypes import (abbreviated_type_names, dict_types, dict_typenames,# noqa: I001
                                 ndarray_type, neo_containernames, 
                                 sequence_types, sequence_typenames, 
@@ -3446,7 +3446,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
         ) or dataclasses.is_dataclass(obj):
         icon = getIcon("object", "object-group")
 
-    if isinstance(obj, (QtWidgets.QWidget, mpl.figure.Figure)):
+    elif isinstance(obj, (QtWidgets.QWidget, mpl.figure.Figure)):
         if isinstance(obj, (QtWidgets.QMainWindow, mpl.figure.Figure)):
             icon = getIcon("window")
         else:
@@ -3568,8 +3568,11 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
 
     try:
         if isinstance(obj, type):
-            icon = QtGui.QIcon.fromTheme("datatype")
+            icon = getIcon("datatype")
             # pass
+
+        elif isinstance(obj, enum.Enum):
+            icon = getIcon("object")
 
         elif isinstance(obj, sequence_types):
             if len(obj) and all(isinstance(v, numbers.Number) for v in obj):
@@ -3660,6 +3663,9 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
 
             elif isinstance(obj, (bytes, bytearray)):
                 icon = getIcon("code-block")
+
+        elif isinstance(obj, bool):
+            icon = getIcon("checkmark")
 
         elif isinstance(obj, (types.CodeType, dis.Bytecode)):
             icon = getIcon("code-block")
@@ -3763,7 +3769,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
                 try:
                     datamax = str(np.nan) if np.all(np.isnan(obj.flatten())) else str(np.nanmax(obj))
 
-                except:
+                except:  # noqa: E722
                     traceback.print_exc()
                     # pass
 
@@ -3847,7 +3853,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             if key not in ("Name", "Icon"):
                 value["tooltip"] = "\n".join([value["tooltip"], wspace_name])
         
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         traceback.print_exc()
 
     return result
@@ -3890,7 +3896,6 @@ def augment_obj_prop_dict(prop_dict):
         if tt.lower() == "macro":
             icon = getIcon("component")
             # icon = QtGui.QIcon.fromTheme("component")
-        
         
         prop_dict["Icon"] = icon
         
