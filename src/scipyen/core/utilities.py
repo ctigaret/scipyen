@@ -9,6 +9,7 @@ Various utilities
 '''
 import traceback, re, itertools, functools, time, typing, types, warnings # noqa: I001, F401
 import operator, inspect, random, math, pprint, datetime, pathlib, sys, os
+import dis
 import enum
 import collections, collections.abc, dataclasses
 import numbers
@@ -52,7 +53,7 @@ if neo.__version__ >= '0.13.0':
 
 else:
     NeoObjectList = list # alias for backward compatibility :(
-from core.vigra_patches import vigra
+from core.vigra_patches import vigra  # noqa: I001
 import pyqtgraph   # for their own eq operator
 import matplotlib as mpl
 from tribool import Tribool
@@ -67,7 +68,7 @@ __has_sip__ = False
 if os.environ["QT_API"] == "pyside6":
     __has_PySide6__ = True
     # import PySide6
-    from PySide6 import Shiboken
+    from PySide6 import Shiboken  # noqa: I001
     from PySide6.QtCore import (Signal, Slot, Property,)
     # from PySide6.QtUiTools import loadUiType # -- A-HA!
     QAction = QtGui.QAction
@@ -88,7 +89,7 @@ from core import prog
 from core import qtutils
 from .prog import safewrapper, deprecation, with_doc, is_hashable, scipywarn # noqa
 
-from .strutils import get_int_sfx # noqa
+from .strutils import get_int_sfx, is_svg, is_xml, is_html, is_latex, has_unicode # noqa
 from .scipyen_quantities import unitsConvertible
 # from .datazone import DataZone
 
@@ -3395,8 +3396,8 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
     the Scipyen main window.
     
     """
-    import builtins
-    from core.datatypes import (abbreviated_type_names, dict_types, dict_typenames,
+    import builtins  # noqa: I001
+    from core.datatypes import (abbreviated_type_names, dict_types, dict_typenames,# noqa: I001
                                 ndarray_type, neo_containernames, 
                                 sequence_types, sequence_typenames, 
                                 set_types, set_typenames, signal_types, is_namedtuple, 
@@ -3438,8 +3439,9 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
     # ttip = ".".join([module_name, typename])
     ttip = f"{typename}"
 
-    if (isinstance(obj, (typing.Sequence, typing.Mapping, collections.deque, neo.core.baseneo.BaseNeo,
-                        NeoDataObject, NeoContainer))
+    # if (isinstance(obj, (typing.Sequence, typing.Mapping, collections.deque, neo.core.baseneo.BaseNeo,
+    #                     , NeoContainer))
+    if (isinstance(obj, (typing.Sequence, typing.Mapping, collections.deque, NeoContainer))
         and not isinstance(obj, (str, bytes, bytearray, np.ndarray))
         ) or dataclasses.is_dataclass(obj):
         icon = getIcon("object", "object-group")
@@ -3566,10 +3568,11 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
 
     try:
         if isinstance(obj, type):
-            # icon = QtGui.QIcon.fromTheme("datatype")
-            pass
+            icon = QtGui.QIcon.fromTheme("datatype")
+            # pass
+
         elif isinstance(obj, sequence_types):
-            if len(obj) and all([isinstance(v, numbers.Number) for v in obj]):
+            if len(obj) and all(isinstance(v, numbers.Number) for v in obj):
                 datamin = str(min(obj))
                 mintip = "min: "
                 datamax = str(max(obj))
@@ -3583,7 +3586,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             memsztip = "memory size: "
             
         elif isinstance(obj, set_types):
-            if len(obj) and all([isinstance(v, numbers.Number) for v in obj]):
+            if len(obj) and all(isinstance(v, numbers.Number) for v in obj):
                 datamin = str(min([v for v in obj]))
                 mintip = "min: "
                 datamax = str(max([v for v in obj]))
@@ -3603,6 +3606,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             #memsz    = str(total_size(obj)) # too slow for large collections
             memsz    = str(getsizeof(obj))
             memsztip = "memory size: "
+            icono = getIcon("view-list-tree")
             
         elif isinstance(obj, types.SimpleNamespace):
             sz = str(len(obj.__dict__))
@@ -3613,7 +3617,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
         elif isinstance(obj, NeoContainer):
             try:
                 sz = pprint.pformat(obj.size)
-            except:
+            except:  # noqa: E722
                 traceback.print_exc()
                 sz = ""
             sizetip = "size: "
@@ -3639,7 +3643,33 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
 
             memsz = str(getsizeof(obj))
             memsztip = "memory size: "
-            
+
+            if isinstance(obj, str):
+                if is_latex(obj):
+                    icon = getIcon("format-text-symbol")
+                elif is_svg(obj):
+                    icon = getIcon("graphics")
+                elif is_xml(obj):
+                    icon = getIcon("dialog-xml-editor")
+                elif is_html(obj):
+                    icon = getIcon("view-html")
+                elif has_unicode(obj):
+                    icon = getIcon("kdenlive-insert-unicode")
+                else:
+                    icon = getIcon("draw-text")
+
+            elif isinstance(obj, (bytes, bytearray)):
+                icon = getIcon("code-block")
+
+        elif isinstance(obj, (types.CodeType, dis.ByteCode)):
+            icon = getIcon("code-block")
+
+        elif isinstance(obj, (inspect.Frameinfo, inspect.Traceback)):
+            icon = getIcon("debug-step-over")
+
+        elif isinstance(obj, pathlib.Path):
+            icon = getIcon("edit-copy-path")
+
         elif isinstance(obj, numbers.Number):
             dtypestr = tt
             datamin = str(obj)
@@ -3657,18 +3687,20 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
 
             memsz = str(getsizeof(obj))
             memsztip = "memory size: "
+
+            icon = getIcon("drawnumber")
             
         elif isinstance(obj, pd.Series):
             dtype = obj.dtype
-            dtypestr = "%s" % obj.dtype
+            dtypestr = f"{obj.dtype}"
             dtypetip = f"{type(dtype).__module__}.{type(dtype).__name__}"
             # dtypetip = ""
             # dtypetip = "dtype: "
 
-            sz = "%s" % obj.size
+            sz = f"{obj.size}"
             sizetip = "size: "
 
-            ndims = "%s" % obj.ndim
+            ndims = f"{obj.ndim}"
             dimtip = "dimensions: "
             
             shp = str(obj.shape)
@@ -3676,70 +3708,93 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
 
             memsz = str(getsizeof(obj))
             memsztip = "memory size: "
-            
+
+            icon = getIcon("table")
+
         elif isinstance(obj, pd.DataFrame):
-            sz = "%s" % obj.size
+            sz = f"{obj.size}"
             sizetip = "size: "
 
-            ndims = "%s" % obj.ndim
+            ndims = f"{obj.ndim}"
             dimtip = "dimensions: "
-            
+
             shp = str(obj.shape)
             shapetip = "shape: "
 
             memsz = str(getsizeof(obj))
             memsztip = "memory size: "
-            
+
+            icon = getIcon("table")
+
         elif isinstance(obj, PILImage):
             sz = str(obj.size)
             sizetip = "size: "
             shp = f"({obj.width}, {obj.height})"
             shapetip = "shape: "
-            
+            icon = getIcon("viewimage")
+
+        elif isinstance(obj, (QtGui.QPixmap, QtGui.QImage)):
+            shp = f"{obj.width()} × {obj.height()}"
+            shapetip = "shape: "
+            icon = getIcon("viewimage")
+
+        elif isinstance(obj, QtGui.QBitmap):
+            shp = f"{obj.width()} × {obj.height()}"
+            shapetip = "shape: "
+            icon = getIcon("selection-make-bitmap-copy")
+
         elif isinstance(obj, np.ndarray):
             dtype = obj.dtype
             dtypestr = str(obj.dtype)
             dtypetip = f"{type(dtype).__module__}.{type(dtype).__name__}"
-            
-            if not isinstance(obj, pq.UnitQuantity):
-                if dtype != np.dtype(object) and dtype.char != "U":
-                    if obj.size > 0:
-                        try:
-                            datamin = str(np.nan) if np.all(np.isnan(obj.flatten())) else str(np.nanmin(obj))
-                        except:
-                            traceback.print_exc()
-                            # pass
-                            
-                        mintip = "min: "
-                            
-                        try:
-                            datamax = str(np.nan) if np.all(np.isnan(obj.flatten())) else str(np.nanmax(obj))
-                                
-                        except:
-                            traceback.print_exc()
-                            # pass
-                        
-                        maxtip = "max: "
-                
+
+            if (not isinstance(obj, pq.UnitQuantity)
+                and dtype != np.dtype(object)
+                and dtype.char != "U"
+                and obj.size > 0):
+                try:
+                    datamin = str(np.nan) if np.all(np.isnan(obj.flatten())) else str(np.nanmin(obj))
+                except:
+                    traceback.print_exc()
+                    # pass
+
+                mintip = "min: "
+
+                try:
+                    datamax = str(np.nan) if np.all(np.isnan(obj.flatten())) else str(np.nanmax(obj))
+
+                except:
+                    traceback.print_exc()
+                    # pass
+
+                maxtip = "max: "
+
             sz = str(obj.size)
             sizetip = "size: "
-            
+
             ndims = str(obj.ndim)
             dimtip = "dimensions: "
 
             shp = str(obj.shape)
             shapetip = "shape: "
-            
+
             memsz    = str(obj.nbytes)
             memsztip = "memory size (bytes): "
-            
+
             if isinstance(obj, vigra.VigraArray) and hasattr(obj, "axistags"):
                 axes    = repr(obj.axistags)
                 axestip = "axes: "
-                
+
                 arrayorder    = str(obj.order)
                 ordertip = "array order: "
-            
+                icon = getIcon("viewimage")
+
+            elif isinstance(obj, NeoDataObject):
+                icon = getIcon("waveform") if isinstance(obj, (neo.AnalogSignal, neo.IrregularlySampledSignal, DataSignal, IrregularlySampledDataSignal)) else getIcon("table")
+
+            else:
+                icon = getIcon("table")
+
         elif hasattr(obj, "__iter__"):
             if hasattr(obj, "__len__"):
                 try:

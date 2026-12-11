@@ -864,6 +864,12 @@ def is_path(s: str) -> bool:
     return pydoc.ispath(s) or is_windows_path(s) or is_absolute_windows_path(s)
     # return isinstance(x, str) and x.find(os.sep) >= 0
 
+def has_unicode(obj: str):
+    if not isinstance(obj, str) or len(obj.strip()) == 0:
+        return False
+
+    return any(ord(x) > 127 for x in obj)
+
 def is_windows_path(s: str) -> bool:
     from pathlib import PureWindowsPath
     if not isinstance(s, str) or not s:
