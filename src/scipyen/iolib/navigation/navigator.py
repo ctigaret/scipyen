@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2025 Cezar M. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-License-Identifier: LGPL-2.1-or-later
@@ -139,18 +138,12 @@ from collections import namedtuple, deque # noqa
 from dataclasses import MISSING
 from enum import Enum, IntEnum # noqa
 
-# import qtpy # noqa
 from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg) # noqa
 from qtpy.QtCore import (Signal, Slot, Property,) # noqa
 __has_PySide6__ = False
 __has_PyQt6__  = False
-# __has_sip__ = False
 if os.environ["QT_API"] == "pyside6":
     __has_PySide6__ = True
-    # import PySide6 # noqa
-    # from PySide6 import Shiboken # noqa
-    # from PySide6.QtUiTools import loadUiType # -- A-HA!
-    # QtType = typing.TypeVar("QtType", bound = "Shiboken.Object")
     QAction = QtGui.QAction
     QActionGroup = QtGui.QActionGroup
     QShortcut = QtGui.QShortcut
@@ -158,10 +151,6 @@ if os.environ["QT_API"] == "pyside6":
 else:
     if os.environ["QT_API"] == "pyqt6":
         __has_PyQt6__ = True
-    # from qtpy import sip # noqa
-    # __has_sip__ = True
-    # QtType = typing.TypeVar("QtType", bound = "sip.wrappertype")
-    # from qtpy.uic import loadUiType # noqa
     QAction = QtWidgets.QAction
     QActionGroup = QtWidgets.QActionGroup
     QShortcut = QtWidgets.QShortcut
@@ -176,7 +165,7 @@ if sys.platform == "linux":
     except: # noqa
         pass
 
-from traitlets.utils.bunch import Bunch
+from traitlets.utils.bunch import Bunch  # noqa: I001
 
 from core import desktoputils as dutils
 from core import qtutils
@@ -211,8 +200,8 @@ class ListDirsJob(QtCore.QThread):
     sig_entries = Signal(list, name="sig_entries")
     # sig_result = Signal(name="sig_result")
 
-    def __init__(self, path:typing.Union[pathlib.Path, QtCore.QUrl, str], showHidden:bool=False,
-                 parent:typing.Optional[QtCore.QObject]=None):
+    def __init__(self, path: pathlib.Path | QtCore.QUrl | str, showHidden: bool = False,
+                 parent: QtCore.QObject | None = None):
 
         if isinstance(path, QtCore.QUrl):
             path = dutils.urlToPath(path)
@@ -2684,18 +2673,21 @@ class _UrlNavigator_(QtCore.QObject):
         if popup is not None:
             popup.deleteLater()
 
-    def switchView(self, editable:typing.Optional[bool]=None):
-        self._toggleEditableMode_.setFocus()
-        self._editable_ = editable if isinstance(editable, bool) else not self._editable_
-        self._toggleEditableMode_.setChecked(self._editable_)
+    def switchView(self, editable: bool | None = None):
+        # print(f"{self.__class__.__name__}.switchView({editable})")
+        with qtutils.SignalBlocker(self._toggleEditableMode_):
+            self._editable_ = editable if isinstance(editable, bool) else not self._editable_
+            # print(f"\t self._editable_ = {self._editable_}")
+            self._toggleEditableMode_.setFocus()
+            self._toggleEditableMode_.setChecked(self._editable_)
 
-        self.updateContent()
+            self.updateContent()
 
-        if self._nav_.isUrlEditable():
-            self._pathBox_.setFocus()
+            if self._nav_.isUrlEditable():
+                self._pathBox_.setFocus()
 
-        self._nav_.requestActivation()
-        self._nav_.editableStateChanged.emit(self._editable_)
+            self._nav_.requestActivation()
+            self._nav_.editableStateChanged.emit(self._editable_)
 
     @Slot()
     def slotToggleEditableButtonPressed(self):
@@ -2713,7 +2705,7 @@ class _UrlNavigator_(QtCore.QObject):
             self._dropWidget_ = dropButton
             self._nav_.urlsDropped.emit(destination, evt)
 
-    def applyUncommittedUrl(self, method:ApplyUrlMethod):
+    def applyUncommittedUrl(self, method: ApplyUrlMethod):
         # KUrlNavigatorPrivate
         # NOTE: 2025-01-17 23:19:20
         # About method - we don't support Tabs in filesystem viewer
@@ -2722,8 +2714,11 @@ class _UrlNavigator_(QtCore.QObject):
         text = self._pathBox_.currentText().strip()
         url = self._nav_.locationUrl()
 
+        # print(f"{self.__class__.__name__}.applyUncommittedUrl:\n\t text = {text}\n\t url = {url}")
+
         if text.startswith('/'):
             url.setPath(text)
+
         else:
             newPath = pictio.concatPaths(dutils.urlToPath(url).as_posix(), text)
             if sys.platform.startswith("win32") and not newPath.is_absolute() and dutils.pathLen(newPath) == 1:
@@ -2899,8 +2894,7 @@ class _UrlNavigator_(QtCore.QObject):
 
     def buttonUrl(self, ndx:int) -> QtCore.QUrl:
         # KUrlNavigatorPrivate
-        if ndx < 0:
-            ndx = 0
+        ndx = max(ndx, 0)
 
         url = QtCore.QUrl(self._nav_.locationUrl()) # see NOTE 2025-01-20 11:31:01
                                                     # and NOTE: 2025-01-20 11:31:36
@@ -2914,7 +2908,8 @@ class _UrlNavigator_(QtCore.QObject):
                 if ndx == 0:
                     return QtCore.QUrl.fromLocalFile(path.drive)
                 else:
-                    newPath = pathlib.Path.joinpath(*list(map(lambda x: pathlib.Path(x), pathParts[:ndx+1])))
+                    # newPath = pathlib.Path.joinpath(*list(map(lambda x: pathlib.Path(x), pathParts[:ndx+1])))
+                    newPath = pathlib.Path.joinpath(*[pathlib.Path(x) for x in pathParts[:ndx+1]])
                     if newPath.is_absolute():
                         newUrl = QtCore.QUrl(newPath.as_uri())
                     else:
@@ -2927,7 +2922,8 @@ class _UrlNavigator_(QtCore.QObject):
                     newPathStr = "/"
 
                 else:
-                    newPath = pathlib.Path.joinpath(*list(map(lambda x: pathlib.Path(x), pathParts[:ndx+1])))
+                    newPath = pathlib.Path.joinpath(*[pathlib.Path(x) for x in pathParts[:ndx+1]])
+                    # newPath = pathlib.Path.joinpath(*list(map(lambda x: pathlib.Path(x), pathParts[:ndx+1])))
                     newPathStr = "/".join(pathParts[:ndx+1])
 
                 url.setPath(newPathStr)
@@ -2959,6 +2955,8 @@ class _UrlNavigator_(QtCore.QObject):
         # NOTE: 2025-01-24 21:22:27 CMT
         self._closestPlace_ = dutils.closestPlace(currentUrl,
                                                   self._desktopPlacesMap_)
+        # print(f"\tself._editable_ {self._editable_}")
+        # print(f"\tself._closestPlace_ {self._closestPlace_}")
         # print(f"\tself._placesSelector_ {self._placesSelector_}")
         # WARNING: 2025-01-20 22:32:18 temporary -- FIXME
         # TODO: Implement places selector
@@ -3018,20 +3016,26 @@ class _UrlNavigator_(QtCore.QObject):
 
             if not self._showFullPath_ and isinstance(self._closestPlace_, dutils.DEPlace):
                 placeUrl = self._closestPlace_.url
+
             else:
                 placeUrl = currentUrl
 
+            # print(f"\t -> _self._closestPlace_ = {self._closestPlace_}")
+            # print(f"\t -> placeUrl = {placeUrl}")
 
             if not placeUrl.isValid():
                 placeUrl = self.retrievePlaceUrl()
 
             placePath = urlToPath(placeUrl)
+            # print(f"\t -> placePath = {placePath}")
 
             placePathStr = trailingSlashRemoved(placePath.as_posix())
+            # print(f"\t -> placePathStr = {placePathStr}")
 
             if sys.platform.startswith("win32"):
                 drive = placePath.drive
                 placePathStr = placePathStr[len(drive):]
+
             else:
                 drive = ""
 
@@ -3046,25 +3050,36 @@ class _UrlNavigator_(QtCore.QObject):
             self.updateButtons(startIndex)
 
     def updateButtons(self, startIndex:int): # NOTE: 2023-05-08 11:05:23 FIXME
+        # print(f"{self.__class__.__name__}.updateButtons(startIndex={startIndex})")
         # KUrlNavigatorPrivate
         currentUrl = self._nav_.locationUrl() # NOTE 2025-01-20 11:31:01 this must NOT be modified
                                               # see NOTE: 2025-01-20 11:31:36
+
+        # print(f"\t currentUrl {currentUrl}")
         if not currentUrl.isValid():
             return
 
         path = urlToPath(currentUrl)
+        # print(f"\t path = {path}")
 
         pathStr = trailingSlashRemoved(path.as_posix())
+        # print(f"\t pathStr = {pathStr}")
 
         if sys.platform.startswith("win32"):
             drive = path.drive
             pathStr = pathStr[len(drive):]
+
         else:
             drive = ""
 
         oldButtonCount = len(self._navButtons_)
 
+        # print(f"\t oldButtonCount = {oldButtonCount}")
+
         ndx = startIndex
+
+        # if oldButtonCount == 0:
+        #     startIndex = 0 # need to recostruct buttons
 
         hasNext = True # this flags whether there should be another button
 
@@ -3413,7 +3428,8 @@ class UrlNavigator(QtWidgets.QWidget):
     def homeUrl(self) -> QtCore.QUrl:
         return self._nav_p_._homeUrl_
 
-    def setUrlEditable(self, editable:bool):
+    def setUrlEditable(self, editable: bool):
+        # print(f"{self.__class__.__name__}.setUrlEditable({editable})")
         if self._nav_p_._editable_ != editable:
             # self._nav_p_.switchView2(editable)
             self._nav_p_.switchView()

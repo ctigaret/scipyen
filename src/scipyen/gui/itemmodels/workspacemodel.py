@@ -1466,7 +1466,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
 
     def genRowFromPropDict(self, obj_props: dict,
                            background: QtGui.QBrush | None = None,
-                           foreground: QtGui.QBrush | None = None) -> typing.List[QtGui.QStandardItem]:
+                           foreground: QtGui.QBrush | None = None) -> list[QtGui.QStandardItem]:
         r"""Returns a row of QStandardItems
         """
         # print(f"genRowFromPropDict obj_props = {obj_props}")

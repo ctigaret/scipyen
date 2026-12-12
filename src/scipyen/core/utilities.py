@@ -4921,10 +4921,10 @@ def normalized_sample_index(data:np.ndarray, axis: typing.Union[int, str, vigra.
     
     """
     if not isinstance(data, np.ndarray):
-        raise TypeError("Expecting a numpy array or a derivative; got %s instead" % type(data).__name__)
+        raise TypeError(f"Expecting a numpy array or a derivative; got {type(data).__name__} instead")
     
     if not isinstance(axis, (int, str, vigra.AxisInfo)):
-        raise TypeError("Axis expected to be an int, a str or a vigra.AxisInfo; got %s instead" % type(axis).__name__)
+        raise TypeError(f"Axis expected to be an int, a str or a vigra.AxisInfo; got {type(axis).__name__} instead")
     
     axis = normalized_axis_index(data, axis)
     
@@ -5198,11 +5198,11 @@ def timelineDateString(year:int, month:int, day:int=0):
 def posixUTC(d:datetime.datetime) -> float:
     return (d - datetime.datetime(1970, 1, 1)) / datetime.timedelta(seconds=1)
 
-def render_sympy(expr:typing.Union[sympy.Expr, sympy.Basic], backend:str="auto", out:str="ipython", 
+def render_sympy(expr: sympy.Expr | sympy.Basic, backend:str="auto", out:str="ipython",
               parser:str="sympy",
-              darkmode:typing.Optional[bool]=None, 
+              darkmode: bool | None = None,
               wrap:bool=False,
-              **kwargs) -> typing.Optional[typing.Union[PIL.Image, QtGui.QPixmap, QtGui.QImage, IPImage, dict]]:
+              **kwargs):
     r"""Generates a latex rendering of a sympy expression, as a bitmap image.
     Positional parameters:
     ======================

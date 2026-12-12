@@ -2625,66 +2625,65 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
 
         return mapping
 
-    def _populate_signal_chooser_(self, mapping, combo):
+    def _populate_signal_chooser_(self, mapping: dict, combo: QtWidgets.QWidget):
         r""" Helper for the self._setup_signal_choosers_ method
         """
         # print(f"{self.__class__.__name__}._populate_signal_chooser: mapping = {mapping}")
-        sigBlock = QtCore.QSignalBlocker(combo)
-        analog = combo == self.analogSignalComboBox
-        if len(mapping):
-            entries = ["All"] + list(mapping.keys()) + ["Select..."]
-            current_ndx = combo.currentIndex()
-            if current_ndx < 0: # for empty combo this is -1
-                current_ndx = 0
+        with qtutils.SignalBlocker(combo):
+            analog = combo == self.analogSignalComboBox
+            if len(mapping):
+                # entries = ["All"] + list(mapping.keys()) + ["Select..."]
+                entries = ["All"] + list(mapping) + ["Select..."]
+                current_ndx = combo.currentIndex()
+                current_ndx = max(current_ndx, 0) # for empty combo this is -1
 
-            current_txt = combo.currentText() # for empty combo this is ""
+                current_txt = combo.currentText() # for empty combo this is ""
 
-            if analog:
-                signal_selection = self.guiSelectedAnalogSignalEntries
-            else:
-                signal_selection = self.guiSelectedIrregularSignalEntries
+                if analog:
+                    signal_selection = self.guiSelectedAnalogSignalEntries
+                else:
+                    signal_selection = self.guiSelectedIrregularSignalEntries
 
-            selected_signals_for_frame = list()
+                selected_signals_for_frame = []
 
-            if len(signal_selection):
-                selected_signals_for_frame = [i for i in signal_selection if i in mapping]
-            else:
-                selected_signals_for_frame = list()
+                if len(signal_selection):
+                    selected_signals_for_frame = [i for i in signal_selection if i in mapping]
+                else:
+                    selected_signals_for_frame = []
 
-            # print(f"{self.__class__.__name__}._populate_signal_chooser_ {'Analog' if analog else 'Irregular'}: selected_signals_for_frame = {selected_signals_for_frame}")
+                # print(f"{self.__class__.__name__}._populate_signal_chooser_ {'Analog' if analog else 'Irregular'}: selected_signals_for_frame = {selected_signals_for_frame}")
 
-            if len(selected_signals_for_frame)>1:
-                new_ndx = len(entries)-1
-                new_txt = entries[-1]
-                combo.setCurrentIndex(new_ndx)
-
-            else:
-                if current_txt in entries:
-                    new_ndx = entries.index(current_txt)
-
-                elif current_ndx < len(entries):
-                    new_ndx = current_ndx
-                    new_txt = entries[new_ndx]
+                if len(selected_signals_for_frame)>1:
+                    new_ndx = len(entries)-1
+                    # new_txt = entries[-1]
+                    combo.setCurrentIndex(new_ndx)
 
                 else:
-                    new_ndx = 0
+                    if current_txt in entries:
+                        new_ndx = entries.index(current_txt)
 
-                if new_ndx < 0:
-                    new_ndx = 0
+                    elif current_ndx < len(entries):
+                        new_ndx = current_ndx
+                        # new_txt = entries[new_ndx]
 
-                if new_ndx >= len(entries) - 1:
-                    new_ndx = 0
+                    else:
+                        new_ndx = 0
 
+                    new_ndx = max(new_ndx, 0)
+
+                    if new_ndx >= len(entries) - 1:
+                        new_ndx = 0
+
+                    combo.clear()
+                    combo.addItems(entries)
+                    combo.setCurrentIndex(new_ndx)
+                    # NOTE: 2025-03-30 21:40:12
+                    # update the gui selection variable as well!
+                    # print(f"{self.__class__.__name__}._populate_signal_chooser_ {combo.currentText()} vs {current_txt}")
+                    if len(current_txt.strip()) and current_txt != combo.currentText():
+                        signal_selection[:] = [combo.currentText()]
+            else:
                 combo.clear()
-                combo.addItems(entries)
-                combo.setCurrentIndex(new_ndx)
-                # NOTE: 2025-03-30 21:40:12
-                # update the gui selection variable as well!
-                # print(f"{self.__class__.__name__}._populate_signal_chooser_ {combo.currentText()} vs {current_txt}")
-                if len(current_txt.strip()) and current_txt != combo.currentText():
-                    signal_selection[:] = [combo.currentText()]
-        else:
-            combo.clear()
 
     def _setup_signal_choosers_(self, analog:typing.Optional[list] = None,
                                 irregular:typing.Optional[list] = None):
@@ -3682,7 +3681,7 @@ newly created SignalCursor itself.
             super().keyPressEvent(keyevt)
 
     @safewrapper
-    def setupCursors(self, cursorType: typing.Union[str , SignalCursorTypes] ="v",
+    def setupCursors(self, cursorType: str | SignalCursorTypes ="v",
                      *where, **kwargs):
         r"""Removes whatever cursors are already there then add new ones from the arguments.
 

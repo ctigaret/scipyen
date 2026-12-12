@@ -843,7 +843,7 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
     def keyPressEvent(self, evt: QtGui.QKeyEvent) -> None:
         # print(f"{self.__class__.__name__}.keyPressEvent({e.key()})")
         if evt.matches(QtGui.QKeySequence.Close):
-            self.closeEvent(evt)
+            self.closeEvent(QtGui.QCloseEvent())
         else:
             super().keyPressEvent(evt)
             evt.accept()
@@ -865,10 +865,10 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
             # if/when it does exist
             self._deregister_menuBar_()
 
-            if self.isTopLevelWindow:
-                if self._delete_on_close_ or getattr(self.scipyenWindow, "autoRemoveViewers", False):
-                    if any([v is self for v in self.scipyenWindow.workspace.values()]):
-                        self.scipyenWindow.deRegisterWindow(self)
+            if (self.isTopLevelWindow
+                and self._delete_on_close_ or getattr(self.scipyenWindow, "autoRemoveViewers", False)
+                and any(v is self for v in self.scipyenWindow.workspace.values())):
+                self.scipyenWindow.deRegisterWindow(self)
 
             super().closeEvent(evt)
             evt.accept()
