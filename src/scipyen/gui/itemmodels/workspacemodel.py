@@ -40,7 +40,7 @@ import json
 
 from traitlets import Bunch
 
-from gui.guiutils import (get_text_width, get_elided_text)
+from gui.guiutils import (get_text_width, get_elided_text, getIcon)
 # from gui import pictgui as pgui
 from core.traitcontainers import DataBag
 from core.utilities import (summarize_object_properties,
@@ -1418,7 +1418,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         item.setWhatsThis(tooltip)
 
     def _generateModelItemForObject_(self, propdict: dict,
-                                     icon: QtGui.QIcon | None = None,
+                                     # icon: QtGui.QIcon | None = None,
                                      editable: bool | None = False,
                                      elidetip: bool | None = False,
                                      background: QtGui.QBrush | None = None,
@@ -1472,17 +1472,19 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         # print(f"genRowFromPropDict obj_props = {obj_props}")
         # print(f"{self.__class__.__name__}.genRowFromPropDict:\n-> Object Type: {obj_props['Object Type']['display']}")
         # headers = [k for k in standard_obj_summary_headers if k != "Icon"]
-        ret = [self._generateModelItemForObject_(obj_props[key],
+        items = [self._generateModelItemForObject_(obj_props[key],
                                                   editable=(key == "Name"),
                                                   elidetip=(key == "Name"),
                                                   background=background,
                                                   foreground=foreground) for key in self._wspace_headers_]
         icon = obj_props.get("Icon", None)
         if isinstance(icon, QtGui.QIcon):
+            if icon.isNull():
+                icon = getIcon("object")
             # print(f"{self.__class__.__name__}.genRowFromPropDict icon = {icon.name()}")
-            ret[0].setData(icon, QtCore.Qt.DecorationRole)
+            items[0].setData(icon, QtCore.Qt.DecorationRole)
 
-        return ret
+        return items
 
     def getRowContents(self, row, asStrings=True):
         '''
@@ -2041,7 +2043,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
 
             vname = varname.replace("properties_of_", "")
 
-            namespaces = sorted([k for k in self.foreign_namespaces.keys()])
+            namespaces = sorted(self.foreign_namespaces)
 
             if internal_ns_key not in namespaces:
                 continue  # FIXME 2020-07-30 22:42:16 should NEVER happen

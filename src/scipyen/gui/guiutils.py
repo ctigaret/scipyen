@@ -36,6 +36,17 @@ else:
     QShortcut = QtWidgets.QShortcut
     __has_sip__ = True
 
+if __has_PySide6__:
+    from gui.resources.pyside6 import breeze_icons_rc # noqa: I001
+    from gui.resources.pyside6 import breeze_dark_icons_rc
+    from gui.resources.pyside6 import extra_icons_rc
+    from gui.resources.pyside6 import images_rc
+else:
+    from gui.resources.pyqt6 import breeze_icons_rc # noqa: I001
+    from gui.resources.pyqt6 import breeze_dark_icons_rc
+    from gui.resources.pyqt6 import extra_icons_rc
+    from gui.resources.pyqt6 import images_rc
+
 
 from gui.painting_shared import (FontStyleType, standardQtFontStyles,
                                  FontWeightType, standardQtFontWeights)

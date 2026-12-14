@@ -53,6 +53,7 @@ if neo.__version__ >= '0.13.0':
 
 else:
     NeoObjectList = list # alias for backward compatibility :(
+
 from core.vigra_patches import vigra  # noqa: I001
 import pyqtgraph   # for their own eq operator
 import matplotlib as mpl
@@ -84,6 +85,17 @@ else:
     QShortcut = QtWidgets.QShortcut
     __has_sip__ = True
     
+# if __has_PySide6__:
+#     from gui.resources.pyside6 import breeze_icons_rc # noqa: I001
+#     from gui.resources.pyside6 import breeze_dark_icons_rc
+#     from gui.resources.pyside6 import extra_icons_rc
+#     from gui.resources.pyside6 import images_rc
+# else:
+#     from gui.resources.pyqt6 import breeze_icons_rc # noqa: I001
+#     from gui.resources.pyqt6 import breeze_dark_icons_rc
+#     from gui.resources.pyqt6 import extra_icons_rc
+#     from gui.resources.pyqt6 import images_rc
+
 
 from core import prog
 from core import qtutils
@@ -3424,7 +3436,8 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
     # icon = getIcon("object", "object-group")
     icon = getIcon("code-variable", "object-group")
     
-    result = dict(map(lambda x: (x, {"display":"", "tooltip":""}), standard_obj_summary_headers))
+    result = {x: {"display":"", "tooltip":""} for x in standard_obj_summary_headers}
+    # result = dict(map(lambda x: (x, {"display":"", "tooltip":""}), standard_obj_summary_headers))
     
     objtype = type(obj)
     typename = objtype.__name__
@@ -3647,22 +3660,31 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             memsz = str(getsizeof(obj))
             memsztip = "memory size: "
 
-            if isinstance(obj, str):
-                if is_latex(obj):
-                    icon = getIcon("format-text-symbol")
-                elif is_svg(obj):
-                    icon = getIcon("graphics")
-                elif is_xml(obj):
-                    icon = getIcon("dialog-xml-editor")
-                elif is_html(obj):
-                    icon = getIcon("view-html")
-                elif has_unicode(obj):
-                    icon = getIcon("kdenlive-insert-unicode")
-                else:
-                    icon = getIcon("draw-text", "edittext")
+            icon = getIcon("draw-text")
 
-            elif isinstance(obj, (bytes, bytearray)):
+            if isinstance(obj, (bytes, bytearray)):
                 icon = getIcon("code-block")
+
+            elif is_latex(obj):
+                icon = getIcon("format-text-symbol")
+
+            elif is_svg(obj):
+                icon = getIcon("graphics")
+
+            elif is_xml(obj):
+                icon = getIcon("dialog-xml-editor")
+
+            elif is_html(obj):
+                icon = getIcon("view-html")
+
+            elif has_unicode(obj):
+                icon = getIcon("kdenlive-insert-unicode")
+
+            # else:
+            #     # icon = getIcon("view-list-text", "edittext")
+            #     icon = getIcon("draw-text")
+
+            # print(f"for {obj}: {type(obj)} -> {icon}")
 
         elif isinstance(obj, bool):
             icon = getIcon("checkmark")
@@ -3801,7 +3823,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             else:
                 icon = getIcon("table")
 
-        elif hasattr(obj, "__iter__"):
+        elif hasattr(obj, "__iter__") and not isinstance(obj, str):
             if hasattr(obj, "__len__"):
                 try:
                     # NOTE: 2023-01-31 17:36:53
@@ -3815,7 +3837,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             memsz    = str(getsizeof(obj))
             memsztip = "memory size: "
             
-        elif hasattr(obj, "__len__"):
+        elif hasattr(obj, "__len__") and not isinstance(obj, str):
             try:
                 sz = len(obj)
             except:
@@ -3833,18 +3855,20 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             #vmemsize = QtGui.QStandardItem(str(getsizeof(obj)))
             memsz = str(getsizeof(obj))
             memsztip = "memory size: "
+
+        # print(f"strutils.summarize... icon for {obj}: {type(obj)} -> {icon}")
             
         result["Data Type (DType)"]     = {"display": dtypestr,     "tooltip" : dtypetip}
-        result["Workspace"]     = {"display": namespace,    "tooltip" : "Location: %s kernel namespace" % namespace}
-        result["Minimum"]       = {"display": datamin,      "tooltip" : "%s%s" % (mintip, datamin)}
-        result["Maximum"]       = {"display": datamax,      "tooltip" : "%s%s" % (maxtip, datamax)}
-        result["Size"]          = {"display": sz,           "tooltip" : "%s%s" % (sizetip, sz)}
-        result["Dimensions"]    = {"display": ndims,        "tooltip" : "%s%s" % (dimtip, ndims)}
-        result["Shape"]         = {"display": shp,          "tooltip" : "%s%s" % (shapetip, shp)}
-        result["Axes"]          = {"display": axes,         "tooltip" : "%s%s" % (axestip, axes)}
-        result["Array Order"]   = {"display": arrayorder,   "tooltip" : "%s%s" % (ordertip, arrayorder)}
-        result["Memory Size"]   = {"display": memsz,        "tooltip" : "%s%s" % (memsztip, memsz)}
-        result["ID"]       = {"display": hexaddress,   "tooltip" : f"Memory address in hex (decimal):\n{hexaddress} ({address})"}
+        result["Workspace"]     = {"display": namespace,    "tooltip" : f"Location: {namespace} kernel namespace"}
+        result["Minimum"]       = {"display": datamin,      "tooltip" : f"{mintip}{datamin}"}
+        result["Maximum"]       = {"display": datamax,      "tooltip" : f"{maxtip}{datamax}"}
+        result["Size"]          = {"display": sz,           "tooltip" : f"{sizetip}{sz}"}
+        result["Dimensions"]    = {"display": ndims,        "tooltip" : f"{dimtip}{ndims}"}
+        result["Shape"]         = {"display": shp,          "tooltip" : f"{shapetip}{shp}"}
+        result["Axes"]          = {"display": axes,         "tooltip" : f"{axestip}{axes}"}
+        result["Array Order"]   = {"display": arrayorder,   "tooltip" : f"{ordertip}{arrayorder}"}
+        result["Memory Size"]   = {"display": memsz,        "tooltip" : f"{memsztip}{memsz}"}
+        result["ID"]            = {"display": hexaddress,   "tooltip" : f"Memory address in hex (decimal):\n{hexaddress} ({address})"}
         result["Icon"]          = icon
         
         # NOTE: 2021-06-12 12:22:38

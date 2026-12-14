@@ -326,15 +326,14 @@ from . import consoles
 from . import guiutils
 from . import scipyenviewer
 from . import quickdialog as qd
-# from .resources import resources_rc #as resources_rc
-# from .resources import icons_rc
+
 if __has_PySide6__:
     from .resources.pyside6 import breeze_icons_rc # noqa: I001
     from .resources.pyside6 import breeze_dark_icons_rc
     from .resources.pyside6 import extra_icons_rc
     from .resources.pyside6 import images_rc
 else:
-    from .resources.pyqt6 import breeze_icons_rc
+    from .resources.pyqt6 import breeze_icons_rc # noqa: I001
     from .resources.pyqt6 import breeze_dark_icons_rc
     from .resources.pyqt6 import extra_icons_rc
     from .resources.pyqt6 import images_rc
