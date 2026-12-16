@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2024 Cezar M. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-License-Identifier: LGPL-2.1-or-later
@@ -119,12 +118,12 @@ if sys.platform == "linux":
         __has_qtdbus__ = False
 
 # import pyudev
-import quantities as pq
+import quantities as pq  # noqa: I001
 import numpy as np
 
 from core.platformutils import *
 
-from core.prog import timefunc, scipywarn
+from core.prog import timefunc, scipywarn  # noqa: F401
 from iolib.navigation import filesystems
 from iolib.navigation.filesystems import (urlToPath, pathToQUrl, # noqa
                                           pathStrLen, pathLen)
@@ -1608,16 +1607,11 @@ def get_desktop_places(schema: typing.Optional[str] = None,
 
     elif sys.platform.startswith("win32"):
         drivePlaces = sorted(
-            list(
-                map(
-                    lambda x: DEPlace(
-                        x.mountpoint.replace("\\", ""),
-                        QtCore.QUrl(pathlib.Path(x.mountpoint).as_uri()),
-                        icon=getIcon("drive"),
-                    ),
-                    partitions,
-                )
-            ),
+            (DEPlace(
+                    x.mountpoint.replace("\\", ""),
+                    QtCore.QUrl(pathlib.Path(x.mountpoint).as_uri()),
+                    icon=getIcon("drive"),
+                    ) for x in partitions),
             key=lambda x: x.name,
         )
     #
@@ -1626,17 +1620,14 @@ def get_desktop_places(schema: typing.Optional[str] = None,
     # add standard places, but:
     # avoid the duplicates - including those with a different name but with urls
     # pointing to the same resolved physical path
-    ret_paths = list(map(lambda x: urlToPath(x.url), ret.values()))
+    ret_paths = [urlToPath(x.url) for x in ret.values()]
 
     for key, place in stdPlaces.items():
-        if key in ret:
-            if place.name not in ret[key].name_aliases:
-                ret[key].name_aliases.append(place.name)
+        if key in ret and place.name not in ret[key].name_aliases:
+            ret[key].name_aliases.append(place.name)
 
-        else:
-            stdPlace = stdPlaces[key]
-            if urlToPath(stdPlace.url) not in ret_paths:
-                ret[key] = stdPlaces[key]
+        elif urlToPath(stdPlaces[key].url) not in ret_paths:
+            ret[key] = stdPlaces[key]
 
     # dd = dict()
     if len(drivePlaces):
@@ -2057,24 +2048,26 @@ def _pathForUrlPredicate_(u0: DEPlace, u1: pathlib.Path):
     # print(f"_pathForUrlPredicate_(\nu0 = {u0},\nu1={u1})")
     # print(f"\n\t -> u0 path: {u0.urlPath()}\n\t u1.path: {u1}")
     # print(f"\n\t -> u1 is u0 url path: {u1 == u0.urlPath()}")
-    if not isinstance(u0.urlPath(), pathlib.Path):
-        return False
 
-    if not isinstance(u1, pathlib.Path):
-        return False
+    return (all(isinstance(x, pathlib.Path) for x in (u0.urlPath(), u1))
+            and (u1 == u0.urlPath() or u1.is_relative_to(u0.urlPath())))
 
-    if u1 == u0.urlPath():
-        return True
+    # ret = False
+    #
+    # if all(isinstance(x, pathlib.Path) for x in (u0.urlPath(), u1)):
+    #     ret = u1 == u0.urlPath() or u1.is_relative_to(u0.urlPath())
+    #
+    # # print(f"\t\t-> {ret}")
+    #
+    # return ret
 
-    # print(f"\n\t -> u1 is relative to u0 url path: {u1.is_relative_to(u0.urlPath())}")
-    if u1.is_relative_to(u0.urlPath()):
-        return True
-    # print(f"\n\t -> predicate returns {False}")
-    return False
 
-def closestPlace(
-    url: QtCore.QUrl, places: typing.Optional[PlacesMap] = None
-) -> DEPlace | None:
+    # if u1.is_relative_to(u0.urlPath()):
+    #     return True
+    # # print(f"\n\t -> predicate returns {False}")
+    # return False
+
+def closestPlace(url: QtCore.QUrl, places: PlacesMap | None = None) -> DEPlace | None:
     # TODO 2025-02-21 13:48:06
     # ensure only local paths are dealt with, here
     # print(f"{__name__}.closestPlace({url}, {places})")
@@ -2082,35 +2075,22 @@ def closestPlace(
     if not isinstance(places, PlacesMap):
         places = get_desktop_places(schema)  # , True)
 
-    fallback = DEPlace(str(), url, icon = iconNameForUrl(url))#, app=None)
+    fallback = DEPlace("", url, icon = iconNameForUrl(url))#, app=None)
 
     if len(places) == 0:
         return fallback
 
     pathForUrl = urlToPath(url)
 
-    # predicate1 = lambda x: pathForUrl == x.urlPath()
-    # predicate = lambda x: pathForUrl == x.urlPath() or pathForUrl.is_relative_to(
-    #     x.urlPath()
-    # )
+    # print(f"desktoputils.closestPlace for {url}")
 
     predicate = partial(_pathForUrlPredicate_, u1 = pathForUrl)
 
-    # if sys.platform.startswith("win32"):
-    #     predicate = lambda x: pathForUrl == x.urlPath() or pathForUrl.is_relative_to(x.urlPath()) or len(pathForUrl.parts) == len*()
-
-    foundPlaces = list(
-        reversed(
-            sorted(filter(predicate, places.values()), key=lambda x: pathStrLen(x.url))
-        )
-    )
+    foundPlaces = sorted(filter(predicate, places.values()), key=lambda x: pathStrLen(x.url), reverse=True)
 
     # print(f"\tfoundPlaces = {foundPlaces}")
 
-    # toUrl = lambda x: x if isinstance(x, QtCore.QUrl) else QtCore.QUrl(x)
-
     return foundPlaces[0] if len(foundPlaces) else None
-
 
 class PlacesMonitor(QtCore.QObject):
     __instance__ = None  # NOTE: Singleton design pattern

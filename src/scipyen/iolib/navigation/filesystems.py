@@ -446,6 +446,9 @@ def _(x:QtCore.QUrl) -> pathlib.Path | None:
                 # this looks like a Windows drive string
                     return path
 
+    elif pathStr.startswith("//"):
+        pathStr = pathStr[1:]
+
     return pathlib.Path(pathStr).absolute()
 
 def pathToQUrl(x:pathlib.Path) -> QtCore.QUrl:

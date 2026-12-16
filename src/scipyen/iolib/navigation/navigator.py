@@ -2388,7 +2388,7 @@ class _UrlNavigator_(QtCore.QObject):
         # ### END   _schemes_: UrlNavigatorSchemeCombo
 
         # ### BEGIN _navButtons_
-        self._navButtons_: list = list() # list of "breadcrumb buttons" - instances of UrlNavigatorButton
+        self._navButtons_: list = [] # list of "breadcrumb buttons" - instances of UrlNavigatorButton
         # ### END   _navButtons_
 
 
@@ -2448,7 +2448,7 @@ class _UrlNavigator_(QtCore.QObject):
         # ### END   _toggleEditableMode_:UrlNavigatorButton
 
         # ### BEGIN _dropWidget_ - what's that for ?!?
-        self._dropWidget_:typing.Optional[QtCore.QWidget] = None # TODO - dynamic stuff
+        self._dropWidget_: QtCore.QWidget | None = None # TODO - dynamic stuff
         # ### END   _dropWidget_
 
         # ### BEGIN CMT 2025-01-24 21:28:34 reinstate this when placesmodel module is finalized
@@ -2890,6 +2890,7 @@ class _UrlNavigator_(QtCore.QObject):
     @Slot()
     def switchToBreadcrumbMode(self):
         # KUrlNavigatorPrivate
+        # ends up calling switchView on an instance of self.__class__
         self._nav_.setUrlEditable(False)
 
     def buttonUrl(self, ndx:int) -> QtCore.QUrl:
@@ -2947,7 +2948,7 @@ class _UrlNavigator_(QtCore.QObject):
         # print(f"{self.__class__.__name__}.updateContent()")
         # KUrlNavigatorPrivate
         currentUrl = self._nav_.locationUrl()
-        # print(f"\n\t currentUrl -> {currentUrl}")
+        # print(f"\n\tcurrentUrl -> {currentUrl}")
 
         if urlToPath(currentUrl) is None:
             return
@@ -2956,13 +2957,14 @@ class _UrlNavigator_(QtCore.QObject):
         self._closestPlace_ = dutils.closestPlace(currentUrl,
                                                   self._desktopPlacesMap_)
         # print(f"\tself._editable_ {self._editable_}")
-        # print(f"\tself._closestPlace_ {self._closestPlace_}")
+        # print(f"\tself._closestPlace_ -> {self._closestPlace_.name} ({self._closestPlace_.url})")
         # print(f"\tself._placesSelector_ {self._placesSelector_}")
         # WARNING: 2025-01-20 22:32:18 temporary -- FIXME
         # TODO: Implement places selector
         # if self._placesSelector_ is not None:
         #     self._placesSelector_.updateSelection(currentUrl)
 
+        # print(f"\tself._editable_ -> {self._editable_}")
         if self._editable_:
             self._placesButton_.hide()
             self._dropDownButton_.hide()
@@ -3021,7 +3023,7 @@ class _UrlNavigator_(QtCore.QObject):
                 placeUrl = currentUrl
 
             # print(f"\t -> _self._closestPlace_ = {self._closestPlace_}")
-            # print(f"\t -> placeUrl = {placeUrl}")
+            # print(f"\t\t-> placeUrl = {placeUrl}")
 
             if not placeUrl.isValid():
                 placeUrl = self.retrievePlaceUrl()
@@ -3048,6 +3050,8 @@ class _UrlNavigator_(QtCore.QObject):
                 startIndex = 0
 
             self.updateButtons(startIndex)
+
+        # print("\n*****\n")
 
     def updateButtons(self, startIndex:int): # NOTE: 2023-05-08 11:05:23 FIXME
         # print(f"{self.__class__.__name__}.updateButtons(startIndex={startIndex})")
@@ -3182,7 +3186,8 @@ class _UrlNavigator_(QtCore.QObject):
 
         availableWidth -= self._badgeWidgetContainer_.width()
 
-        requiredButtonWidth = sum(map(lambda x: int(x.minimumWidth()), self._navButtons_))
+        # requiredButtonWidth = sum(map(lambda x: int(x.minimumWidth()), self._navButtons_))
+        requiredButtonWidth = sum(int(x.minimumWidth()) for x in self._navButtons_)
 
         if requiredButtonWidth > availableWidth:
             # see KIO class: at least one button must be hidden, therefore we must show the
@@ -3193,7 +3198,7 @@ class _UrlNavigator_(QtCore.QObject):
         isLastButton = True
         hasHiddenButtons = False
 
-        buttonsToShow = list()
+        buttonsToShow = []
 
         # NOTE: 2025-01-21 15:02:59 reverse iteration below:
         # for (auto it = m_navButtons.crbegin(); it != m_navButtons.crend(); ++it) // C++
@@ -3227,7 +3232,7 @@ class _UrlNavigator_(QtCore.QObject):
         self.updateTabOrder()
 
     def updateTabOrder(self):
-        visibleChildrenSortexByX = list()
+        visibleChildrenSortexByX = []
         childWidgets = self._nav_.findChildren(QtWidgets.QWidget)
         for childWidget in childWidgets:
             if childWidget.isVisible():
@@ -3511,7 +3516,7 @@ class UrlNavigator(QtWidgets.QWidget):
     def keyPressEvent(self, evt:QtGui.QKeyEvent):
         if self.isUrlEditable() and evt.key() == QtCore.Qt.Key_Escape:
             self.setUrlEditable(False)
-
+            self._nav_p_.updateButtonVisibility()
         else:
             super().keyPressEvent(evt)
 

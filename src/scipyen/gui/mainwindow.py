@@ -7181,12 +7181,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             return
 
         fileSystemView = self._getFileSystemView()
-        # if self.fileSystemViewMode == "Tree":
-        #     fileSystemView = self.fileSystemTreeView
-        # elif self.fileSystemViewMode in ("Icon", "List"):
-        #     fileSystemView = self.fileSystemListView
-        # elif self.fileSystemViewMode == "Column":
-        #     fileSystemView = self.fileSystemColumnView
 
         if not isinstance(fileSystemView, QtWidgets.QAbstractItemView):
             return
@@ -7198,8 +7192,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             if not self.fileSystemModel.rootDirectory().isEmpty():
                 selectedFileSystemIndexes = [item for item in fileSystemView.selectedIndexes()
                                 if item.column() == 0]  # list of QModelIndex
-                fileNames = set([self.fileSystemModel.filePath(i) for i in selectedFileSystemIndexes])
-                fileUrls = list(sorted(map(lambda i: QtCore.QUrl(f"file://{i}"), fileNames)))
+                fileNames = {self.fileSystemModel.filePath(i) for i in selectedFileSystemIndexes}
+                fileUrls = sorted(QtCore.QUrl(f"file://{i}") for i in fileNames)
 
                 if len(fileUrls):
                     mimeData.setUrls(fileUrls)
@@ -7209,12 +7203,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     def _slot_pasteIntoFileSystemDirectory(self):
         from iolib.navigation.filesystems import FileOperationJob
         fileSystemView = self._getFileSystemView()
-        # if self.fileSystemViewMode == "Tree":
-        #     fileSystemView = self.fileSystemTreeView
-        # elif self.fileSystemViewMode in ("Icon", "List"):
-        #     fileSystemView = self.fileSystemListView
-        # elif self.fileSystemViewMode == "Column":
-        #     fileSystemView = self.fileSystemColumnView
 
         if not isinstance(fileSystemView, QtWidgets.QAbstractItemView):
             return
@@ -7237,21 +7225,21 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         mimeData = clipboard.mimeData()
 
         if mimeData.hasUrls():
-            urls = list(filter(lambda u: u.isLocalFile(), mimeData.urls()))
-            sourceFileNames = list(map(lambda u: u.toLocalFile(), urls))
-            targetFileNames = list(map(lambda u: u.fileName(), urls))
+            urls = [u for u in mimeData.urls() if  u.isLocalFile()]
+            sourceFileNames = [u.toLocalFile() for u in urls]
+            targetFileNames = [u.fileName() for u in urls]
             if not targetDir.isEmpty():
-                targetFileNames = list(map(lambda f: self._checkItemExistsInDir_(f, targetDir), targetFileNames))
+                targetFileNames = [self._checkItemExistsInDir_(f, targetDir) for f in targetFileNames]
             # else:
 
-            source = list(map(lambda f: pathlib.Path(f), sourceFileNames))
-            dest = list(map(lambda f: pathlib.Path(itempathstr).joinpath(f), targetFileNames))
+            source = [pathlib.Path(f) for f in sourceFileNames]
+            dest = [pathlib.Path(itempathstr).joinpath(f) for f in targetFileNames]
 
             transferJob = FileOperationJob(parent=self)
             transferJob.sig_finished.connect(self._slot_transferJobFinished_)
             transferJob.run(source, dest, self.fileTransferJob)
 
-        elif any([mimeData.hasText(), mimeData.hasImage(), mimeData.hasHtml(), mimeData.hasColor()]):
+        elif any(mimeData.hasText(), mimeData.hasImage(), mimeData.hasHtml(), mimeData.hasColor()):
             data = None
             extension = ""
             fileName = "New file"
@@ -7301,11 +7289,12 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                         if ret != QtWidgets.QMessageBox.Yes:
                             return
 
-                target = pathlib.Path(targetDir.path()).joinpath(fileName).as_posix()
+                # target = pathlib.Path(targetDir.path()).joinpath(fileName).as_posix()
 
                 if isinstance(data, str):
                     # text, html, color name
                     pio.saveText(data, fileName)
+
                 elif isinstance(data, QtGui.QImage):
                     data.save(fileName, format="PNG")
 
@@ -7319,12 +7308,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         from iolib.navigation.filesystems import FileOperationJob
         self.fileTransferJob = "trash"
         fileSystemView = self._getFileSystemView()
-        # if self.fileSystemViewMode == "Tree":
-        #     fileSystemView = self.fileSystemTreeView
-        # elif self.fileSystemViewMode in ("Icon", "List"):
-        #     fileSystemView = self.fileSystemListView
-        # elif self.fileSystemViewMode == "Column":
-        #     fileSystemView = self.fileSystemColumnView
 
         if not isinstance(fileSystemView, QtWidgets.QAbstractItemView):
             return
@@ -8047,21 +8030,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 openFileObjects = cm.addAction(openIcon, "Open")
                 openFileObjects.triggered.connect(self.slot_openSelectedFileItems)
 
-                # if all(i.exists() for i in infos):
-                # if len(infos) == 1:
-                #     if infos[0].isDir():
-                #         openIcon = guiutils.getIcon("document-open-folder")
-                #     else:
-                #         openIcon = guiutils.getIcon("document-open")
-                #
-                # else:
-                #     openIcon = guiutils.getIcon("project-open")
-                #
-                # openFileObjects = cm.addAction(openIcon, "Open")
-                # openFileObjects.triggered.connect(self.slot_openSelectedFileItems)
-
-                spreads = set([f for f in fileNames if pio.is_spreadsheet(f)])
-                scripts = set([f for f in fileNames if pio.is_python_source(f)])
+                spreads = {f for f in fileNames if pio.is_spreadsheet(f)}
+                scripts = {f for f in fileNames if pio.is_python_source(f)}
 
                 if len(fileNames - spreads) == 0:
                     importAsDataFrame = cm.addAction(guiutils.getIcon("document-open"), "Open as DataFrame")
@@ -8073,7 +8043,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                         self._slot_cm_AddPythonScriptToManager)
 
                 fileNamesToConsole = cm.addAction(guiutils.getIcon("text-field-framed"), "Send Name(s) to Console")
-                fileNamesToConsole.triggered.connect(self._sendFileNamesToConsole_)
+                fileNamesToConsole.triggered.connect(self._slot_sendFileNamesToConsole)
 
                 cm.addSeparator()
                 openFilesInSystemApp = cm.addAction(guiutils.getIcon("application-menu"), "Open With Default Application")
@@ -8737,20 +8707,11 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         # print(args)
         fileSystemView = self._getFileSystemView()
 
-        # if self.fileSystemViewMode == "Tree":
-        #     fileSystemView = self.fileSystemTreeView
-        #
-        # elif self.fileSystemViewMode in ("Icon", "List"):
-        #     fileSystemView = self.fileSystemListView
-        #
-        # elif self.fileSystemViewMode == "Column":
-        #     fileSystemView = self.fileSystemColumnView
-
         if not isinstance(fileSystemView, QtWidgets.QAbstractItemView):
             return
 
         selectedFileSystemIndexes = [item for item in fileSystemView.selectedIndexes(
-        ) if not self.fileSystemModel.isDir(item)]  # list of QModelIndex
+        ) if item.column() == 0 and not self.fileSystemModel.isDir(item)]  # list of QModelIndex
 
         nItems = len(selectedFileSystemIndexes)
         if nItems == 0:
@@ -8795,12 +8756,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @safewrapper
     def slot_importDataFrame(self):
         fileSystemView = self._getFileSystemView()
-        # if self.fileSystemViewMode == "Tree":
-        #     fileSystemView = self.fileSystemTreeView
-        # elif self.fileSystemViewMode in ("Icon", "List"):
-        #     fileSystemView = self.fileSystemListView
-        # elif self.fileSystemViewMode == "Column":
-        #     fileSystemView = self.fileSystemColumnView
 
         if not isinstance(fileSystemView, QtWidgets.QAbstractItemView):
             return
@@ -9447,15 +9402,15 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
 
         """
-        selectedFileSystemIndexes = self.workspaceView.selectedIndexes()
+        selectedIndexes = [index for index in self.workspaceView.selectedIndexes() if index.column() == 0]
 
-        if len(selectedFileSystemIndexes) == 0:
+        if len(selectedIndexes) == 0:
             return
 
-        elif len(selectedFileSystemIndexes) == 1:
+        elif len(selectedIndexes) == 1:
             # make sure we get the data in the first column (the variable name)
             varname = self.workspaceModel.item(
-                selectedFileSystemIndexes[0].row(), 0).text()
+                selectedIndexes[0].row(), 0).text()
 
             if type(self.workspace[varname]).__name__ == 'VigraArray':
                 # NOTE: 2024-06-01 16:52:57
