@@ -24,7 +24,7 @@ import neo
 
 # ### BEGIN Scipyen modules
 #
-from core import deferremeasures as dms
+from core import deferredmeasures as dms
 from core import signalprocessing as sigp
 from ephys import ephys
 from gui.cursors import DataCursor
@@ -32,14 +32,20 @@ from gui.cursors import DataCursor
 
 # ### BEGIN SOS_based signal processing filters
 #
-def sosFilterDM(sos_kernel: np.ndarray, name: str="") -> dms.DSM:
+def sosFilterDM(sos_kernel: np.ndarray, name: str="SOSFilterDM") -> dms.DSM:
     # in script_synaptic_responses ->
     #   SigDehumDM
     assert isinstance(name, str) and len(name.strip()) > 0, "A name must be supplied"
     return dms.DSM(ephys.signal_reduce, None, name=name,
-                   posargs = (functools.partial(sigp.sosfilter, kernel=sos_kernel)))
+                   posargs = (
+                                functools.partial(
+                                                    sigp.sosfilter,
+                                                    kernel=sos_kernel
+                                                  ),
+                              )
+                   )
 
-def signalFilterDComp(sosFilter: dms.DSM = dms.itself, name:str="") -> dms.DComp:
+def signalFilterDComp(sosFilter: dms.DSM = dms.itself, name:str="SOSFilter") -> dms.DComp:
     r"""sosFilter may be replaced with `dms.itself` for a no-op i.e. bypassing filter.
 Employ this strategy when using this DComp in a deferred processsing cascade
 """

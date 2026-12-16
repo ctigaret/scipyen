@@ -23,7 +23,7 @@ import neo
 
 # ### BEGIN Scipyen modules
 #
-from core import deferremeasures as dms
+from core import deferredmeasures as dms
 from core import signalprocessing as sigp
 from ephys import ephys
 from gui.cursors import DataCursor
@@ -53,7 +53,7 @@ def signalStartDM(defOp: dms.DOp, name: str = "SignalStartDeferredMeasure") -> d
     return dms.DSM(defOp, None, name=name)
 
 # pre-maid (static)
-def signalAverageDM(locatorAdaptor: dms.CC, name: str = "DC") -> dms.DSM:
+def signalAverageDM(locatorAdaptor: dms.DCC, name: str = "DC") -> dms.DSM:
     """Locator-based signal averaging.
 
 Parameters:

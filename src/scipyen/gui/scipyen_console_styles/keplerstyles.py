@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2024 Cezar C. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -145,6 +144,75 @@ class KeplerLight(Style):
     background_color = "#ffffff"
     # highlight_color = '#404040'
     highlight_color = '#a5d883'
+    line_number_color = '#aaaaaa'
+
+    styles = {
+        # Token:              '#d0d0d0',
+        Token:              '#232629',
+        # Token:              '#ffff00',
+        # Whitespace:         '#666666',
+        # Whitespace:         '#232629',
+        Whitespace:         "#ffffff",
+
+        # Comment:            'italic #ababab',
+        Comment:            'italic #64644b',
+        Comment.Preproc:    'noitalic bold #a43340',
+        # Comment.Preproc:    'noitalic bold #ff3a3a',
+        # Comment.Special:    'noitalic bold #e50808 bg:#520000',
+        Comment.Special:    'noitalic bold #e50808 bg:#920000',
+
+        Keyword:            'bold #58961e',
+        Keyword.Pseudo:     'nobold',
+        Operator.Word:      'bold #58961e',
+
+        String:             '#96610c',
+        String.Other:       '#96644b',
+
+        Number:             '#306a96',
+
+        Name.Builtin:       '#228a96',
+        Name.Variable:      '#289e9e',
+        Name.Constant:      '#207e7e',
+        Name.Class:         'underline #426796',
+        Name.Function:      '#426796',
+        Name.Namespace:     'underline #426796',
+        # Name.Exception:     '#bbbbbb',
+        Name.Exception:     '#960000',
+        Name.Tag:           'bold #58961e',
+        Name.Attribute:     '#737373',
+        Name.Decorator:     '#646400',
+
+        # Generic.Heading:    'bold #ffffff',
+        Generic.Heading:    'bold #000000',
+        Generic.Subheading: 'underline #000000',
+        # Generic.Subheading: 'underline #ffffff',
+        Generic.Deleted:    '#962222',
+        Generic.Inserted:   '#579619',
+        # Generic.Error:      '#ff3a3a',
+        Generic.Error:      '#963a00',
+        Generic.Emph:       'italic',
+        Generic.Strong:     'bold',
+        Generic.EmphStrong: 'bold italic',
+        Generic.Prompt:     '#969696',
+        # Generic.Prompt:     '#cccccc',
+        Generic.Output:     '#646464',
+        # Generic.Output:     '#eeeeee',
+        # Generic.Traceback:  '#ff3a3a',
+        Generic.Traceback:  '#963a00',
+
+        # Error:              'bg:#2d1e1e #a61717',
+        Error:              'bg:#2d1e1e #824812',
+        # Error:              'bg:#e3d2d2 #a61717',
+        # Error:              '#a61717',
+    }
+
+class KeplerLight2(Style):
+    name = "KeplerLight2"
+
+    # background_color = '#232629'
+    background_color = "#ffffff"
+    # highlight_color = '#404040'
+    highlight_color = '#3daee9'
     line_number_color = '#aaaaaa'
 
     styles = {

@@ -23,7 +23,7 @@ import neo
 
 # ### BEGIN Scipyen modules
 #
-from core import deferremeasures as dms
+from core import deferredmeasures as dms
 from core import signalprocessing as sigp
 from ephys import ephys
 from gui.cursors import DataCursor
