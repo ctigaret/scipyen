@@ -27,89 +27,32 @@ from core import deferremeasures as dms
 from core import signalprocessing as sigp
 from ephys import ephys
 from gui.cursors import DataCursor
+
+from measurements.helpers import itemGetterDComp, ItemGetterDComp
+from measurements.sig_locators import dataCursorGeneratorFn, dataCursorDComp
 #
 # ### END   Scipyen modules
 
-# ### BEGIN Deferred cursor generators
+# ### BEGIN function choosers
 #
-def dataCursorGenerator(span: pq.Quantity) -> functools.partial:
-    assert span.size==1, "Expecting a scalar Quantity"
-    return functools.partial(DataCursor, span=span)
-
-def dataCursorDComp(fn: functools.partial, name: str = "CursorGen") -> dms.DComp:
-    if not isinstance(name, str) or len(name.strip()) == 0:
-        name = "CursorGen"
-    return dms.DComp(fn, name=name)
-#
-# ### END   Deferred cursor generators
-
-# ### BEGIN Deferred accessors
-#
-def deferredItemGetter(name: str) -> dms.itemGetter: # this is a functor
-    assert isinstance(name, str) and len(name.strip()) > 0, "A name must be supplied"
-    return dms.itemGetter(name)
-#
-# ### END   Deferred accessors
-
-# ### BEGIN Deferred location adaptors
-#
-def epochAdaptorDOp(epoch: neo.Epoch, reference: pq.Quantity, name: str = "EpochAdaptorDOp") -> dms.DOp:
-    r"""Return a deferred operator to adapt coordinates of `epoch` to a new reference.
-
-Parameters:
------------
-
-:epoch: a neo.Epoch
-
-:reference: a scalar Quantity with same units as the domain of `epoch` (i.e. as `epoch.times`)
-
-:name: a non-empty string
-
-"""
-    assert isinstance(name, str) and len(name.strip()) > 0, "A name must be supplied"
-    return dms.DOp(functools.partial(ephys.adapt_location_to_lower_domain_bounds,
-                                     epoch, reference), name=name)
-
-def epochAdaptorDCC(sigStart: dms.DOp, epochAdaptor: dms.DOp, name: str = "EpochAdaptorCC") -> dms.DCC:
-    assert isinstance(name, str) and len(name.strip()) > 0, "A name must be supplied"
-    return dms.DCC((sigStart, epochAdaptor), name=name)
-
-def epochEndAdaptorDCC(epochAdaptor: dms.DCC, deltaT: pq.Quantity, name:str = "EpochEndAdaptorCC") -> dms.DCC:
-    assert isinstance(name, str) and len(name.strip()) > 0, "A name must be supplied"
-    return dms.DCC(epochAdaptor, dms.DOp(ops.attrgetter, ("times",)),
-                   dms.DOp(ops.add, deltaT), name=name)
-#
-# ### END   Deferred location adaptors
-
-# ### BEGIN SOS_based signal processing filters
-#
-def deferredSOSFilterDM(sos_kernel: np.ndarray, name: str) -> dms.DSM:
-    # e.g., SigDehumDM in script_synaptic_responses
-    assert isinstance(name, str) and len(name.strip()) > 0, "A name must be supplied"
-    return dms.DSM(ephys.signal_reduce, None, name=name,
-                   posargs = (functools.partial(sigp.sosfilter, kernel=sos_kernel)))
-
-def deferredSignalFilteringDComp(sosFilter: dms.DSM = dms.itself, name:str="") -> dms.DComp:
-    r"""sosFilter may be replaced with `dms.itself` for a no-op"""
-    return dms.DComp(sosFilter, name=name)
+def extremumFn(inward: bool) -> types.FunctionType:
+    return ephys.signal_min if inward else ephys.signal_max
 
 #
-# ### END   SOS_based signal processing filters
+# ### END   function choosers
+
+
 
 # ### BEGIN operators and measures - applicable to any signal
 #
 def signalStartDOp(name: str = "SignalStartDeferredOperator") -> dms.DOp:
     return dms.DOp(ops.attrgetter, ("t_start, "), name=name)
 
-# pre-maid (static)
-SignalStartDeferredOperator: dms.DOp = dms.DOp(ops.attrgetter, ("t_start, "), name="SignalStartDeferredOperator")
 
 def signalStartDM(defOp: dms.DOp, name: str = "SignalStartDeferredMeasure") -> dms.DSM:
     return dms.DSM(defOp, None, name=name)
 
 # pre-maid (static)
-SignalStartDeferredMeasure: dms.DSM = dms.DSM(SignalStartDeferredOperator, None, name="SignalStartDeferredMeasure")
-
 def signalAverageDM(locatorAdaptor: dms.CC, name: str = "DC") -> dms.DSM:
     """Locator-based signal averaging.
 
@@ -158,7 +101,7 @@ def capacitiveDecaySliceDM(transientLocatorFn: types.FunctionType | functools.pa
                                          epochEndAdaptor]),
                     name=name)
 
-def membraneTestCapativeDecayFitDOp(decayfitModel, fitTable, adjustFitTable:bool,
+def membraneTestCapativeDecayFitDOp(decayFitModel, fitTable, adjustFitTable:bool,
                                     name:str = "MTDecayFitDOp") -> dms.DOp:
     return dms.DOp(functools.partial, (ephys.signal_fit, None, decayFitModel, fitTable),
                    kwargs={"adjustFitTable": adjustFitTable},
@@ -166,16 +109,23 @@ def membraneTestCapativeDecayFitDOp(decayfitModel, fitTable, adjustFitTable:bool
 
 def membraneTestCapacitiveDecayFitDCC(transientLocatorFn: types.FunctionType | functools.partial,
                                       epochStartAdaptor: dms.DCC, epochEndAdaptor: dms.DCC,
-                                      decayfitModel, fitTable, adjustFitTable:bool,
+                                      decayFitModel, fitTable, adjustFitTable: bool,
                                       name:str = "MTDecayFitCC") -> dms.DCC:
     return dms.DCC(capacitiveDecaySliceDM(transientLocatorFn, epochStartAdaptor, epochEndAdaptor),
-                   membraneTestCapativeDecayFitDOp(decayfitModel, fitTable, adjustFitTable),
+                   membraneTestCapativeDecayFitDOp(decayFitModel, fitTable, adjustFitTable),
                    name=name)
+
+def membraneTestCapacitiveDecayFitDM(transientLocatorFn: types.FunctionType | functools.partial,
+                                      epochStartAdaptor: dms.DCC, epochEndAdaptor: dms.DCC,
+                                      decayFitModel, fitTable, adjustFitTable: bool,
+                                      name:str = "MTDecayFitCC") -> dms.DSM:
+    """Wraps the result of membraneTestCapacitiveDecayFitDCC into a DSM"""
+
 
 def membraneTestSteadyStateDM(transientLocatorFn: types.FunctionType | functools.partial,
                               epochStartAdaptor: dms.DCC, epochEndAdaptor: dms.DCC,
-                              decayfitModel, fitTable, adjustFitTable:bool,
-                              name: str = "MembraneTestSteadyStateDM") -> dms.DSM:
+                              decayFitModel, fitTable, adjustFitTable:bool,
+                              name: str = "MTDecayFit") -> dms.DSM:
     return dms.DSM(membraneTestCapacitiveDecayFitDCC(transientLocatorFn, epochStartAdaptor, epochEndAdaptor,
                                                      decayFitModel, fitTable, adjustFitTable),
                     None, name=name
@@ -186,22 +136,33 @@ def membraneTestSteadyStateDM(transientLocatorFn: types.FunctionType | functools
 
 def rInDM(transientLocatorFn: types.FunctionType | functools.partial,
                               epochStartAdaptor: dms.DCC, epochEndAdaptor: dms.DCC,
-                              decayfitModel, fitTable, adjustFitTable:bool,
+                              testCmd, decayFitModel, fitTable, adjustFitTable:bool,
                               name: str = "RInDM") -> dms.DSM:
+
+    # in script_synaptic_responses ->
+    #   DCMeasureDM with DCEPochAdaptorCC as
+    dcMeasureDM = signalAverageDM(epochStartAdaptor)
     return membraneTestSteadyStateDM(transientLocatorFn, epochStartAdaptor, epochEndAdaptor,
-                                     decayfitModel, fitTable, adjustFitTable,
+                                     decayFitModel, fitTable, adjustFitTable,
                                      name=name
                                      ).do(
                                          ops.sub,
-                                         (ns.DCMeasureDM, ("<0>"))
+                                         (dcMeasureDM, ("<0>"))
                                          ).do(
                                                 (ops.methodcaller, "flatten"),
                                                 (ops.itemgetter, 0),
                                                 (ops.pow, -1),
-                                                (ops.mul, ns.testCmd),
-                                                (ops.methodcaller, ("rescale", pq.megaohm)),  # noqa: F821
+                                                (ops.mul, testCmd),
+                                                (ops.methodcaller, ("rescale", pq.megaohm)),
                                                 (np.abs,),
                                          )
 
 #
 # ### END   operators and computations - applicable to any signal
+
+# ### BEGIN pre-maid (static)
+#
+
+#
+# ### END   pre-maid (static)
+
