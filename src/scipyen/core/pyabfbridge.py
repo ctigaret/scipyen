@@ -742,6 +742,7 @@ class ABFEpochRole(enum.IntEnum):
     BaselineRole = 1 # for measuring the direct component (i.e. "baseline" of the entire sweep)
     MembraneTestRole = 2 # for measuring passive membrane properies: capacitance, Rs, Rin
     StimulusRole = 3 # for evoking synaptic response via DIG-emitted or DAC-emulated TTLs
+    UserDefined = 4
 
 class ABFEpoch:
     r"""Encapsulates an ABF Epoch - a building part of the DAC (command) waveform.

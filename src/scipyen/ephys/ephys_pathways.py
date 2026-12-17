@@ -1869,12 +1869,6 @@ in 'sweeps')
                   )):
                 result[sweep] = epochs
 
-            # elif (isinstance(epochs, list)
-            #       and len(epochs)
-            #       and all(isinstance(e, (pab.ABFEpoch, neo.Epoch)) for e in epochs)
-            #       ):
-            #     result[sweep] = epochs
-
         return result
 
     def getMembraneTestEpoch(self, pathway:SynapticPathway,

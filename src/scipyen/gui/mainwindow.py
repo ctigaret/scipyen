@@ -58,7 +58,7 @@ import math # noqa: F401
 
 # BEGIN 3rd party modules
 
-# BEGIN PyQtxxx
+# BEGIN PyQt6/PySide6
 import qtpy
 from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, ) # noqa
 from qtpy.QtCore import (Signal, Slot, Property,) # noqa
@@ -105,7 +105,7 @@ except: # noqa
 #
 # END About QStyle plugins
 
-# END PyQtxxx
+# END   PyQt6/PySide6
 
 # BEGIN jupyter, ipython, qtconsole et al
 # from jupyter_client.session import Message

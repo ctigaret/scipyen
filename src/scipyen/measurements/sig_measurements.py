@@ -45,36 +45,18 @@ def extremumFn(inward: bool) -> types.FunctionType:
 
 # ### BEGIN operators and measures - applicable to any signal
 #
-def signalStartDOp(name: str = "SignalStartDeferredOperator") -> dms.DOp:
-    return dms.DOp(ops.attrgetter, ("t_start, "), name=name)
-
-
-def signalStartDM(defOp: dms.DOp, name: str = "SignalStartDeferredMeasure") -> dms.DSM:
-    return dms.DSM(defOp, None, name=name)
-
-# pre-maid (static)
 def signalAverageDM(locatorAdaptor: dms.DCC, name: str = "DC") -> dms.DSM:
     """Locator-based signal averaging.
 
 Parameters:
 -----------
 locatorAdaptor: a deferred call chain to adapt a location to the actual signal domain
-    e.g. the result from epochAdaptorDCC(…) can be passed here
+    e.g. the result from sig_locators.epochAdaptorDCC(…) can be passed here
 """
 
     ret = dms.DSM(ephys.signal_average, locatorAdaptor, name=name)
     ret.do(ops.methodcaller, "flatten").do(ops.getitem, 0)
     return ret
-
-def capacitiveTransientPeakLocationDM(transientLocatorFn: types.FunctionType | functools.partial,
-                                     epochAdaptor: dms.DCC, name: str = "CapacitanceTransPeakLocationDM") -> dms.DSM:
-    return dms.DSM(transientLocatorFn, epochAdaptor, name=name).do(ops.methodcaller, ("flatten")).do(ops.itemgetter, (0,))
-
-
-def capacitiveTransientLocationDataCursorGeneratorDComp(peakLocation: dms.DSM, cursorGenerator: functools.partial,
-                                                    cursorName: str,
-                                                    name: str = "CapTransLocDataCursorGeneratorDComp") -> dms.DComp:
-    return dms.DComp(peakLocation, name=name).do(cursorGenerator, cursorName)
 
 def capacitiveTransientDM(transientValueFn: types.FunctionType | functools.partial,
                                 epochAdaptor: dms.DCC,
@@ -94,12 +76,6 @@ def rsDM(capTransientValueDM: dms.DSM, testCmd: pq.Quantity, name: str = "RsDM")
     ret.name = name
     return ret
 
-def capacitiveDecaySliceDM(transientLocatorFn: types.FunctionType | functools.partial,
-                         epochStartAdaptor: dms.DCC, epochEndAdaptor: dms.DCC,
-                         name="CapDecaySliceDM") -> dms.DSM:
-    return dms.DSM(ephys.signal_slice, ([capacitiveTransientPeakLocationDM(transientLocatorFn, epochStartAdaptor),
-                                         epochEndAdaptor]),
-                    name=name)
 
 def membraneTestCapativeDecayFitDOp(decayFitModel, fitTable, adjustFitTable:bool,
                                     name:str = "MTDecayFitDOp") -> dms.DOp:
@@ -111,6 +87,8 @@ def membraneTestCapacitiveDecayFitDCC(transientLocatorFn: types.FunctionType | f
                                       epochStartAdaptor: dms.DCC, epochEndAdaptor: dms.DCC,
                                       decayFitModel, fitTable, adjustFitTable: bool,
                                       name:str = "MTDecayFitCC") -> dms.DCC:
+    from measurements.sig_locators import capacitiveDecaySliceDM
+
     return dms.DCC(capacitiveDecaySliceDM(transientLocatorFn, epochStartAdaptor, epochEndAdaptor),
                    membraneTestCapativeDecayFitDOp(decayFitModel, fitTable, adjustFitTable),
                    name=name)
@@ -118,14 +96,17 @@ def membraneTestCapacitiveDecayFitDCC(transientLocatorFn: types.FunctionType | f
 def membraneTestCapacitiveDecayFitDM(transientLocatorFn: types.FunctionType | functools.partial,
                                       epochStartAdaptor: dms.DCC, epochEndAdaptor: dms.DCC,
                                       decayFitModel, fitTable, adjustFitTable: bool,
-                                      name:str = "MTDecayFitCC") -> dms.DSM:
+                                      name:str = "MTDecayFitDM") -> dms.DSM:
     """Wraps the result of membraneTestCapacitiveDecayFitDCC into a DSM"""
+    return dms.DSM(membraneTestCapacitiveDecayFitDCC(transientLocatorFn, epochStartAdaptor, epochEndAdaptor,
+                                                     decayFitModel, fitTable, adjustFitTable),
+                   None, name=name)
 
 
 def membraneTestSteadyStateDM(transientLocatorFn: types.FunctionType | functools.partial,
                               epochStartAdaptor: dms.DCC, epochEndAdaptor: dms.DCC,
                               decayFitModel, fitTable, adjustFitTable:bool,
-                              name: str = "MTDecayFit") -> dms.DSM:
+                              name: str = "MembraneTestSteadyStateDM") -> dms.DSM:
     return dms.DSM(membraneTestCapacitiveDecayFitDCC(transientLocatorFn, epochStartAdaptor, epochEndAdaptor,
                                                      decayFitModel, fitTable, adjustFitTable),
                     None, name=name
@@ -140,7 +121,8 @@ def rInDM(transientLocatorFn: types.FunctionType | functools.partial,
                               name: str = "RInDM") -> dms.DSM:
 
     # in script_synaptic_responses ->
-    #   DCMeasureDM with DCEPochAdaptorCC as
+    #   DCMeasureDM with DCEPochAdaptorCC as epochStartAdaptor
+    #
     dcMeasureDM = signalAverageDM(epochStartAdaptor)
     return membraneTestSteadyStateDM(transientLocatorFn, epochStartAdaptor, epochEndAdaptor,
                                      decayFitModel, fitTable, adjustFitTable,

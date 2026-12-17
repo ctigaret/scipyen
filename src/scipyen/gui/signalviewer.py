@@ -9455,6 +9455,7 @@ Var-keyword parameters ("name=value" pairs):
         epoch_brush = kwargs.pop("epoch_brush", self.epoch_plot_options["epoch_brush"])
         epoch_hoverPen = kwargs.pop("epoch_hoverPen", self.epoch_plot_options["epoch_hoverPen"])
         epoch_hoverBrush = kwargs.pop("epoch_hoverBrush", self.epoch_plot_options["epoch_hoverBrush"])
+
         epochAxis = kwargs.pop("axis", None)
 
         x0 = epoch.times.flatten().magnitude
@@ -9504,11 +9505,14 @@ Var-keyword parameters ("name=value" pairs):
                     continue
 
             for kl, lri in enumerate(lris):
-                plotItem.addItem(lri)
                 # self.axes[k].addItem(lri)
                 lri.setZValue(10)
                 lri.setVisible(True)
+                region = regions[kl]
                 lri.setRegion(regions[kl])
+                # plotDataItems = [i for i in plotItem.listDataItems() if (isinstance(i, plotDataItemClass) and i not in axOverlayItems)]
+
+                plotItem.addItem(lri)
                 if kl < len(labels) and (labelsAxis == plotItem or isAxisSpecific):
                     labelText = str(labels[kl])
                     labelTextHeight = guiutils.get_text_height(labelText)
@@ -9698,7 +9702,7 @@ Var-keyword parameters ("name=value" pairs):
     @_plot_data_.register(neo.IrregularlySampledSignal)
     @_plot_data_.register(DataSignal)
     @_plot_data_.register(IrregularlySampledDataSignal)
-    def __plot_data_(self, obj: typing.Union[neo.AnalogSignal, neo.IrregularlySampledSignal, DataSignal, IrregularlySampledDataSignal],
+    def __plot_data_(self, obj: neo.AnalogSignal | neo.IrregularlySampledSignal | DataSignal | IrregularlySampledDataSignal,  # noqa: F811
           *args, **kwargs):
         if self.frameAxis == 1:
             if self._current_frame_index_ in self.frameIndex:
@@ -9716,7 +9720,7 @@ Var-keyword parameters ("name=value" pairs):
 
     @_plot_data_.register(neo.Epoch)
     @_plot_data_.register(DataZone)
-    def __plot_data_(self, obj: typing.Union[neo.Epoch, DataZone],
+    def __plot_data_(self, obj: typing.Union[neo.Epoch, DataZone],  # noqa: F811
           *args, **kwargs):
         r""" Plots a single neo.Epoch
         NOTE: a single Epoch MAY contain several time intervals.
@@ -9741,7 +9745,7 @@ Var-keyword parameters ("name=value" pairs):
     @_plot_data_.register(neo.Event)
     @_plot_data_.register(DataMark)
     @_plot_data_.register(TriggerEvent)
-    def __plot_data_(self, obj: typing.Union[neo.Event, DataMark],
+    def __plot_data_(self, obj: typing.Union[neo.Event, DataMark],  # noqa: F811
           *args, **kwargs):
         r"""Plot stand-alone events"""
         if len(obj) == 0:
@@ -9753,7 +9757,7 @@ Var-keyword parameters ("name=value" pairs):
         self.currentFrameAnnotations = {type(obj).__name__: obj.annotations}
 
     @_plot_data_.register(np.ndarray)
-    def __plot_data_(self, obj: np.ndarray, *args, **kwargs):
+    def __plot_data_(self, obj: np.ndarray, *args, **kwargs):  # noqa: F811
         # print(f"{self.__class__.__name__}._plot_data_(obj<{type(obj).__name__}> dims: {obj.ndim})")
         try:
             if obj.ndim > 3:
@@ -9816,13 +9820,13 @@ Var-keyword parameters ("name=value" pairs):
         self.currentFrameAnnotations = dict()
 
     @_plot_data_.register(type(None))
-    def __plot_data_(self, obj, *args, **kwargs):
+    def __plot_data_(self, obj, *args, **kwargs):  # noqa: F811
         pass
 
     @_plot_data_.register(tuple)
     @_plot_data_.register(list)
     @_plot_data_.register(NeoObjectList)
-    def __plot_data_(self, obj: typing.Union[tuple, list, NeoObjectList],
+    def __plot_data_(self, obj: typing.Union[tuple, list, NeoObjectList],  # noqa: F811
           *args, **kwargs):
         if len(obj) == 0:
             return False
@@ -10911,11 +10915,13 @@ Var-keyword parameters ("name=value" pairs):
 
         axOverlayItems = self._curve_overlays_.get(cFrame, dict()).get(axNdx, list())
 
-        plotDataItems = list(filter(lambda i: (isinstance(i, plotDataItemClass) and
-                                               i not in axOverlayItems),
-                                    plotItem.listDataItems()
-                                    )
-                             )
+        # plotDataItems = list(filter(lambda i: (isinstance(i, plotDataItemClass) and
+        #                                        i not in axOverlayItems),
+        #                             plotItem.listDataItems()
+        #                             )
+        #                      )
+
+        plotDataItems = [i for i in plotItem.listDataItems() if (isinstance(i, plotDataItemClass) and i not in axOverlayItems)]
 
         if y.ndim == 1:
             y_nan_ndx = np.atleast_1d(np.isnan(y))
