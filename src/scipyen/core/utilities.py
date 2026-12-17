@@ -3409,7 +3409,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
 
     """
     import builtins, enum  # noqa: I001
-    from core.datatypes import (abbreviated_type_names, dict_types, dict_typenames,# noqa: I001
+    from core.datatypes import (abbreviated_type_names, dict_types, dict_typenames,
                                 ndarray_type, neo_containernames,
                                 sequence_types, sequence_typenames,
                                 set_types, set_typenames, signal_types, is_namedtuple,
@@ -3452,8 +3452,6 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
     # ttip = ".".join([module_name, typename])
     ttip = f"{typename}"
 
-    # if (isinstance(obj, (typing.Sequence, typing.Mapping, collections.deque, neo.core.baseneo.BaseNeo,
-    #                     , NeoContainer))
     if (isinstance(obj, (typing.Sequence, typing.Mapping, collections.deque, NeoContainer))
         and not isinstance(obj, (str, bytes, bytearray, np.ndarray))
         ) or dataclasses.is_dataclass(obj):
@@ -3482,7 +3480,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
 
 
     if tt in signal_types and hasattr(obj, "dimensionality"):
-        tt += f" (obj.dimensionality)"
+        tt += f" ({obj.dimensionality})"
 
     if tt == "instance":
         tt = abbreviated_type_names.get(clsname, clsname)
@@ -3587,6 +3585,30 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
         elif isinstance(obj, enum.Enum):
             icon = getIcon("object")
 
+        elif hasattr(obj, "__iter__"):
+            if hasattr(obj, "__len__"):
+                try:
+                    # NOTE: 2023-01-31 17:36:53
+                    # to avoid NEURON error: TypeError Most HocObject have no len()
+                    sz = len(obj)
+                except:  # noqa: E722
+                    sz = ""
+            else:
+                sz = ""
+            sizetip = "length:"
+            memsz    = str(getsizeof(obj))
+            memsztip = "memory size: "
+
+        elif hasattr(obj, "__len__"):
+            try:
+                sz = len(obj)
+            except:  # noqa: E722
+                sz = ""
+
+        elif isinstance(obj, vigra.AxisTags):
+            axes = repr(obj)
+            axestip = "axis tags: "
+
         elif isinstance(obj, sequence_types):
             if len(obj) and all(isinstance(v, numbers.Number) for v in obj):
                 datamin = str(min(obj))
@@ -3622,7 +3644,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             #memsz    = str(total_size(obj)) # too slow for large collections
             memsz    = str(getsizeof(obj))
             memsztip = "memory size: "
-            icono = getIcon("view-list-tree")
+            icon = getIcon("view-list-tree")
 
         elif isinstance(obj, types.SimpleNamespace):
             sz = str(len(obj.__dict__))
@@ -3647,7 +3669,10 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             memsz    = str(getsizeof(obj))
             memsztip = "memory size: "
 
-        elif isinstance(obj, (str, bytes, bytearray)):
+        elif isinstance(obj, (bytes, bytearray)):
+            icon = getIcon("code-block")
+
+        elif isinstance(obj, str):
             sz = str(len(obj))
             sizetip = "size: "
 
@@ -3662,10 +3687,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
 
             icon = getIcon("draw-text")
 
-            if isinstance(obj, (bytes, bytearray)):
-                icon = getIcon("code-block")
-
-            elif is_latex(obj):
+            if is_latex(obj):
                 icon = getIcon("format-text-symbol")
 
             elif is_svg(obj):
@@ -3680,9 +3702,12 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             elif has_unicode(obj):
                 icon = getIcon("kdenlive-insert-unicode")
 
-            # else:
-            #     # icon = getIcon("view-list-text", "edittext")
-            #     icon = getIcon("draw-text")
+            else:
+                # icon = getIcon("view-list-text", "edittext")
+                # icon = getIcon("draw-text")
+                # icon = getIcon("font")
+                # icon = getIcon("yast-fonts")
+                icon = getIcon("preferences-desktop-font")
 
             # print(f"for {obj}: {type(obj)} -> {icon}")
 
@@ -3823,30 +3848,6 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             else:
                 icon = getIcon("table")
 
-        elif hasattr(obj, "__iter__") and not isinstance(obj, str):
-            if hasattr(obj, "__len__"):
-                try:
-                    # NOTE: 2023-01-31 17:36:53
-                    # to avoid NEURON error: TypeError Most HocObject have no len()
-                    sz = len(obj)
-                except:
-                    sz = ""
-            else:
-                sz = ""
-            sizetip = "length:"
-            memsz    = str(getsizeof(obj))
-            memsztip = "memory size: "
-
-        elif hasattr(obj, "__len__") and not isinstance(obj, str):
-            try:
-                sz = len(obj)
-            except:
-                sz = ""
-
-            if isinstance(obj, vigra.AxisTags):
-                axes = repr(obj)
-                axestip = "axis tags: "
-
         elif isinstance(obj, vigra.AxisInfo):
             axes = obj.key
             axestip = "axis key: "
@@ -3859,17 +3860,17 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
         # print(f"strutils.summarize... icon for {obj}: {type(obj)} -> {icon}")
 
         result["Data Type (DType)"]     = {"display": dtypestr,     "tooltip" : dtypetip}
-        result["Workspace"]     = {"display": namespace,    "tooltip" : f"Location: {namespace} kernel namespace"}
-        result["Minimum"]       = {"display": datamin,      "tooltip" : f"{mintip}{datamin}"}
-        result["Maximum"]       = {"display": datamax,      "tooltip" : f"{maxtip}{datamax}"}
-        result["Size"]          = {"display": sz,           "tooltip" : f"{sizetip}{sz}"}
-        result["Dimensions"]    = {"display": ndims,        "tooltip" : f"{dimtip}{ndims}"}
-        result["Shape"]         = {"display": shp,          "tooltip" : f"{shapetip}{shp}"}
-        result["Axes"]          = {"display": axes,         "tooltip" : f"{axestip}{axes}"}
-        result["Array Order"]   = {"display": arrayorder,   "tooltip" : f"{ordertip}{arrayorder}"}
-        result["Memory Size"]   = {"display": memsz,        "tooltip" : f"{memsztip}{memsz}"}
-        result["ID"]            = {"display": hexaddress,   "tooltip" : f"Memory address in hex (decimal):\n{hexaddress} ({address})"}
-        result["Icon"]          = icon
+        result["Workspace"]             = {"display": namespace,    "tooltip" : f"Location: {namespace} kernel namespace"}
+        result["Minimum"]               = {"display": datamin,      "tooltip" : f"{mintip}{datamin}"}
+        result["Maximum"]               = {"display": datamax,      "tooltip" : f"{maxtip}{datamax}"}
+        result["Size"]                  = {"display": sz,           "tooltip" : f"{sizetip}{sz}"}
+        result["Dimensions"]            = {"display": ndims,        "tooltip" : f"{dimtip}{ndims}"}
+        result["Shape"]                 = {"display": shp,          "tooltip" : f"{shapetip}{shp}"}
+        result["Axes"]                  = {"display": axes,         "tooltip" : f"{axestip}{axes}"}
+        result["Array Order"]           = {"display": arrayorder,   "tooltip" : f"{ordertip}{arrayorder}"}
+        result["Memory Size"]           = {"display": memsz,        "tooltip" : f"{memsztip}{memsz}"}
+        result["ID"]                    = {"display": hexaddress,   "tooltip" : f"Memory address in hex (decimal):\n{hexaddress} ({address})"}
+        result["Icon"]                  = icon
 
         # NOTE: 2021-06-12 12:22:38
         # append namespace name to the tooltip at the entries other than Name, as well
@@ -3877,8 +3878,10 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             if key not in ("Name", "Icon"):
                 value["tooltip"] = "\n".join([value["tooltip"], wspace_name])
 
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:    # noqa: BLE001,F841
         traceback.print_exc()
+
+    # print(f"Icon -> {result.get('Icon', None)}")
 
     return result
 
@@ -3887,9 +3890,9 @@ def augment_obj_prop_dict(prop_dict):
     Only useful for objects in the namespace of an external kernel.
     See summarize_object_properties for what a properties dict looks like
     """
-    import builtins
+    import builtins  # noqa: I001
     from gui.guiutils import getIcon
-    if 'Icon' not in prop_dict.keys(): # don't overwrite what summarize_object_properties did
+    if 'Icon' not in prop_dict: # don't overwrite what summarize_object_properties did
         tt = prop_dict["Object Type"]["display"]
 
         icon = getIcon("object", "object-group")

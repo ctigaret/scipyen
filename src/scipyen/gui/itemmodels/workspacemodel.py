@@ -1477,7 +1477,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
                                                   elidetip=(key == "Name"),
                                                   background=background,
                                                   foreground=foreground) for key in self._wspace_headers_]
-        icon = obj_props.get("Icon", None)
+        icon = obj_props.get("Icon", QtGui.QIcon())
         if isinstance(icon, QtGui.QIcon):
             if icon.isNull():
                 icon = getIcon("object")
@@ -1505,12 +1505,12 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         Only works for displayed (and displayable) variables.
         """
         # FIXME: 2025-09-28 20:48:49 TODO - do this for external (foreign) namespaces also
-        names_objs = list((n,o) for n,o in self.shell.user_ns.items() if o is obj)
+        names_objs = [(n,o) for n,o in self.shell.user_ns.items() if o is obj]
 
         if len(names_objs) == 0:
             return
 
-        name, o = names_objs[0]
+        name, _ = names_objs[0]
 
         ndx = self.getRowIndexForVarname(name)
 
