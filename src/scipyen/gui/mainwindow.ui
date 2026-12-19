@@ -47,14 +47,6 @@
    </property>
   </widget>
   <widget class="QMenuBar" name="menubar">
-   <property name="geometry">
-    <rect>
-     <x>0</x>
-     <y>0</y>
-     <width>898</width>
-     <height>28</height>
-    </rect>
-   </property>
    <property name="sizePolicy">
     <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
      <horstretch>0</horstretch>
@@ -171,8 +163,18 @@
       <addaction name="actionIconView"/>
       <addaction name="actionColumnView"/>
      </widget>
-     <addaction name="actionUse_New_Navigator_Look"/>
-     <addaction name="actionTimeDisplayFormat"/>
+     <widget class="QMenu" name="menuLook_And_Feel">
+      <property name="title">
+       <string>Look And Feel</string>
+      </property>
+      <property name="icon">
+       <iconset theme="edit-paste-style"/>
+      </property>
+      <addaction name="actionTimeDisplayFormat"/>
+      <addaction name="actionUse_New_Navigator_Look"/>
+      <addaction name="actionShow_Navigator_Background"/>
+     </widget>
+     <addaction name="menuLook_And_Feel"/>
      <addaction name="actionHide_Filtered_out_File_Names"/>
      <addaction name="menuSynchronize_working_directory"/>
      <addaction name="menuFileSystemView"/>
@@ -2157,6 +2159,17 @@ NOTE: you can click anywhere in the row to select</string>
    </property>
    <property name="text">
     <string>Go To Last Command On Startup</string>
+   </property>
+  </action>
+  <action name="actionShow_Navigator_Background">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset theme="backgroundtool"/>
+   </property>
+   <property name="text">
+    <string>Show Background</string>
    </property>
   </action>
  </widget>

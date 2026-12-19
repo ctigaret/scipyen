@@ -924,21 +924,27 @@ class UrlNavigatorButtonBase(QtWidgets.QPushButton):
     def drawHoverBackground(self, painter:QtGui.QPainter):
         # print(f"{self.__class__.__name__}.drawHoverBackground: self._newLook_ = {self._newLook_}")
         if self._newLook_:
-            backgroundColor = self.palette().color(QtGui.QPalette.AlternateBase)
+            # backgroundColor = self.palette().color(QtGui.QPalette.AlternateBase)
+            backgroundColor = QtCore.Qt.transparent
         else:
             backgroundColor = self.palette().color(QtGui.QPalette.Highlight) if self.isHighlighted else QtCore.Qt.transparent
 
         if self._newLook_:
             option = QtWidgets.QStyleOptionButton()
+
             option.initFrom(self)
             option.features = QtWidgets.QStyleOptionButton.Flat
+
             if self.isHighlighted:
                 primitive = QtWidgets.QStyle.PE_PanelButtonCommand
+
             else:
                 primitive = QtWidgets.QStyle.PE_Widget
+
         else:
             if not self._active_ and self.isHighlighted:
                 backgroundColor.setAlpha(128)
+
             option = QtWidgets.QStyleOptionViewItem()
             option.initFrom(self)
             option.viewItemPosition = QtWidgets.QStyleOptionViewItem.OnlyOne
@@ -1327,14 +1333,18 @@ class UrlNavigatorButton(UrlNavigatorButtonBase):
         adjustedFont.setBold(len(self._subDir_) == 0)
         painter.setFont(adjustedFont)
 
-        buttonWidth = self.width()
-        preferredWidth = self.sizeHint().width()
+        # buttonWidth = self.width()
+        # preferredWidth = self.sizeHint().width()
 
-        if preferredWidth < self.minimumWidth():
-            preferredWidth = self.minimumWidth()
+        preferredWidth = max(self.sizeHint().width(), self.minimumWidth())
 
-        if buttonWidth > preferredWidth:
-            buttonWidth = preferredWidth
+        buttonWidth = min(self.width(), preferredWidth)
+
+        # if preferredWidth < self.minimumWidth():
+        #     preferredWidth = self.minimumWidth()
+
+        # if buttonWidth > preferredWidth:
+        #     buttonWidth = preferredWidth
 
         buttonHeight = self.height()
 
@@ -3342,8 +3352,9 @@ class UrlNavigator(QtWidgets.QWidget):
         return self._backgroundEnabled_
 
     @backgroundEnabled.setter
-    def backgroundEnabled(self, enabled:bool):
-        self._backgroundEnabled_ = enabled
+    def backgroundEnabled(self, enabled: bool):
+        self._backgroundEnabled_ = enabled is True
+        self.update()
 
     @property
     def newLook(self)->bool:
@@ -3356,7 +3367,7 @@ class UrlNavigator(QtWidgets.QWidget):
         for btn in list(filter(lambda x: issubclass(type(x), UrlNavigatorButtonBase), self.children())):
             btn.newLook = self._newLook_
 
-        self.backgroundEnabled = self._newLook_
+        # self.backgroundEnabled = self._newLook_
 
     def __del__(self):
         self._nav_p_._dropDownButton_.removeEventFilter(self)
@@ -3377,14 +3388,14 @@ class UrlNavigator(QtWidgets.QWidget):
         if self.backgroundEnabled:
             if self._nav_p_._editable_:
                 option.palette.setColor(QtGui.QPalette.Base, self.palette().alternateBase().color())
+
             self.style().drawPrimitive(QtWidgets.QStyle.PE_FrameLineEdit, option, painter, self)
 
-        else:
-            if self._nav_p_._editable_:
-                if self.newLook:
-                    self.style().drawPrimitive(QtWidgets.QStyle.PE_FrameLineEdit, option, painter, self)
-                else:
-                    super().paintEvent(evt)
+        elif self._nav_p_._editable_ and self.newLook:
+            self.style().drawPrimitive(QtWidgets.QStyle.PE_FrameLineEdit, option, painter, self)
+                # else:
+                #     super().paintEvent(evt)
+        super().paintEvent(evt)
 
     def locationUrl(self, historyIndex:int = -1) -> QtCore.QUrl:
         return self._nav_p_._coreUrlNavigator_.locationUrl(historyIndex)

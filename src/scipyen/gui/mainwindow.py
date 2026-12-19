@@ -702,6 +702,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
     _defaultNewNavigatorLook_:bool = False
 
+    _defaultNavigatorBackgroundEnabled_: bool = True
+
     _defaultUseNativeMenuBar:bool = True
 
     _defaultFileSystemViewMode_:str  = "Tree"
@@ -1303,6 +1305,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         self._fileSystemListTreeColumnModeIconSize_ = self._defaultIconSize_
         self._fileSystemIconModeIconSize_ = self._defaultIconModeIconSize_
         self._newNavigatorLook_ = self._defaultNewNavigatorLook_
+        self._navigatorWithBackground_ = self._defaultNavigatorBackgroundEnabled_
         self._fileNamesFiltersHides_:bool = False
         self._toolButtonStyle_:int = QtCore.Qt.ToolButtonFollowStyle.value
 
@@ -1753,8 +1756,25 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             self.actionUse_New_Navigator_Look.setChecked(self.navigator.newLook)
 
     @Slot(bool)
-    def _slot_newNavigatorLook(self, val:bool) -> None:
+    def _slot_newNavigatorLook(self, val: bool) -> None:
         self.useNewNavigatorLook = val is True
+
+    @property
+    def navigatorWithBackground(self) -> bool:
+        return self._navigatorWithBackground_
+
+    @markConfigurable("NavigatorBackgroundEnabled")
+    @navigatorWithBackground.setter
+    def navigatorWithBackground(self, val: bool):
+        self._navigatorWithBackground_ = val is True
+        self.navigator.backgroundEnabled = self._navigatorWithBackground_
+
+        with qtutils.SignalBlocker(self.actionShow_Navigator_Background):
+            self.actionShow_Navigator_Background.setChecked(self.navigator.backgroundEnabled)
+
+    @Slot(bool)
+    def _slot_navigatorShowsBackground(self, val: bool) -> None:
+        self.navigatorWithBackground = val is True
 
     @property
     def useNativeMenuBar(self) -> bool:
@@ -6699,6 +6719,9 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         self.actionUse_New_Navigator_Look.setChecked(self._newNavigatorLook_)
         self.actionUse_New_Navigator_Look.toggled.connect(self._slot_newNavigatorLook)
+
+        self.actionShow_Navigator_Background.setChecked(self._navigatorWithBackground_)
+        self.actionShow_Navigator_Background.toggled.connect(self._slot_navigatorShowsBackground)
 
         self.actionUseShellAutomagic.toggled.connect(self._slot_UseShellAutomagic)
 
