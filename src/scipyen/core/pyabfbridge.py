@@ -4062,24 +4062,24 @@ See also ``dacEpochsToNeoEpoch`` and ``getEpochsTable`` with ``asNeoEpoch = True
         return neo.Epoch(times = [t0], durations = [t1],
                          labels = [epoch.letter], name = name,
                          axis = dac.name, sweep = sweep,
-                         epochType = epoch.type, units = t0.units,
-                         epochLetter = epoch.letter,
-                         epochNumber = epoch.number,
-                         epochDACs = self.getDACsForEpoch(epoch),
-                         epochCurrentLevel = self.getEpochLevel(epoch, dac, sweep),
-                         epochFirstLevel = epoch.firstLevel,
-                         epochDeltaLevel = epoch.deltaLevel,
-                         epochFirstDuration = epoch.firstDuration,
-                         epochDeltaDuration = epoch.deltaDuration,
-                         epochPulseCount = self.getEpochPulseCount(epoch, dac, sweep),
-                         epochPulsePeriod = self.getEpochPulsePeriod(epoch, dac, samples=False),#, sweep),
-                         epochPulseTimes = self.getEpochPulseTimes(epoch, dac, sweep),
-                         epochPulseWidth = self.getEpochPulseWidth(epoch, dac, samples=False),#, sweep),
+                         type = epoch.type, units = t0.units,
+                         letter = epoch.letter,
+                         number = epoch.number,
+                         DACs = self.getDACsForEpoch(epoch),
+                         currentLevel = self.getEpochLevel(epoch, dac, sweep),
+                         firstLevel = epoch.firstLevel,
+                         deltaLevel = epoch.deltaLevel,
+                         firstDuration = epoch.firstDuration,
+                         deltaDuration = epoch.deltaDuration,
+                         # finalDuration = self.getEpochDuration(epoch, dac, self.nSweeps-1, samples = False)
+                         pulseCount = self.getEpochPulseCount(epoch, dac, sweep),
+                         pulsePeriod = self.getEpochPulsePeriod(epoch, dac, samples=False),#, sweep),
+                         pulseTimes = self.getEpochPulseTimes(epoch, dac, sweep),
+                         pulseWidth = self.getEpochPulseWidth(epoch, dac, samples=False),#, sweep),
                          digital = self.getEpochDigitalPattern(epoch.epochNumber,
                                                                self.getIsAlternateDigital(sweep, dac)))
 
-    def getIsAlternateDigital(self, sweep:int = 0, /,
-                       dac:typing.Optional[typing.Union[ABFOutputConfiguration, int, str]]=None) -> bool:
+    def getIsAlternateDigital(self, sweep:int = 0, /, dac: ABFOutputConfiguration | int | str | None = None) -> bool:
         r"""Tests if the specified DAC is used for alternate DIG output on a given sweep"""
         actualOutput = dac is None
         dac, _= self.check_DAC_Epoch(dac, None)
@@ -4121,13 +4121,13 @@ See also ``dacEpochsToNeoEpoch`` and ``getEpochsTable`` with ``asNeoEpoch = True
 
         return isAlternateDigital
 
-    def getEpochForDAC(self, epochIndex:typing.Union[str, int], /,
-                       dac:typing.Optional[typing.Union[ABFOutputConfiguration, int, str]]=None,
+    def getEpochForDAC(self, epochIndex: str | int, /,
+                       dac: ABFOutputConfiguration | int | str | None =None,
                        sweep:int = 0,
                        holding:bool=True,
                        fromRunStart:bool=False,
                        asNeoEpoch:bool=False,
-                       ) -> typing.Optional[ABFEpoch | neo.Epoch] :
+                       ) -> ABFEpoch | neo.Epoch :
 
         r"""Return an epoch specified by its *index* or *name*
 
@@ -4141,12 +4141,13 @@ See also ``dacEpochsToNeoEpoch`` and ``getEpochsTable`` with ``asNeoEpoch = True
             return self.getNeoEpoch(epoch, dac, sweep, holding, fromRunStart)
 
     def getEpochsTable(self, sweep:int = 0, /,
-                       dac:typing.Optional[typing.Union[ABFOutputConfiguration, int, str]]=None,
-                       includeDigitalPattern:bool=True,
-                       holding:bool=True,
-                       fromRunStart:bool=False,
-                       asNeoEpoch:bool=False,
-                       ) -> typing.Optional[pd.DataFrame | neo.Epoch] :
+                       dac: ABFOutputConfiguration | int | str | None = None,
+                       includeDigitalPattern: bool = True,
+                       holding: bool = True,
+                       fromRunStart: bool = False,
+                       asNeoEpoch: bool = False,
+                       identifyDIGBanks: bool = False,
+                       ) -> pd.DataFrame | neo.Epoch :
         r"""Returns the Epochs Description table for a specific DAC.
 
 .. |nbsp| unicode:: 0xA0
@@ -4277,18 +4278,26 @@ See also dacEpochsToNeoEpoch and getNeoEpoch
 
         if asNeoEpoch:
             # convert *all* epochs to neo.Epoch
-            labels = list(map(lambda e: e.name, dac.epochs))
+            labels = [e.name for e in dac.epochs]
 
-            times, durations = zip(*list(map(lambda e: self.getEpochStartStop(e, dac, sweep, holding=holding,
-                                                                              fromRunStart=fromRunStart),
-                                             dac.epochs)))
-            etypes = list(map(lambda e: e.type, dac.epochs))
+            times, durations = zip(*[self.getEpochStartStop(
+                e, dac, sweep, holding=holding, fromRunStart=fromRunStart) for e in dac.epochs])
+
+            abfEpochs = {e.letter: {
+                "type": e.type,
+                "letter": e.letter,
+                "number": e.number,
+                "DACs": self.getDACsForEpoch(e),
+                } for e in dac.epochs
+                }
+            # etypes = [e.type for e in dac.epochs]
 
 
             result = neo.Epoch(times=times, durations=durations, labels=labels,
                              name = f"{dac.name} Epochs in sweep {sweep}",
                              units = times[0].units,
-                             epochTypes = etypes)#, digital = digPatterns)
+                             axis = dac.name, sweep = sweep,
+                             abfEpochs = abfEpochs)
 
         else:
             if includeDigitalPattern:
@@ -4317,7 +4326,6 @@ See also dacEpochsToNeoEpoch and getNeoEpoch
             result = dict()
 
         for i, epoch in enumerate(dac.epochs):
-
             myDac = dac # allocate early — use the given dac
 
             # would an alt output be output for this sweep?
@@ -4385,15 +4393,48 @@ See also dacEpochsToNeoEpoch and getNeoEpoch
             pulseCount = 0 if pulsePeriod == 0. else int(np.ceil(duration/pulsePeriod))
             finalPulseCount = 0 if pulsePeriod == 0. else int(np.ceil(finalDuration/pulsePeriod))
 
+            if asNeoEpoch:
+                # if "abfEpochs" not in result.annotations:
+                #     result.annotations["abfEpochs"] = {}
+                #
+                # if epoch.letter not in result.annotations["abfEpochs"]:
+                #     result.annotations["abfEpochs"][epoch.letter] = {}
+                epochParams = {
+                    "currentLevel": self.getEpochLevel(epoch, dac, sweep),
+                    "firstLevel": epoch.firstLevel,
+                    "deltaLevel": epoch.deltaLevel,
+                    "firstDuration": epoch.firstDuration,
+                    "deltaDuration": deltaDuration,
+                    # "finalDuration": finalDuration,
+                    "pulseCount": self.getEpochPulseCount(epoch, dac, sweep),
+                    "pulsePeriod": self.getEpochPulsePeriod(epoch, dac, samples=False),
+                    "pulseTimes": self.getEpochPulseTimes(epoch, dac, sweep),
+                    "pulseWidth": self.getEpochPulseWidth(epoch, dac, samples=False)
+                    }
+                result.annotations["abfEpochs"][epoch.letter].update(epochParams)
+
             if includeDigitalPattern:
                 if asNeoEpoch:
-                    if "digital" not in result.annotations:
-                        result.annotations["digital"] = list()
+                    # if "abfEpochs" not in result.annotations:
+                    #     result.annotations["abfEpochs"] = {}
+                    #
+                    # if epoch.letter not in result.annotations["abfEpochs"]:
+                    #     result.annotations["abfEpochs"][epoch.letter] = {}
 
-                    result.annotations["digital"].append({epoch.letter:
-                                                              {"bank 0": epochDigPattern[0],
-                                                               "bank 1": epochDigPattern[1]}
-                                                         })
+                    if identifyDIGBanks:
+                        result.annotations["abfEpochs"][epoch.letter]["digital"] = {"bank 0": epochDigPattern[0],
+                                                                                    "bank 1": epochDigPattern[1]}
+                    else:
+                        result.annotations["abfEpochs"][epoch.letter]["digital"] = epochDigPattern
+
+                    # if "digital" not in result.annotations:
+                    #     result.annotations["digital"] = []
+                    #
+                    # result.annotations["digital"].append({epoch.letter:
+                    #                                           {"bank 0": epochDigPattern[0],
+                    #                                            "bank 1": epochDigPattern[1]}
+                    #                                      })
+
                 else:
                     epValues = [myEpoch.typeName, myEpoch.firstLevel,
                                 myEpoch.deltaLevel, myEpoch.firstDuration,

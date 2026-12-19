@@ -157,10 +157,10 @@ import os  # noqa: I001
 # import sys
 import collections
 import traceback
-import datetime
+# import datetime
 import numbers
 import inspect
-import itertools
+# import itertools
 import functools
 from functools import singledispatch
 import warnings
@@ -170,8 +170,9 @@ import types
 # import re as _re
 # from enum import Enum, IntEnum
 # from abc import ABC
-import dataclasses
-from dataclasses import (dataclass, MISSING)
+# import dataclasses
+# from dataclasses import (dataclass, MISSING)
+from dataclasses import MISSING
 #### END core python modules
 
 #### BEGIN 3rd party modules
@@ -183,18 +184,18 @@ from dataclasses import (dataclass, MISSING)
 import numpy as np
 import quantities as pq
 import neo
-from neo.core.objectlist import ObjectList as NeoObjectList
-import h5py
+# from neo.core.objectlist import ObjectList as NeoObjectList
+# import h5py
 import pandas as pd
-from tribool import Tribool
-from treelib import (Tree, Node)
+# from tribool import Tribool
+# from treelib import (Tree, Node)
 # import pyabf
 
 from scipy import optimize
 
 # import qtpy
-from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, )
-from qtpy.QtCore import (Signal, Slot, Property,)
+from qtpy import (QtCore, QtGui, QtWidgets)#, QtXml, QtSvg, QtNetwork, )
+from qtpy.QtCore import Slot # (Signal, Slot, Property,)
 __has_PySide6__ = False
 __has_PyQt6__ = False
 # __has_sip__ = False
@@ -211,7 +212,7 @@ else:
     if os.environ["QT_API"] == "pyqt6":
         __has_PyQt6__ = True
 
-    # from qtpy import sip # noqa
+    # from qtpy import sip
     # from qtpy.uic import loadUiType
     QAction = QtWidgets.QAction
     QActionGroup = QtWidgets.QActionGroup
@@ -219,7 +220,7 @@ else:
     # __has_sip__ = True
 
 
-import matplotlib as mpl
+import matplotlib as mpl  # noqa: I001
 import psygnal
 # from core.pyqtgraph_patch import pyqtgraph as pg
 #### END 3rd party modules
@@ -259,7 +260,7 @@ from core.scipyen_quantities import (unitsConvertible, checkTimeUnits,
                              checkRescale)
 import core.pyabfbridge as pab
 
-from core.deferredmeasures import * # noqa
+from core.deferredmeasures import *
 
 from gui.cursors import (DataCursor, SignalCursor, SignalCursorTypes)
 
@@ -272,7 +273,7 @@ from ephys.ephys_protocol import ElectrophysiologyProtocol
 
 
 if __debug__:
-    global __debug_count__
+    global __debug_count__  # noqa: PLW0604
 
     __debug_count__ = 0
 
@@ -323,7 +324,7 @@ class EphysDataListener(QtCore.QObject): # FIXME 2026-06-13 22:05:16 Not used ?!
     Dynamically constructs and augments neo.Block data as
     axon files are created in the current working directory
     """
-    def __init__(self, scipyenWindow, data:typing.Optional[neo.Block]=None):
+    def __init__(self, scipyenWindow, data: neo.Block | None = None):
         super().__init__(parent=scipyenWindow)
         self.scipyenWindow=scipyenWindow
         self.currentDir = os.getcwd()
@@ -338,7 +339,7 @@ class EphysDataListener(QtCore.QObject): # FIXME 2026-06-13 22:05:16 Not used ?!
     @Slot(object)
     def slot_filesRemoved(self, removedItems):
         print(f"{self.__class__.__name__}.slot_filesRemoved {removedItems}")
-        pass
+        # pass
 
     @Slot(object)
     def slot_filesChanged(self, changedItems):
@@ -348,14 +349,14 @@ class EphysDataListener(QtCore.QObject): # FIXME 2026-06-13 22:05:16 Not used ?!
     @Slot(object)
     def slot_filesNew(self, newItems):
         print(f"{self.__class__.__name__}.slot_filesNew {newItems}")
-        pass
+        # pass
 
 class Analysis(BaseScipyenData): # TODO 2026-05-31 21:15:19
     r"""TODO Finalize me !!!
     See deferredmeasures !
     """
     _data_attributes_ = (
-        ("measurements", list, list()),     # list of time-varying measurements, by default is empty
+        ("measurements", list, []),     # list of time-varying measurements, by default is empty
                                             # e.g., EPSP amplitude(s), fEPSP slope(s), RS, Rin, DC
                                             # NOTE: even though some parameters such
                                             # as Rin, DC, etc are not pathway specific,
@@ -387,7 +388,7 @@ def checkCrossTalk(val:dict) -> bool:
     else:
         return False
 
-def validatePAxS(val:dict):
+def validatePAxS(val: dict):
     if not isinstance(val, dict):
         return False
 
@@ -398,10 +399,12 @@ def validatePAxS(val:dict):
     #     not all(isinstance(v, tuple) and all(isinstance(x, SynapticPathway) for x in v) for v in val.values()):
     #     raise ValueError("Argument must map ints or tuples of int keys to tuples of SynapticPathway objects")
 
-    keys = list(val.keys())
+    keys = list(val) #list(val.keys())
 
-    int_keys = list(filter(lambda x: isinstance(x, int), keys))
-    tuple_keys = list(filter(lambda x: isinstance(x, tuple) and len(x)==2 and all(isinstance (v, int) for v in x), keys))
+    int_keys = [x for x in val if isinstance(x, int)] # list(filter(lambda x: isinstance(x, int), keys))
+    # int_keys = list(filter(lambda x: isinstance(x, int), keys))
+    tuple_keys = [x for x in val if (isinstance(x, tuple) and len(x)==2 and all(isinstance (v, int) for v in x))] # list(filter(lambda x: isinstance(x, tuple) and len(x)==2 and all(isinstance (v, int) for v in x), keys))
+    # tuple_keys = list(filter(lambda x: isinstance(x, tuple) and len(x)==2 and all(isinstance (v, int) for v in x), keys))
 
     if len(int_keys + tuple_keys) != len(val):
         return False
@@ -410,10 +413,12 @@ def validatePAxS(val:dict):
 
     OK_vals = list(filter(lambda x: isinstance(x, tuple) and (all(isinstance(v, SynapticPathway) for v in x) if len(x) else True), values ))
 
-    if len(OK_vals) != len(values):
-        return False
+    return len(OK_vals) == len(values)
 
-    return True
+    # if len(OK_vals) != len(values):
+    #     return False
+    #
+    # return True
 
 def checkClampMode(clampMode:ClampMode, signal: neo.AnalogSignal | DataSignal,
                    command: neo.AnalogSignal | DataSignal | pq.Quantity | numbers.Number) -> tuple:
@@ -645,7 +650,7 @@ def isiFrequency(data: typing.Sequence | collections.abc.Iterable,
 @singledispatch
 def mid_point(loc: object,
               outer: bool = True):
-    r"""Mid point across a location object, within a signal's domain.
+    r"""Linearly interpolated value of a signal at the mid point across a location object (or between two location objects).
 
 .. |nbsp| unicode:: 0xA0
    :trim:
@@ -690,7 +695,7 @@ def _mid_point_(loc: typing.Sequence[numbers.Number] | typing.Sequence[pq.Quanti
         loc = (min(loc), max(loc))
         return loc[0] + (loc[1]-loc[0])/2
 
-    elif all(isinstance(l, (tuple, list, collections.deque)) and all(isinstance(ll, (numbers.Number, pq.Quantity)) for ll in l) for l in loc): # noqa
+    elif all(isinstance(l, (tuple, list, collections.deque)) and all(isinstance(ll, (numbers.Number, pq.Quantity)) for ll in l) for l in loc):
         if outer:
             t0, t1 = min(loc[0][0], loc[-1][-1]), max(loc[0][0], loc[-1][-1])
             return t0 + (t1-t0)/2
@@ -819,7 +824,7 @@ def _get_location_boundary_(loc: typing.Sequence[numbers.Number] | typing.Sequen
 @get_location_boundary.register(neo.Epoch)
 @get_location_boundary.register(DataZone)
 @get_location_boundary.register(Interval)
-def _get_location_boundary_(loc: neo.Epoch | DataZone | Interval,
+def _get_location_boundary_(loc: neo.Epoch | DataZone | Interval, # noqa: F811
                        start: bool, outer: bool = True
                    ) -> numbers.Number | pq.Quantity | typing.Sequence[numbers.Number] | typing.Sequence[pq.Quantity]:
     get_boundary = lambda i: (
@@ -845,7 +850,7 @@ def _get_location_boundary_(loc: neo.Epoch | DataZone | Interval,
 
 @get_location_boundary.register(DataCursor)
 @get_location_boundary.register(SignalCursor)
-def _get_location_boundary_(loc: DataCursor | SignalCursor, start: bool, _: bool = True
+def _get_location_boundary_(loc: DataCursor | SignalCursor, start: bool, _: bool = True # noqa: F811
                    ) -> numbers.Number | pq.Quantity | typing.Sequence[numbers.Number] | typing.Sequence[pq.Quantity]:
 
     if isinstance(loc, SignalCursor):
@@ -1456,33 +1461,19 @@ def signal_average(loc, signal, /, channel = None):# , relative = True):
 
 @singledispatch
 def signal_slice(loc, signal, /, channel = None,
-                 outer: bool = True) -> typing.Union[neo.AnalogSignal,
-                                                        DataSignal]:
-                 # relative: bool = True) -> typing.Union[neo.AnalogSignal,
-                 #                                        DataSignal]:
+                 outer: bool = True) -> neo.AnalogSignal | DataSignal:
     raise NotImplementedError(f"Locations of type {type(loc).__name__} are not supported")
 
 @signal_slice.register(types.NoneType)
 def _signal_slice_(loc: types.NoneType, signal, /, channel = None,
-                 outer: bool = True) -> typing.Union[neo.AnalogSignal,
-                                                        DataSignal]:
+                 outer: bool = True) -> neo.AnalogSignal | DataSignal:
     return signal
 
-@signal_slice.register(DeferredSignalMeasure) # noqa
+@signal_slice.register(DeferredSignalMeasure)
 @signal_slice.register(types.FunctionType)
 @signal_slice.register(functools.partial)
-def _signal_slice_(loc: typing.Union[DeferredSignalMeasure, # noqa
-                                    typing.Callable,
-                                    types.FunctionType,
-                                    functools.partial,
-                                   ],
-                 signal, /,
-                 channel = None,
-                 outer: bool = True,
-                 ) -> typing.Union[neo.AnalogSignal,
-                                                        DataSignal]:
-                 # relative: bool = True) -> typing.Union[neo.AnalogSignal,
-                 #                                        DataSignal]:
+def _signal_slice_(loc: DeferredSignalMeasure | typing.Callable | types.FunctionType | functools.partial,  # noqa: F811
+                 signal, /, channel = None, outer: bool = True) -> neo.AnalogSignal | DataSignal:
 
     loc = loc(signal)
     return slice_signal(loc, signal)
@@ -1491,19 +1482,17 @@ def _signal_slice_(loc: typing.Union[DeferredSignalMeasure, # noqa
 @signal_slice.register(tuple)
 @signal_slice.register(list)
 @signal_slice.register(collections.deque)
-# def _signal_slice_(loc: typing.Union[list, tuple, collections.deque], signal, /,
-def _signal_slice_(loc: typing.Union[typing.Sequence[numbers.Number],
+def _signal_slice_(loc: typing.Union[typing.Sequence[numbers.Number],  # noqa: F811,UP007
                                       typing.Sequence[pq.Quantity],
-                                      DeferredSignalMeasure, # noqa
+                                      DeferredSignalMeasure,
                                       typing.Callable,
                                       types.FunctionType,
                                       functools.partial,
-                                      typing.Sequence[pq.Quantity],
                                       typing.Sequence[DeferredSignalMeasure],
                                       typing.Sequence[types.FunctionType],
                                       typing.Sequence[functools.partial],
                                       typing.Sequence[
-                                                        typing.Union[
+                                                        typing.Union[  # noqa: UP007
                                                             numbers.Number,
                                                             pq.Quantity,
                                                             DeferredSignalMeasure,
@@ -1512,17 +1501,7 @@ def _signal_slice_(loc: typing.Union[typing.Sequence[numbers.Number],
                                                             ]
                                                      ],
                                       types.NoneType],
-                   signal, /,
-                   channel = None,
-                   outer: bool = True,
-                   ) -> typing.Union[neo.AnalogSignal,
-                                                        DataSignal]:
-                   # relative: bool = True) -> typing.Union[neo.AnalogSignal,
-                   #                                      DataSignal]:
-
-    # if isinstance(loc, typing.Callable):
-    #     loc = loc(signal)
-    #     return slice_signal(loc, signal, channel, outer, relative)
+                   signal, /, channel = None, outer: bool = True, ) -> neo.AnalogSignal | DataSignal:
 
     if len(loc) != 2:
         raise ValueError("Expecting a sequence of two elements")
@@ -1544,22 +1523,15 @@ def _signal_slice_(loc: typing.Union[typing.Sequence[numbers.Number],
         t1 = t1_
 
     if all(isinstance(x, numbers.Number) for x in (t0,t1)):
-        t0,t1 = tuple(map(lambda x: x*signal.times.units), (t0,t1))
+        t0,t1 = tuple(x*signal.times.units for x in (t0, t1))
+        # t0,t1 = tuple(map(lambda x: x*signal.times.units), (t0,t1))
 
     elif not all(isinstance(x, pq.Quantity) and x.size==1 for x in (t0,t1)):
         raise ValueError("Expecting a pair of floats or scalar Quantity objects")
 
-    # print(f"\n***\n_signal_slice_ t0 = {t0}, t1 = {t1}")
-
-    # if relative:
-    #     # t0, t1 = adjust_time_relative_to_signal(signal, t0, t1)
-    #     t0 = adjust_time_relative_to_signal(signal, t0)
-    #     t1 = adjust_time_relative_to_signal(signal, t1)
-
-    # print(f"\n\t_signal_slice_ adjusted t0 = {t0}, t1 = {t1}\n***\n")
-
     # ensure all are scalars (i.e. arrays with ndim = 0) an sorted in ascending order
-    t0, t1 = sorted(tuple(map(lambda x: x.flatten()[0], (t0, t1))))
+    t0, t1 = sorted([x.flatten()[0] for x in (t0, t1)])
+    # t0, t1 = sorted(tuple(map(lambda x: x.flatten()[0], (t0, t1))))
 
     # print(f"t0 = {t0}, t1 = {t1}")
 
@@ -1573,12 +1545,10 @@ def _signal_slice_(loc: typing.Union[typing.Sequence[numbers.Number],
 @signal_slice.register(Interval)
 @signal_slice.register(DataCursor)
 @signal_slice.register(SignalCursor)
-def _signal_slice_(loc: typing.Union[neo.Epoch, DataZone, Interval,
-                                     DataCursor, SignalCursor], signal, /,
+def _signal_slice_(loc: neo.Epoch | DataZone | Interval | DataCursor | SignalCursor, signal, /,  # noqa: F811
                    channel = None,
                    outer: bool = True,
-                   ) -> typing.Union[neo.AnalogSignal,
-                                                        DataSignal]:
+                   ) -> neo.AnalogSignal | DataSignal:
                    # relative: bool = True) -> typing.Union[neo.AnalogSignal,
                    #                                      DataSignal]:
     t0 = get_location_boundary(loc, True, outer) #+ signal.t_start
@@ -1612,17 +1582,10 @@ See signal_chord_slope2() for a verison taking two locations.
     slope = lambda x0, x1, y0, y1: (y1-y0) / (t1-t0)
 
     if all(isinstance(t, pq.Quantity) for t in (t0,t1)):
-        # if relative:
-        #     # t0, t1 = adjust_time_relative_to_signal(signal, t0, t1)
-        #     t0 = adjust_time_relative_to_signal(signal, t0)
-        #     t1 = adjust_time_relative_to_signal(signal, t1)
-
         if t1 == t0:
             raise ValueError(f"The signal slice between t0 = {t0} and t1 = {t1} has zero length")
 
-        v0, v1 = list(map(lambda x: neoutils.get_sample_at_domain_value(signal, x), (t0, t1)))
-
-        # print(f"signal_chord_slope: t0 = {t0}, t1 = {t1}, v0 = {v0}, v1 = {v1}")
+        v0, v1 = [neoutils.get_sample_at_domain_value(signal, x) for x in (t0, t1)]
 
         ret = slope(t0, t1, v0, v1).simplified
 
@@ -1633,33 +1596,42 @@ See signal_chord_slope2() for a verison taking two locations.
 
     elif all(isinstance(t, typing.Sequence) for t in (t0, t1)):
         if relative:
-            t0, t1 = zip(*list(map(lambda xx: adjust_time_relative_to_signal(signal, *xx),
-                                  zip(t0, t1))))
+            t0, t1 = zip(*[adjust_time_relative_to_signal(signal, *xx) for xx in zip(t0,t1)])
 
-        eqtimes = list(filter(lambda x: x[1][0] == x[1][1],
-                              enumerate(zip(t0, t1))
-                              )
-                      )
+            # t0, t1 = zip(*list(map(lambda xx: adjust_time_relative_to_signal(signal, *xx),
+            #                       zip(t0, t1))))
+
+        eqtimes = [x for x in enumerate(zip(t0, t1)) if x[1][0] == x[1][1]]
+
+        # eqtimes = list(filter(lambda x: x[1][0] == x[1][1],
+        #                       enumerate(zip(t0, t1))
+        #                       )
+        #               )
 
         if len(eqtimes):
-            raise ValueError(f"The following coordinate pairs would result in zero-length arrays: {list(map(lambda x: x[1], eqtimes))}")
+            raise ValueError(f"The following coordinate pairs would result in zero-length arrays: {[x[1] for x in eqtimes]}")
+            # raise ValueError(f"The following coordinate pairs would result in zero-length arrays: {list(map(lambda x: x[1], eqtimes))}")
 
-        v0, v1 = zip(
-                        *list(
-                                map(lambda xx: tuple(
-                                                        map(
-                                                                lambda x: neoutils.get_sample_at_domain_value(signal, x),
-                                                                xx
-                                                            )
-                                                     ),
-                                    zip(t0, t1))
-                              )
-                     )
+        v0, v1 = zip(*[((neoutils.get_sample_at_domain_value(signal, x) for x in xx) for xx in zip(t0,t1))])
+
+        # v0, v1 = zip(
+        #                 *list(
+        #                         map(lambda xx: tuple(
+        #                                                 map(
+        #                                                         lambda x: neoutils.get_sample_at_domain_value(signal, x),
+        #                                                         xx
+        #                                                     )
+        #                                              ),
+        #                             zip(t0, t1))
+        #                       )
+        #              )
 
         if isinstance(channel, int):
-            return list(map(lambda x: slope(*x).simplified[:,channel], zip(t0, t1, v0, v1)))
+            return [slope(*x).simplified[:,channel] for x in zip(t0, t1, v0, v1)]
+            # return list(map(lambda x: slope(*x).simplified[:,channel], zip(t0, t1, v0, v1)))
         else:
-            return list(map(lambda x: slope(*x).simplified, zip(t0, t1, v0, v1)))
+            return [slope(*x).simplified for x in zip(t0, t1, v0, v1)]
+            # return list(map(lambda x: slope(*x).simplified, zip(t0, t1, v0, v1)))
 
 def signal_chord_slope2(loc0, loc1, signal, /, channel = None): #, relative = True):
     r"""Calculates signal chord slope between the mid-points of two locations.
@@ -1739,11 +1711,11 @@ Best used with two DataCursor or two SignalCursor objects.
     # print(f"signal_chord_slope2: t0 = {t0}, t1 = {t1}")
 
     if isinstance(channel, int):
-        y0, y1 = tuple(map(lambda x: signal[signal.time_index(x), channel], (t0, t1)))
-        # y0, y1 = tuple(map(lambda x: neoutils.get_sample_at_domain_value(signal[:channel], x), (t0, t1)))
+        y0, y1 = tuple(signal[signal.time_index(x), channel] for x in  (t0, t1))
+        # y0, y1 = tuple(map(lambda x: signal[signal.time_index(x), channel], (t0, t1)))
     else:
-        y0, y1 = tuple(map(lambda x: signal[signal.time_index(x)], (t0, t1)))
-        # y0, y1 = tuple(map(lambda x: neoutils.get_sample_at_domain_value(signal, x), (t0, t1)))
+        y0, y1 = tuple(signal[signal.time_index(x)] for x in (t0, t1))
+        # y0, y1 = tuple(map(lambda x: signal[signal.time_index(x)], (t0, t1)))
 
     # print(f"{signal_chord_slope2} -> y0 = {y0}, y1 = {y1}")
 
@@ -1784,13 +1756,15 @@ def epoch_reduce(func:types.FunctionType,
 
     # make sure sub-intervals are monotonically increasing
     if isinstance(epoch, (neo.Epoch, DataZone)):
-        intervals = list(sorted(list(map(lambda k: epoch[k], range(epoch.size))),
-                                key = lambda i: i.times))
+        intervals = sorted((epoch[k] for k in range(epoch.size)), key = lambda i: i.times)
+        # intervals = list(sorted(list(map(lambda k: epoch[k], range(epoch.size))),
+        #                         key = lambda i: i.times))
     else:
-        intervals = list(sorted(list(map(lambda k: epoch[k], range(epoch.size))),
-                                key = lambda i: i.t0))
+        intervals = sorted((epoch[k] for k in range(epoch.size)), key = lambda i: i.t0)
+        # intervals = list(sorted(list(map(lambda k: epoch[k], range(epoch.size))),
+        #                         key = lambda i: i.t0))
 
-    result = list()
+    result = []
 
     for i in intervals:
         if isinstance(i, Interval):
@@ -1813,7 +1787,7 @@ def epoch_reduce(func:types.FunctionType,
             ret = signal[signal.time_index(t0),:]
 
         elif t0 > t1:
-            raise ValueError(f"The interval cannot have negative size")
+            raise ValueError("The interval cannot have negative size")
         else:
             # print(f"t0 = {t0}, t1 = {t1}")
             ret = func(signal.time_slice(t0,t1), axis=0)
@@ -1829,11 +1803,9 @@ def epoch_reduce(func:types.FunctionType,
     return np.vstack(result)# * signal.units
 
 def interval_reduce(func:typing.Callable,
-                    signal: typing.Union[neo.AnalogSignal, DataSignal],
-                    interval: typing.Union[neo.Epoch, DataZone, Interval],
-                    channel:typing.Optional[int] = None,
-                    ) -> pq.Quantity:
-                    # duration:bool=False) -> pq.Quantity:
+                    signal: neo.AnalogSignal | DataSignal,
+                    interval: neo.Epoch | DataZone | Interval,
+                    channel: int | None = None) -> pq.Quantity:
     r"""Alias to epoch_reduce
 
 .. |nbsp| unicode:: 0xA0
@@ -2151,11 +2123,10 @@ def cursor_slice(signal: typing.Union[neo.AnalogSignal, DataSignal],
 # @singledispatch
 # def signal_reduce(loc:)
 
-def cursor_reduce(func:types.FunctionType,
-                  signal: typing.Union[neo.AnalogSignal, DataSignal],
-                  cursor: typing.Union[SignalCursor, tuple, DataCursor, Interval],
-                  channel: typing.Optional[int] = None,
-                  relative:bool = True) -> pq.Quantity:
+def cursor_reduce(func: types.FunctionType,
+                  signal: neo.AnalogSignal | DataSignal,
+                  cursor: SignalCursor | tuple | DataCursor | Interval,
+                  channel: int | None = None, relative:bool = True) -> pq.Quantity:
     r"""Calculates reduced signal values (e.g. min, max, median etc) across a cursor's window.
 
     The reduced signal value is the value calculated by the `func` parameter
@@ -2279,9 +2250,9 @@ def cursor_reduce(func:types.FunctionType,
 
     return ret
 
-def adapt_coordinate_to_lower_boundary(val: typing.Union[numbers.Number, np.ndarray, pq.Quantity],
-                        old: typing.Union[numbers.Number, np.ndarray, pq.Quantity],
-                        new: typing.Union[numbers.Number, np.ndarray, pq.Quantity]):
+def adapt_coordinate_to_lower_boundary(val: numbers.Number | np.ndarray | pq.Quantity,
+                        old: numbers.Number | np.ndarray | pq.Quantity,
+                        new: numbers.Number | np.ndarray | pq.Quantity):
     r"""
 
 Parameters:
@@ -2320,37 +2291,19 @@ Coordinate adapted to the new domain boundary
     return ret
 
 @singledispatch
-def adapt_location_to_lower_domain_bounds(obj, old: typing.Union[
-                                        numbers.Number,
-                                        np.ndarray,
-                                        pq.Quantity
-                                        ],
-        new: typing.Union[numbers.Number,
-                          np.ndarray,
-                          pq.Quantity
-                          ]
-        ) -> object:
+def adapt_location_to_lower_domain_bounds(obj, old: numbers.Number | np.ndarray | pq.Quantity,
+        new: numbers.Number | np.ndarray | pq.Quantity) -> object:
     # print(f"\nadapt_location_to_lower_domain_bounds[{type(obj).__name__}]: old = {old}, new = {new}\n")
     raise NotImplementedError(f"adapt_location_to_lower_domain_bounds does not support {type(obj).__name__} location type ")
 
 @adapt_location_to_lower_domain_bounds.register(neo.Epoch)
 @adapt_location_to_lower_domain_bounds.register(DataZone)
-def _adapt_location_to_lower_domain_bounds_(obj: typing.Union[
-                                                            neo.Epoch, DataZone
-                                                            ],
+def _adapt_location_to_lower_domain_bounds_(obj: neo.Epoch | DataZone,
                                             old, new):
 
     # print(f"\nadapt_location_to_lower_domain_bounds[{type(obj).__name__}]: old = {old}, new = {new}\n")
 
-    new_times = list(
-        map(
-            lambda t: adapt_coordinate_to_lower_boundary(
-                t, old.flatten()[0], new.flatten()[0]
-                ),
-            obj.times
-            # list(obj.times)
-            )
-        )
+    new_times = [adapt_coordinate_to_lower_boundary(t, old.flatten()[0], new.flatten()[0]) for t in obj.times]
 
     # why not this ?!?
     # ret = obj.duplicate_with_new_data()
@@ -2372,18 +2325,9 @@ def _adapt_location_to_lower_domain_bounds_(obj: typing.Union[
 @adapt_location_to_lower_domain_bounds.register(neo.Event)
 @adapt_location_to_lower_domain_bounds.register(DataMark)
 @adapt_location_to_lower_domain_bounds.register(TriggerEvent)
-def _adapt_location_to_lower_domain_bounds_(obj: typing.Union[neo.Event, # noqa
-                                                              DataMark,
-                                                              TriggerEvent],
+def _adapt_location_to_lower_domain_bounds_(obj: neo.Event | DataMark | TriggerEvent,
                                             old, new):
-    new_times = list(
-        map(
-            lambda t: adapt_coordinate_to_lower_boundary(
-                t, old, new
-                ),
-            obj.times
-            )
-        )
+    new_times = [adapt_coordinate_to_lower_boundary(t, old, new) for t in obj.times]
 
     ret = type(obj)(times = new_times,
                     units = obj.units, labels = obj.labels,
@@ -3381,7 +3325,7 @@ def plot_signal_vs_signal(x: typing.Union[neo.AnalogSignal, neo.Segment, neo.Blo
 
 
 @safewrapper
-def plot_spike_waveforms(x: neo.SpikeTrain, figure: typing.Union[mpl.figure.Figure, type(None)] = None, new: bool = True, legend: bool = False):
+def plot_spike_waveforms(x: neo.SpikeTrain, figure: mpl.figure.Figure | None = None, new: bool = True, legend: bool = False):
     import matplotlib.pyplot as plt
 
     if not isinstance(x, neo.SpikeTrain):
@@ -4117,7 +4061,7 @@ def chordSlopeMeasure(*args, name:str="chord_slope", channel:int = 0, relative:b
         raise TypeError(f"Expecting DataCursor or SignalCursor objects in args; instead, got {args}")
 
 @singledispatch
-def durationMeasure(c0:typing.Union[DataCursor, SignalCursor], c1: typing.Union[DataCursor, SignalCursor],
+def durationMeasure(c0: DataCursor | SignalCursor, c1: DataCursor | SignalCursor,
                     name: str = "duration", relative: bool = True) -> DeferredSignalMeasure:
     r"""DeferredSignalMeasure factory for the distance between two locations in the signal.
     The locations are specified as two (vertical) SignalCursor or two DataCursor
@@ -4141,13 +4085,13 @@ def durationMeasure(c0:typing.Union[DataCursor, SignalCursor], c1: typing.Union[
 """
     return DeferredSignalMeasure(cursors_distance, (c0,c1), name, relative)
 
-def membraneTestVClampMeasure(base: typing.Union[DataCursor, SignalCursor],
-                              Rs: typing.Union[DataCursor, SignalCursor],
-                              Rin: typing.Union[DataCursor, SignalCursor],
+def membraneTestVClampMeasure(base: DataCursor | SignalCursor,
+                              Rs: DataCursor | SignalCursor,
+                              Rin: DataCursor | SignalCursor,
                               name:str = "DC Rs Rin",
                               channel: int = 0,
                               relative:bool=True) -> DeferredSignalMeasure:
-    r"""DeferredSignalMeasure factory for membrane test in voltage-clamp.
+    r"""DEPRECATED DeferredSignalMeasure factory for membrane test in voltage-clamp.
     Calculates DC, Rs and Rin based on three cursors (baseline, Rs and Rin).
 
     Rs cursor is located on the extremum of the first current transient at the
@@ -4157,6 +4101,8 @@ def membraneTestVClampMeasure(base: typing.Union[DataCursor, SignalCursor],
     Returns a tuple (DC, Rs, Rin) where DC is the baseline current, Rs and Rin
     are, respectively, the series and input membrane resistance.
     """
+
+    scipywarn("Deprecated function", DeprecationWarning)
 
     # NOTE: 2024-02-29 22:37:45 see NOTE: 2024-02-29 22:37:54 for mandatory signature
     def _func_(s, testVmDelta:pq.Quantity, c1, c2, c3, channel:int = 0, relative:bool = True):
@@ -4171,380 +4117,378 @@ def membraneTestVClampMeasure(base: typing.Union[DataCursor, SignalCursor],
 
     return DeferredSignalMeasure(_func_, (base, Rs, Rin), name, channel, relative)
 
-def membraneTestVClampRs(base: typing.Union[DataCursor, SignalCursor],
-                   Rs: typing.Union[DataCursor, SignalCursor],
-                   name:str = "Rs",
-                   channel: int = 0,
-                   relative: bool = True) -> DeferredSignalMeasure:
-
-    def _func_(s, c1, c2, testVmDelta:pq.Quantity, channel:int = 0, relative:bool = True):
-        _dc  = cursor_average(s, c1)
-        _rs  = (testVmDelta / ((cursor_max(s, c2) if testVmDelta > 0 else cursor_min(s, c2)) - _dc)).rescale(pq.megaohm)
-        # _rin = (testVmDelta / (cursor_average(s, c3) - _dc)).rescale(pq.megaohm)
-
-        return _rs
-
-    return DeferredSignalMeasure(_func_, (base, Rs), name, channel, relative)
-
-
-def membraneTestVClampRin(base: typing.Union[DataCursor, SignalCursor],
-                   Rin: typing.Union[DataCursor, SignalCursor],
-                   name:str = "Rs",
-                   channel: int = 0,
-                   relative: bool = True) -> DeferredSignalMeasure:
-
-    def _func_(s, c1, c2, testVmDelta:pq.Quantity, channel:int = 0, relative:bool = True):
-        _dc  = cursor_average(s, c1)
-        # _rs  = (testVmDelta / ((cursor_max(s, c2) if testVmDelta > 0 else cursor_min(s, c2)) - _dc)).rescale(pq.megaohm)
-        _rin = (testVmDelta / (cursor_average(s, c3) - _dc)).rescale(pq.megaohm)
-
-        return _rin
-
-    return DeferredSignalMeasure(_func_, (base, Rin), name, channel, relative)
-
-
-def signal_measures_in_segment(s: neo.Segment,
-                            signal: typing.Union[int, str],
-                            command_signal: typing.Optional[typing.Union[int, str]] = None,
-                            trigger_signal: typing.Optional[typing.Union[int, str]] = None,
-                            locations: typing.Optional[typing.Union[neo.Epoch, SignalCursor, Interval,
-                                                                    typing.Sequence[SignalCursor],
-                                                                    typing.Sequence[Interval]]]=None,
-                            membraneTest: typing.Optional[typing.Union[float, pq.Quantity, neo.Epoch, typing.Sequence[typing.Sequence[numbers.Number]], typing.Sequence[str], typing.Sequence[typing.Sequence[pq.Quantity]], typing.Sequence[SignalCursor]]]=None,
-                            stim: typing.Optional[TriggerEvent]=None,
-                            isi:typing.Union[float, pq.Quantity, None]=None) -> tuple:
-    r"""
-    TODO:
-    Calculates several signal measures on a signal contained in a neo.Segment.
-
-    Use location functors (SignalMeasureAtLocation and SignalMeasureAtMultipleLocations)
-
-    You need:
-
-    1) THE signal to measure - I am inclined to use its units as an indication of whether
-    the recording has been done in voltage clamp (⇒ signal has units of electrical
-    current) of current clamp / field recording (⇒ signal has units of electrical
-    potential).
-
-    2) The command signal - optional. When present, this should help determine
-        command waveforms as follows:
-        • for voltage-clamp recordings, the boxcar voltage waveform for membrane
-            test
-        • for current-clamp recordings (patch or sharp electrode):
-            ∘ the boxcar current waveform for membrane test
-            ∘ any further boxcar current waveforms for postsynaptic action potentials
-        (if any were used)
-
-        NOTE: This is NOT needed for field recordings.
-
-        When absent, and the recordings are done in voltage- or current clamp, then
-    the membrane test VALUES should be passed as a python Quantity in units of
-    electrical potential (indicates Volatge-clamp) or units of current (indicating
-    current clamp).
-
-        If no membrane test is passed then we shall refrain from any computations
-    in this respect.
-
-
-    Ultimately, this is up to the acquisition device to advertise this in the signal's
-    meta-data, but sometimes things can go wrong on that side as well.
-
-    So it's good to add parameters to specify the recording mode as well.
-
-    3) A triggers signal - analogsignal that embeds the digital outputs (usually
-recorded by feeding the digial output back into an auxiliary analog input port
-on the acquisition device)
-
-    This again is optional, and can be replaced by a parameter specifying the
-    triggers (e.g a TriggerProtocol).
-
-    This can be useful in order to:
-    • place cursors automatically (subject to some location constraints) BEFORE
-    any recording has been made
-    • when needed, calculate the inter-stimulus interval (e.g.when investigating
-    pre-synaptic release via paired-pulse stimulations)
-    • determine the latency of synaptic responses i.e. the time delay between the
-    trigger onset and the onset of the synaptic event
-
-    4) a set of signal measures at locations along the signal
-
-    This is the most tricky one: I need an abstract representation of that.
-
-    ephys.SignalMeasureAtLocation and ephys.SignalMeasureAtMultipleLocations go
-    some way toward this goal, but they require prior knowledge of the locations
-
-    This can be OK in principle, when the locations are pre-determined by, say,
-    a trigger protocol or a generic boxcar protocol; however, this may not always
-    be the case, especially when performing post-hoc (i.e. off-line) analysis
-    where the locations are typically set upmanually by the user (via SignalCursors
-    and Epochs).
-
-    So maybe the way to go is to use DeferredSignalMeasure and subclasses.
-
-
-
-
-
-
-    """
-    membrane_test_intervals = [b"Rbase", b"Rs", b"Rin"]
-    mandatory_intervals = [b"EPSC0Base", b"EPSC0Peak"]
-    optional_intervals = [b"EPSC1Base", b"EPSC1Peak"]
-
-    if locations is None:
-        if len(s.epochs) == 0:
-            raise ValueError("Segment has no epochs, and no locations have been passed to this call.")
-
-        # NOTE 2023-06-16 09:47:53
-        # allow more flexibility in epoch naming e.g. LTP_epoch, etc - acceptable
-        # epoch names are the ones beginning with "ltp" (case-insensitive)
-        ltp_epochs = [e for e in s.epochs if (isinstance(e.name, str) and e.name.strip().lower() == "ltp" or e.name.strip().lower().startswith("ltp"))]
-
-        if len(ltp_epochs) == 0:
-            raise ValueError("Segment seems to have no LTP epoch defined, and no external epoch has been defined either")
-
-        elif len(ltp_epochs) > 1:
-            warnings.warn("There seem to be more than one LTP epoch defined in the segment; only the FIRST one will be used")
-
-        if ltp_epochs.labels.size == 0 or ltp_epochs.labels.size != ltp_epochs.size:
-            raise ValueError("Mismatch between epoch size and number of labels in the ltp epoch")
-
-        if ltp_epoch.size in (2,4): # def'ed only for event amplitudes (v clamp, )
-            pass
-
-        locations = ltp_epochs[0]
-
-    # NOTE: 2023-06-12 17:47:19
-    # Allow for Rm epoch to by specified independently or not at all.
-    # This means that the length of the LTP epoch can be 2, 4 (no Rm intervals), 5, or 7 (with rm intervals)
-    # (rm intervals are always three: Rbase, Rs and Rin)
-
-    if epoch.labels.size == 0 or epoch.labels.size != epoch.size:
-        raise ValueError("Mismatch between epoch size and number of labels in the epoch")
-
-    calculate_RsRin = True
-    returnIdc = True
-
-    if epoch.size in (2,4):
-        # likely no Rm intervals ⇒
-        # check that rm_epoch has been specified
-        if rm_epoch is None:
-            # no rm_epoch given ⇒ check if there is an rm epoch in the segment
-            rm_epochs = [e for e in epochs if (e.size == 3 or (isinstance(e.name, str) and e.name.strip().lower() == "rm")) and all(neoutils.epoch_has_interval(l) for l in membrane_test_intervals)]
-
-            if len(rm_epochs) == 0:
-                calculate_RsRin = False
-
-            else:
-                if len(rm_epochs) > 1:
-                    warnings.warn(f"{len(rm_epochs)} membrane test epochs were found; only the first one will be used ")
-
-                rm_epoch = rm_epochs[0] # get the first one, discard the rest
-
-        elif isinstance(rm_epoch, (tuple, list)) and len(rm_epoch) == 3 and all(isinstance(i, SignalCursor) for i in rm_epoch):
-            calculate_RsRin = True
-            returnIdc = True
-
-        elif isinstance(rm_epoch, neo.Epoch): # pass trhu to delegated function; will raise if wrong
-            calculate_RsRin = True
-            returnIdc = True
-
-        else:
-            warnings.warn(f"'rm_epoch' cannot be used to calculate Rs and Rin")
-            calculate_RsRin = False
-            returnIdc = False
-
-        # now check that the 2 or 4 intervals are the right ones
-
-        if epoch.size == 2:
-            if not all(neoutils.epoch_has_interval(epoch, l) for l in mandatory_intervals):
-                raise ValueError(f"The epoch is missing the intervals {mandatory_intervals}")
-
-        elif epoch.size == 4:
-            intvl = mandatory_intervals + optional_intervals
-            if not all(neoutils.epoch_has_interval(epoch, l) for l in intvl):
-                raise ValueError(f"The epoch is missing the intervals {intvl}")
-
-    elif epoch.size in (5, 7): # this should include the Rm intervals - if not just skip the RsRin calculations
-        if epoch.size == 5:
-            intvl = mandatory_intervals
-        else:
-            intvl = optional_intervals
-
-        if not all(neoutils.epoch_has_interval(epoch, l) for l in intvl):
-            raise ValueError(f"The epoch is missing the intervals {intvl}")
-
-        if not all(neoutils.epoch_has_interval(epoch, l) for l in membrane_test_intervals):
-            calculate_RsRin = False
-            returnIdc = False
-
-        else:
-            rm_epoch = epoch # we can use this to calculate RsRin as well (just using the Rm intervals in it)
-            calculate_RsRin = True
-            returnIdc = True
-
-
-    # if epoch.size != 5 and epoch.size != 7:
-    else:
-        raise ValueError("The LTP epoch (either supplied or embedded in the segment) has incorrect length; expected to contain 2, 4, 5 or 7 intervals")
-
-
-    membrane_test_intervals_ndx = [__interval_index__(epoch.labels, l) for l in membrane_test_intervals]
-    mandatory_intervals_ndx = [__interval_index__(epoch.labels, l) for l in mandatory_intervals]
-    optional_intervals_ndx = [__interval_index__(epoch.labels, l) for l in optional_intervals]
-
-    # Now, check Im and Vm
-
-
-    if calculate_RsRin:
-        if isinstance(rm_epoch, neo.Epoch):
-            rm_result = membrane.epoch_Rs_Rin()
-        # Rs, Rin, Idc =
-
-    # [Rbase, Rs, Rin]
-    t_test = [(epoch.times[k], epoch.times[k] + epoch.durations[k]) for k in membrane_test_intervals_ndx]
-
-
-    # [EPSC0Base, EPSC0Peak]
-    t = [(epoch.times[k], epoch.times[k] + epoch.durations[k]) for k in mandatory_intervals_ndx]
-
-    Idc    = np.mean(s.analogsignals[signal].time_slice(t_test[0][0], t_test[0][1]))
-
-    Irs    = np.max(s.analogsignals[signal].time_slice(t[1][0], t[1][1]))
-
-    Irin   = np.mean(s.analogsignals[signal].time_slice(t[2][0], t[2][1]))
-
-    if command_signal is None:
-        if isinstance(testVm, numbers.Number):
-            testVm = testVm * pq.mV
-
-        elif isinstance(testVm, pq.Quantity):
-            if not unitsConvertible(testVm, pq.V):
-                raise TypeError("When a quantity, testVm must have voltage units; got %s instead" % testVm.dimensionality)
-
-            if testVm.size != 1:
-                raise ValueError("testVm must be a scalar; got %s instead" % testVm)
-
-        else:
-            raise TypeError("When command_signal is None, testVm is expected to be specified as a scalar float or Python Quantity, ; got %s instead" % type(testVm).__name__)
-
-    else:
-        # NOTE: 2020-09-30 09:56:30
-        # Vin - Vbase is the test pulse amplitude
-
-        vm_signal = s.analogsignals[command_signal]
-
-        if not unitsConvertible(vm_signal, pq.V):
-            warnings.warn(f"The Vm signal has wrong units ({vm_signal.units}); expecting electrical potential units")
-            warnings.warn(f"The Vm signal will be FORCED to correct units ({pq.mV}). If this is NOT what you want then STOP NOW")
-            klass = type(vm_signal)
-            vm_signal = klass(vm_signal.magnitude, units = pq.mV,
-                                         t_start = vm_signal.t_start, sampling_rate = vm_signal.sampling_rate,
-                                         name=vm_signal.name)
-
-        # vm_signal = s.analogsignals[command_signal].time_slice(t[0][0], t[0][1])
-        # vm_signal = vm_signal.time_slice(t[0][0], t[0][1])
-
-        Vbase = np.mean(vm_signal.time_slice(t[0][0], t[0][1])) # where Idc is measured
-        # Vbase = np.mean(s.analogsignals[command_signal].time_slice(t[0][0], t[0][1])) # where Idc is measured
-        #print("Vbase", Vbase)
-
-        Vss   = np.mean(vm_signal.time_slice(t[2][0], t[2][1])) # where Rin is calculated
-        # Vss   = np.mean(s.analogsignals[command_signal].time_slice(t[2][0], t[2][1])) # where Rin is calculated
-        #print("Vss", Vss)
-
-        testVm  = Vss - Vbase
-
-    #print("testVm", testVm)
-
-    Rs     = (testVm / (Irs - Idc)).rescale(pq.Mohm)
-    Rin    = (testVm / (Irin - Idc)).rescale(pq.Mohm)
-
-    #print("dIRs", (Irs-Idc), "dIRin", (Irin-Idc), "Rs", Rs, "Rin", Rin)
-
-    Iepsc0base = np.mean(s.analogsignals[signal].time_slice(t[3][0], t[3][1]))
-
-    Iepsc0peak = np.mean(s.analogsignals[signal].time_slice(t[4][0], t[4][1]))
-
-    EPSC0 = Iepsc0peak - Iepsc0base
-
-    if len(epoch) == 7 and len(optional_intervals_ndx) == 2:
-
-        # [EPSC1Base, EPSC1Peak]
-        t = [(epoch.times[k], epoch.times[k] + epoch.durations[k]) for k in optional_intervals_ndx]
-
-        Iepsc1base = np.mean(s.analogsignals[signal].time_slice(t[0][0], t[0][1]))
-
-        Iepsc1peak = np.mean(s.analogsignals[signal].time_slice(t[1][0], t[1][1]))
-
-        #Iepsc1base = np.mean(s.analogsignals[signal].time_slice(t0[5], t1[5]))
-
-        #Iepsc1peak = np.mean(s.analogsignals[signal].time_slice(t0[6], t1[6]))
-
-        EPSC1 = Iepsc1peak - Iepsc1base
-        PPR = (EPSC1 / EPSC0).magnitude.flatten()[0] # because it's dimensionless
-
-    else:
-        EPSC1 = np.nan * pq.mV
-        PPR = np.nan
-
-    ISI = np.nan * s.analogsignals[signal].times.units
-
-    event = None
-
-    if isinstance(isi, float):
-        warnings.warn("Inter-stimulus interval explicitly given: %s" % isi)
-        ISI = isi * s.analogsignals[signal].times.units
-
-    elif isinstance(isi, pq.Quantity):
-        if isi.size != 1:
-            raise ValueError("ISI given explicitly must be a scalar; got %s instead" % isi)
-
-        if not unitsConvertible(isi, s.analogsignals[signal].times):
-            raise ValueError("ISI given explicitly has units %s which are incompatible with the time axis" % isi.units)
-
-        warnings.warn("Inter-stimulus interval is explicitly given: %s" % isi)
-
-        ISI = isi
-
-    else:
-        if isinstance(stim, TriggerEvent): # check for presyn stim event param
-            if stim.event_type != TriggerEventType.presynaptic:
-                raise TypeError("'stim' expected to be a presynaptic TriggerEvent; got %s instead" % stim.event_type.name)
-
-            if stim.size < 1 or stim.size > 2:
-                raise ValueError("'stim' expected to contain one or two triggers; got %s instead" % stim.size)
-
-            event = stim
-
-        elif len(s.events): # check for presyn stim event embedded in segment
-            ltp_events = [e for e in s.events if (isinstance(e, TriggerEvent) and e.event_type == TriggerEventType.presynaptic and isinstance(e.name, str) and e.name.strip().lower() == "ltp")]
-
-            if len(ltp_events):
-                if len(ltp_events)>1:
-                    warnings.warn("More than one LTP event array was found; taking the first and discarding the rest")
-
-                event = ltp_events[0]
-
-
-        if event is None: # none of the above => try to determine from trigger signal if given
-            if isinstance(trigger_signal, (str)):
-                trigger_signal = ephys.get_index_of_named_signal(s, trigger_signal)
-
-            elif isinstance(trigger_signal, int):
-                if trigger_signal < 0 or trigger_signal > len(s.analogsignals):
-                    raise ValueError("invalid index for trigger signal; expected  0 <= index < %s; got %d instead" % (len(s.analogsignals), trigger_signal))
-
-                event = tp.detect_trigger_events(s.analogsignals[trigger_signal], "presynaptic", name="LTP")
-
-            elif not isinstance(trigger_signal, (int, type(None))):
-                raise TypeError("trigger_signal expected to be a str, int or None; got %s instead" % type(trigger_signal).__name__)
-
-
-        if isinstance(event, TriggerEvent) and event.size == 2:
-            ISI = np.diff(event.times)[0]
-
-    return (Idc, Rs, Rin, EPSC0, EPSC1, PPR, ISI)
+# def membraneTestVClampRs(base: typing.Union[DataCursor, SignalCursor],
+#                    Rs: typing.Union[DataCursor, SignalCursor],
+#                    name:str = "Rs",
+#                    channel: int = 0,
+#                    relative: bool = True) -> DeferredSignalMeasure:
+#
+#     def _func_(s, c1, c2, testVmDelta:pq.Quantity, channel:int = 0, relative:bool = True):
+#         _dc  = cursor_average(s, c1)
+#         _rs  = (testVmDelta / ((cursor_max(s, c2) if testVmDelta > 0 else cursor_min(s, c2)) - _dc)).rescale(pq.megaohm)
+#         # _rin = (testVmDelta / (cursor_average(s, c3) - _dc)).rescale(pq.megaohm)
+#
+#         return _rs
+#
+#     return DeferredSignalMeasure(_func_, (base, Rs), name, channel, relative)
+#
+#
+# def membraneTestVClampRin(base: typing.Union[DataCursor, SignalCursor],
+#                    Rin: typing.Union[DataCursor, SignalCursor],
+#                    name:str = "Rs",
+#                    channel: int = 0,
+#                    relative: bool = True) -> DeferredSignalMeasure:
+#     scipywarn("Deprecated function", DeprecationWarning)
+#
+#     def _func_(s, c1, c2, testVmDelta:pq.Quantity, channel:int = 0, relative:bool = True):
+#         _dc  = cursor_average(s, c1)
+#         # _rs  = (testVmDelta / ((cursor_max(s, c2) if testVmDelta > 0 else cursor_min(s, c2)) - _dc)).rescale(pq.megaohm)
+#         _rin = (testVmDelta / (cursor_average(s, c3) - _dc)).rescale(pq.megaohm)
+#
+#         return _rin
+#
+#     return DeferredSignalMeasure(_func_, (base, Rin), name, channel, relative)
+
+
+# def signal_measures_in_segment(s: neo.Segment, signal: int | str,
+#                             command_signal: int | str | None = None,
+#                             trigger_signal: int | str | None = None,
+#                             locations: neo.Epoch | SignalCursor | Interval | typing.Sequence[SignalCursor] | typing.Sequence[Interval] | None = None,
+#                             membraneTest: float | pq.Quantity | neo.Epoch | typing.Sequence[typing.Sequence[numbers.Number]] | typing.Sequence[str] | typing.Sequence[typing.Sequence[pq.Quantity]] | typing.Sequence[SignalCursor] | None = None,
+#                             stim: TriggerEvent | None = None,
+#                             isi: float | pq.Quantity | None = None) -> tuple:
+#     r"""
+#     TODO:
+#     Calculates several signal measures on a signal contained in a neo.Segment.
+#
+#     Use location functors (SignalMeasureAtLocation and SignalMeasureAtMultipleLocations)
+#
+#     You need:
+#
+#     1) THE signal to measure - I am inclined to use its units as an indication of whether
+#     the recording has been done in voltage clamp (⇒ signal has units of electrical
+#     current) of current clamp / field recording (⇒ signal has units of electrical
+#     potential).
+#
+#     2) The command signal - optional. When present, this should help determine
+#         command waveforms as follows:
+#         • for voltage-clamp recordings, the boxcar voltage waveform for membrane
+#             test
+#         • for current-clamp recordings (patch or sharp electrode):
+#             ∘ the boxcar current waveform for membrane test
+#             ∘ any further boxcar current waveforms for postsynaptic action potentials
+#         (if any were used)
+#
+#         NOTE: This is NOT needed for field recordings.
+#
+#         When absent, and the recordings are done in voltage- or current clamp, then
+#     the membrane test VALUES should be passed as a python Quantity in units of
+#     electrical potential (indicates Volatge-clamp) or units of current (indicating
+#     current clamp).
+#
+#         If no membrane test is passed then we shall refrain from any computations
+#     in this respect.
+#
+#
+#     Ultimately, this is up to the acquisition device to advertise this in the signal's
+#     meta-data, but sometimes things can go wrong on that side as well.
+#
+#     So it's good to add parameters to specify the recording mode as well.
+#
+#     3) A triggers signal - analogsignal that embeds the digital outputs (usually
+# recorded by feeding the digial output back into an auxiliary analog input port
+# on the acquisition device)
+#
+#     This again is optional, and can be replaced by a parameter specifying the
+#     triggers (e.g a TriggerProtocol).
+#
+#     This can be useful in order to:
+#     • place cursors automatically (subject to some location constraints) BEFORE
+#     any recording has been made
+#     • when needed, calculate the inter-stimulus interval (e.g.when investigating
+#     pre-synaptic release via paired-pulse stimulations)
+#     • determine the latency of synaptic responses i.e. the time delay between the
+#     trigger onset and the onset of the synaptic event
+#
+#     4) a set of signal measures at locations along the signal
+#
+#     This is the most tricky one: I need an abstract representation of that.
+#
+#     ephys.SignalMeasureAtLocation and ephys.SignalMeasureAtMultipleLocations go
+#     some way toward this goal, but they require prior knowledge of the locations
+#
+#     This can be OK in principle, when the locations are pre-determined by, say,
+#     a trigger protocol or a generic boxcar protocol; however, this may not always
+#     be the case, especially when performing post-hoc (i.e. off-line) analysis
+#     where the locations are typically set upmanually by the user (via SignalCursors
+#     and Epochs).
+#
+#     So maybe the way to go is to use DeferredSignalMeasure and subclasses.
+#
+#
+#
+#
+#
+#
+#     """
+#     membrane_test_intervals = [b"Rbase", b"Rs", b"Rin"]
+#     mandatory_intervals = [b"EPSC0Base", b"EPSC0Peak"]
+#     optional_intervals = [b"EPSC1Base", b"EPSC1Peak"]
+#
+#     if locations is None:
+#         if len(s.epochs) == 0:
+#             raise ValueError("Segment has no epochs, and no locations have been passed to this call.")
+#
+#         # NOTE 2023-06-16 09:47:53
+#         # allow more flexibility in epoch naming e.g. LTP_epoch, etc - acceptable
+#         # epoch names are the ones beginning with "ltp" (case-insensitive)
+#         ltp_epochs = [e for e in s.epochs if (isinstance(e.name, str) and e.name.strip().lower() == "ltp" or e.name.strip().lower().startswith("ltp"))]
+#
+#         if len(ltp_epochs) == 0:
+#             raise ValueError("Segment seems to have no LTP epoch defined, and no external epoch has been defined either")
+#
+#         elif len(ltp_epochs) > 1:
+#             warnings.warn("There seem to be more than one LTP epoch defined in the segment; only the FIRST one will be used")
+#
+#         if ltp_epochs.labels.size == 0 or ltp_epochs.labels.size != ltp_epochs.size:
+#             raise ValueError("Mismatch between epoch size and number of labels in the ltp epoch")
+#
+#         if ltp_epoch.size in (2,4): # def'ed only for event amplitudes (v clamp, )
+#             pass
+#
+#         locations = ltp_epochs[0]
+#
+#     # NOTE: 2023-06-12 17:47:19
+#     # Allow for Rm epoch to by specified independently or not at all.
+#     # This means that the length of the LTP epoch can be 2, 4 (no Rm intervals), 5, or 7 (with rm intervals)
+#     # (rm intervals are always three: Rbase, Rs and Rin)
+#
+#     if epoch.labels.size == 0 or epoch.labels.size != epoch.size:
+#         raise ValueError("Mismatch between epoch size and number of labels in the epoch")
+#
+#     calculate_RsRin = True
+#     returnIdc = True
+#
+#     if epoch.size in (2,4):
+#         # likely no Rm intervals ⇒
+#         # check that rm_epoch has been specified
+#         if rm_epoch is None:
+#             # no rm_epoch given ⇒ check if there is an rm epoch in the segment
+#             rm_epochs = [e for e in epochs if (e.size == 3 or (isinstance(e.name, str) and e.name.strip().lower() == "rm")) and all(neoutils.epoch_has_interval(l) for l in membrane_test_intervals)]
+#
+#             if len(rm_epochs) == 0:
+#                 calculate_RsRin = False
+#
+#             else:
+#                 if len(rm_epochs) > 1:
+#                     warnings.warn(f"{len(rm_epochs)} membrane test epochs were found; only the first one will be used ")
+#
+#                 rm_epoch = rm_epochs[0] # get the first one, discard the rest
+#
+#         elif isinstance(rm_epoch, (tuple, list)) and len(rm_epoch) == 3 and all(isinstance(i, SignalCursor) for i in rm_epoch):
+#             calculate_RsRin = True
+#             returnIdc = True
+#
+#         elif isinstance(rm_epoch, neo.Epoch): # pass trhu to delegated function; will raise if wrong
+#             calculate_RsRin = True
+#             returnIdc = True
+#
+#         else:
+#             warnings.warn(f"'rm_epoch' cannot be used to calculate Rs and Rin")
+#             calculate_RsRin = False
+#             returnIdc = False
+#
+#         # now check that the 2 or 4 intervals are the right ones
+#
+#         if epoch.size == 2:
+#             if not all(neoutils.epoch_has_interval(epoch, l) for l in mandatory_intervals):
+#                 raise ValueError(f"The epoch is missing the intervals {mandatory_intervals}")
+#
+#         elif epoch.size == 4:
+#             intvl = mandatory_intervals + optional_intervals
+#             if not all(neoutils.epoch_has_interval(epoch, l) for l in intvl):
+#                 raise ValueError(f"The epoch is missing the intervals {intvl}")
+#
+#     elif epoch.size in (5, 7): # this should include the Rm intervals - if not just skip the RsRin calculations
+#         if epoch.size == 5:
+#             intvl = mandatory_intervals
+#         else:
+#             intvl = optional_intervals
+#
+#         if not all(neoutils.epoch_has_interval(epoch, l) for l in intvl):
+#             raise ValueError(f"The epoch is missing the intervals {intvl}")
+#
+#         if not all(neoutils.epoch_has_interval(epoch, l) for l in membrane_test_intervals):
+#             calculate_RsRin = False
+#             returnIdc = False
+#
+#         else:
+#             rm_epoch = epoch # we can use this to calculate RsRin as well (just using the Rm intervals in it)
+#             calculate_RsRin = True
+#             returnIdc = True
+#
+#
+#     # if epoch.size != 5 and epoch.size != 7:
+#     else:
+#         raise ValueError("The LTP epoch (either supplied or embedded in the segment) has incorrect length; expected to contain 2, 4, 5 or 7 intervals")
+#
+#
+#     membrane_test_intervals_ndx = [__interval_index__(epoch.labels, l) for l in membrane_test_intervals]
+#     mandatory_intervals_ndx = [__interval_index__(epoch.labels, l) for l in mandatory_intervals]
+#     optional_intervals_ndx = [__interval_index__(epoch.labels, l) for l in optional_intervals]
+#
+#     # Now, check Im and Vm
+#
+#
+#     if calculate_RsRin:
+#         if isinstance(rm_epoch, neo.Epoch):
+#             rm_result = membrane.epoch_Rs_Rin()
+#         # Rs, Rin, Idc =
+#
+#     # [Rbase, Rs, Rin]
+#     t_test = [(epoch.times[k], epoch.times[k] + epoch.durations[k]) for k in membrane_test_intervals_ndx]
+#
+#
+#     # [EPSC0Base, EPSC0Peak]
+#     t = [(epoch.times[k], epoch.times[k] + epoch.durations[k]) for k in mandatory_intervals_ndx]
+#
+#     Idc    = np.mean(s.analogsignals[signal].time_slice(t_test[0][0], t_test[0][1]))
+#
+#     Irs    = np.max(s.analogsignals[signal].time_slice(t[1][0], t[1][1]))
+#
+#     Irin   = np.mean(s.analogsignals[signal].time_slice(t[2][0], t[2][1]))
+#
+#     if command_signal is None:
+#         if isinstance(testVm, numbers.Number):
+#             testVm = testVm * pq.mV
+#
+#         elif isinstance(testVm, pq.Quantity):
+#             if not unitsConvertible(testVm, pq.V):
+#                 raise TypeError("When a quantity, testVm must have voltage units; got %s instead" % testVm.dimensionality)
+#
+#             if testVm.size != 1:
+#                 raise ValueError("testVm must be a scalar; got %s instead" % testVm)
+#
+#         else:
+#             raise TypeError("When command_signal is None, testVm is expected to be specified as a scalar float or Python Quantity, ; got %s instead" % type(testVm).__name__)
+#
+#     else:
+#         # NOTE: 2020-09-30 09:56:30
+#         # Vin - Vbase is the test pulse amplitude
+#
+#         vm_signal = s.analogsignals[command_signal]
+#
+#         if not unitsConvertible(vm_signal, pq.V):
+#             warnings.warn(f"The Vm signal has wrong units ({vm_signal.units}); expecting electrical potential units")
+#             warnings.warn(f"The Vm signal will be FORCED to correct units ({pq.mV}). If this is NOT what you want then STOP NOW")
+#             klass = type(vm_signal)
+#             vm_signal = klass(vm_signal.magnitude, units = pq.mV,
+#                                          t_start = vm_signal.t_start, sampling_rate = vm_signal.sampling_rate,
+#                                          name=vm_signal.name)
+#
+#         # vm_signal = s.analogsignals[command_signal].time_slice(t[0][0], t[0][1])
+#         # vm_signal = vm_signal.time_slice(t[0][0], t[0][1])
+#
+#         Vbase = np.mean(vm_signal.time_slice(t[0][0], t[0][1])) # where Idc is measured
+#         # Vbase = np.mean(s.analogsignals[command_signal].time_slice(t[0][0], t[0][1])) # where Idc is measured
+#         #print("Vbase", Vbase)
+#
+#         Vss   = np.mean(vm_signal.time_slice(t[2][0], t[2][1])) # where Rin is calculated
+#         # Vss   = np.mean(s.analogsignals[command_signal].time_slice(t[2][0], t[2][1])) # where Rin is calculated
+#         #print("Vss", Vss)
+#
+#         testVm  = Vss - Vbase
+#
+#     #print("testVm", testVm)
+#
+#     Rs     = (testVm / (Irs - Idc)).rescale(pq.Mohm)
+#     Rin    = (testVm / (Irin - Idc)).rescale(pq.Mohm)
+#
+#     #print("dIRs", (Irs-Idc), "dIRin", (Irin-Idc), "Rs", Rs, "Rin", Rin)
+#
+#     Iepsc0base = np.mean(s.analogsignals[signal].time_slice(t[3][0], t[3][1]))
+#
+#     Iepsc0peak = np.mean(s.analogsignals[signal].time_slice(t[4][0], t[4][1]))
+#
+#     EPSC0 = Iepsc0peak - Iepsc0base
+#
+#     if len(epoch) == 7 and len(optional_intervals_ndx) == 2:
+#
+#         # [EPSC1Base, EPSC1Peak]
+#         t = [(epoch.times[k], epoch.times[k] + epoch.durations[k]) for k in optional_intervals_ndx]
+#
+#         Iepsc1base = np.mean(s.analogsignals[signal].time_slice(t[0][0], t[0][1]))
+#
+#         Iepsc1peak = np.mean(s.analogsignals[signal].time_slice(t[1][0], t[1][1]))
+#
+#         #Iepsc1base = np.mean(s.analogsignals[signal].time_slice(t0[5], t1[5]))
+#
+#         #Iepsc1peak = np.mean(s.analogsignals[signal].time_slice(t0[6], t1[6]))
+#
+#         EPSC1 = Iepsc1peak - Iepsc1base
+#         PPR = (EPSC1 / EPSC0).magnitude.flatten()[0] # because it's dimensionless
+#
+#     else:
+#         EPSC1 = np.nan * pq.mV
+#         PPR = np.nan
+#
+#     ISI = np.nan * s.analogsignals[signal].times.units
+#
+#     event = None
+#
+#     if isinstance(isi, float):
+#         warnings.warn("Inter-stimulus interval explicitly given: %s" % isi)
+#         ISI = isi * s.analogsignals[signal].times.units
+#
+#     elif isinstance(isi, pq.Quantity):
+#         if isi.size != 1:
+#             raise ValueError("ISI given explicitly must be a scalar; got %s instead" % isi)
+#
+#         if not unitsConvertible(isi, s.analogsignals[signal].times):
+#             raise ValueError("ISI given explicitly has units %s which are incompatible with the time axis" % isi.units)
+#
+#         warnings.warn("Inter-stimulus interval is explicitly given: %s" % isi)
+#
+#         ISI = isi
+#
+#     else:
+#         if isinstance(stim, TriggerEvent): # check for presyn stim event param
+#             if stim.event_type != TriggerEventType.presynaptic:
+#                 raise TypeError("'stim' expected to be a presynaptic TriggerEvent; got %s instead" % stim.event_type.name)
+#
+#             if stim.size < 1 or stim.size > 2:
+#                 raise ValueError("'stim' expected to contain one or two triggers; got %s instead" % stim.size)
+#
+#             event = stim
+#
+#         elif len(s.events): # check for presyn stim event embedded in segment
+#             ltp_events = [e for e in s.events if (isinstance(e, TriggerEvent) and e.event_type == TriggerEventType.presynaptic and isinstance(e.name, str) and e.name.strip().lower() == "ltp")]
+#
+#             if len(ltp_events):
+#                 if len(ltp_events)>1:
+#                     warnings.warn("More than one LTP event array was found; taking the first and discarding the rest")
+#
+#                 event = ltp_events[0]
+#
+#
+#         if event is None: # none of the above => try to determine from trigger signal if given
+#             if isinstance(trigger_signal, (str)):
+#                 trigger_signal = ephys.get_index_of_named_signal(s, trigger_signal)
+#
+#             elif isinstance(trigger_signal, int):
+#                 if trigger_signal < 0 or trigger_signal > len(s.analogsignals):
+#                     raise ValueError("invalid index for trigger signal; expected  0 <= index < %s; got %d instead" % (len(s.analogsignals), trigger_signal))
+#
+#                 event = tp.detect_trigger_events(s.analogsignals[trigger_signal], "presynaptic", name="LTP")
+#
+#             elif not isinstance(trigger_signal, (int, type(None))):
+#                 raise TypeError("trigger_signal expected to be a str, int or None; got %s instead" % type(trigger_signal).__name__)
+#
+#
+#         if isinstance(event, TriggerEvent) and event.size == 2:
+#             ISI = np.diff(event.times)[0]
+#
+#     return (Idc, Rs, Rin, EPSC0, EPSC1, PPR, ISI)
 
 def infer_clamp_mode(signal:typing.Union[neo.AnalogSignal, DataSignal],
                      command:typing.Optional[typing.Union[neo.AnalogSignal, DataSignal]]) -> typing.Optional[ClampMode]:

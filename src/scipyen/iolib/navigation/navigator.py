@@ -3274,20 +3274,18 @@ class _UrlNavigator_(QtCore.QObject):
 
         currentUrl = self._nav_.locationUrl()
 
-        if len(text) == 0:
-            if currentUrl.isLocalFile():
-                if sys.platform.startswith("win32"):
-                    urlPath = urlToPath(currentUrl)
-                    drive = urlPath.drive
-                    text = drive if len(drive) else QtCore.QDir.rootPath()
-                    # text = currentUrl.path()[:2] if len(currentUrl.path()) > 1 else QtCore.QDir.rootPath()
-                else:
-                    text = "/"
+        if len(text) == 0 and currentUrl.isLocalFile():
+            if sys.platform.startswith("win32"):
+                urlPath = urlToPath(currentUrl)
+                drive = urlPath.drive
+                text = drive if len(drive) else QtCore.QDir.rootPath()
+                # text = currentUrl.path()[:2] if len(currentUrl.path()) > 1 else QtCore.QDir.rootPath()
+            else:
+                text = "/"
 
-        if len(text) == 0:
-            if len(currentUrl.path()) == 0 or currentUrl.path() == '/':
-                query = QtCore.QUrlQuery(currentUrl)
-                text = query.queryItemValue("title")
+        if len(text) == 0 and (len(currentUrl.path()) == 0 or currentUrl.path() == '/'):
+            query = QtCore.QUrlQuery(currentUrl)
+            text = query.queryItemValue("title")
 
         if len(text) == 0:
             text = currentUrl.scheme() + ':'

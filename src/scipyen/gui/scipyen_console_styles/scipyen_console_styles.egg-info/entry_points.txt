@@ -1,4 +1,5 @@
 [pygments.styles]
+Breeze = keplerstyles:Breeze
 KeplerDark = keplerstyles:KeplerDark
 KeplerDark2 = keplerstyles:KeplerDark2
 KeplerLight = keplerstyles:KeplerLight

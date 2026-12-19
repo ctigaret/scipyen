@@ -7,6 +7,7 @@ r"""Deferred operations and adaptor for signal locators"""
 from copy import copy, deepcopy # noqa: I001,F401
 import functools
 import operator as ops
+import traceback
 import types
 #
 # ### END   standard library imports
@@ -22,8 +23,9 @@ import neo
 # ### BEGIN Scipyen modules
 #
 from core import deferredmeasures as dms
+from core import pyabfbridge as pab
 from core import signalprocessing as sigp
-from ephys import ephys
+from ephys import ephys, ephys_protocol, ephys_pathways
 from gui.cursors import DataCursor
 
 def signalStartDOp(name: str = "SignalStartDeferredOperator") -> dms.DOp:
@@ -117,6 +119,14 @@ def epochEndAdaptorDCC(epochAdaptor: dms.DCC, deltaT: pq.Quantity, name:str = "E
                    dms.DOp(ops.add, deltaT), name=name)
 #
 # ### END   Deferred epoch adaptors
+
+
+def embedProtocolEpochs(data: neo.Block, stimlayout: ephys_pathways.PathwayStimulationLayout,
+                        pathwayIndex: int, /, sweep: int | None = None):
+    protocolEpochs = stimlayout.protocol.
+
+
+
 
 
 # in script_synaptic_responses:

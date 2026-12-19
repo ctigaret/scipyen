@@ -116,9 +116,9 @@ def membraneTestSteadyStateDM(transientLocatorFn: types.FunctionType | functools
                         )
 
 def rInDM(transientLocatorFn: types.FunctionType | functools.partial,
-                              epochStartAdaptor: dms.DCC, epochEndAdaptor: dms.DCC,
-                              testCmd, decayFitModel, fitTable, adjustFitTable:bool,
-                              name: str = "RInDM") -> dms.DSM:
+          epochStartAdaptor: dms.DCC, epochEndAdaptor: dms.DCC,
+          testCmd, decayFitModel, fitTable, adjustFitTable:bool,
+          name: str = "RInDM") -> dms.DSM:
 
     # in script_synaptic_responses ->
     #   DCMeasureDM with DCEPochAdaptorCC as epochStartAdaptor

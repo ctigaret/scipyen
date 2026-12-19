@@ -3,7 +3,169 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
-r"""GUI for measurement functors"""
+r"""GUI for measurement functors
+
+BasicSignalMeasurement:
+----------------------
+
+* signal slice -> signal (region, or 'slice' of a signal) - needs one (epoch.interval) or two locators (start & stop e.g. cursors)
+
+* signal average - can/should be used on a narrow slice (e.g. a cursor window)
+
+* signal slope - depending on the locator, use either ephys.signal_chord_slope or ephys.signal_chord_slope2
+
+* signal extremum (min or max) -> single sample value!
+
+* signal mid-point value -> interpolated signal value
+
+* signal domain extremum -> location of signal extremum, in the signal's domain (i.e. instead of index of the signal extremum!)
+
+BasicSignalOperations:
+----------------------
+
+* signal fit
+
+CompoundSignalMeasurement:
+--------------------------
+
+VoltageClampMembraneTest:
+.........................
+
+* mebrane test location adaptor (given an Epoch, Interval, or a pair of cursors)
+
+* capacitive transient locator (peak or trough depending on the sign of the test) - needs:
+
+    * signal domain extremum
+
+    * membrane test location adaptor
+
+* capacitive transient value - needs:
+
+    * membrane test location adaptor
+
+    * signal extremum for value at transient
+
+    * signal average for signal baseline
+
+    * value of test command
+
+    * calculate difference between transient extremum and signal baseline,
+
+    * apply Ohm's law on the result and test command value
+
+* capacitive decay slice -> retrieve the signal region corresponding to the decay phase of the capacitive trasient - needs:
+
+    * capacitive transient locator
+
+    * mebrane test location adaptor
+
+* membrane test decay fit - calls signal fit with a single or double exponential decay - needs:
+
+    * signal fit
+
+    * decay model
+
+    * fit parameters
+
+    * table for the adjustment of fit parameters
+
+* membrane test steady-state value (I∞)- needs:
+
+    * capacitive transient locator
+
+    * capacitive decay slice
+
+    * membrane test decay fit -> obtain the fitted curve
+
+    * deferred operator to get the last sample of the fitted curve
+
+* input resistance (Rin) - needs:
+
+    * membrane test steady-state value
+
+    * signal average -> to calculate signal baseline (DC)
+
+    * test command value (potential)
+
+    * subtract the first two then apply Ohm's law using the result and the test command value
+
+* series (access) resistance (Rs) - needs:
+
+    * signal extremum -> value at capacitive transient (peak or trough depending on the sign of the test command)
+
+
+CurrentClampMembraneTest:
+.........................
+
+* mebrane test location adaptor (given an Epoch, Interval, or a pair of cursors)
+
+* capacitive charging slice -> retrieve the signal region corresponding to the capacitive charging phase of the test - needs:
+
+    * mebrane test location adaptor
+
+* membrane test fit - calls signal fit with a single or double exponential rise (or decay, depending on the sign of the test) - needs:
+
+    * signal fit
+
+    * rise model
+
+    * fit parameters
+
+    * table for the adjustment of fit parameters
+
+* membrane test steady-state value (V∞)- needs:
+
+    * capacitive charging slice
+
+    * membrane test fit
+
+    * deferred operator to get the last sample of the fitted curve
+
+* input resistance (Rin) - needs:
+
+    * membrane test steady-state value
+
+    * signal average -> to calculate signal baseline (DC)
+
+    * test command value (injected current)
+
+    * subtract the first two then apply Ohm's law using the result and the test command value
+
+
+EvokedEventMeasurementVoltageClamp:
+...................................
+
+* amplitude
+
+* multi-pulse (typically, paired pulse)
+
+
+EvokedEventMeasurementCurrentClamp:
+...................................
+
+* evoked subthreshold event (EPSP/IPSP)
+
+   * amplitude
+
+   * rising slope (can be either upstroke or downstroke, depending whether the event is outward or inward)
+
+* evoked action potential
+
+
+
+* compound event (any combination of evoked subthreshold and / or action potential) - e.g. for STDP
+
+EvokedEventMeasurementFieldRecording:
+.....................................
+
+    * rising slope
+
+    * fiber volley
+
+    * pop spike
+
+
+"""
 
 # ### BEGIN standard library imports
 #
