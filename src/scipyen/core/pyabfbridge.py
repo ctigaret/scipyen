@@ -2416,10 +2416,10 @@ class ABFProtocol(ElectrophysiologyProtocol):
     #
     #     return digOFF, digON, trainOFF, trainON
 
-    def getEpochDuration(self, epoch:typing.Union[ABFEpoch, int, str],
-                               dac:typing.Union[ABFOutputConfiguration, int, str],
-                               sweep:int=0,
-                               samples:bool=False) -> typing.Union[pq.Quantity, int]:
+    def getEpochDuration(self, epoch: ABFEpoch | int | str,
+                               dac: ABFOutputConfiguration | int | str,
+                               sweep: int = 0,
+                               samples: bool = False) -> pq.Quantity | int:
         r"""Actual epoch duration (in time units or samples) for the given sweep.
         Takes into account first duration and delta duration, both defined in the
         protocol, for the given DAC.
@@ -2641,13 +2641,13 @@ See also getNeoEpoch and getEpochsTable with asNeoEpoch = True
 
         return ret
 
-    def getEpochStart(self, epoch:typing.Union[ABFEpoch, str, int],
-                            dac:typing.Union[ABFOutputConfiguration, int, str],
-                            sweep:int = 0,
-                            holding:bool=True,
-                            fromRunStart:bool=False,
-                            skipInterSweepInterval:bool=False,
-                            samples:bool=False) -> pq.Quantity:
+    def getEpochStart(self, epoch: ABFEpoch | str | int,
+                            dac: ABFOutputConfiguration | int | str,
+                            sweep: int = 0,
+                            holding: bool = True,
+                            fromRunStart: bool = False,
+                            skipInterSweepInterval: bool = False,
+                            samples: bool = False) -> pq.Quantity:
         r"""Starting time of the epoch (in time units or samples) relative to run or sweep.
 
 .. |nbsp| unicode:: 0xA0
@@ -2702,28 +2702,28 @@ Parameters:
 
         return ret
 
-    def getEpochStartStop(self, epoch:typing.Union[ABFEpoch, str, int],
-                            dac:typing.Union[ABFOutputConfiguration, int, str],
+    def getEpochStartStop(self, epoch: ABFEpoch | str | int,
+                            dac: ABFOutputConfiguration | int | str,
                             sweep:int = 0,
                             holding:bool=True,
                             fromRunStart:bool=False,
-                            samples:bool=False) -> typing.Tuple[typing.Union[pq.Quantity, int]]:
+                            samples:bool=False) -> tuple[pq.Quantity | int]:
         t0, t1 = (self.getEpochStart(epoch, dac, sweep, holding, fromRunStart, samples),
                   self.getEpochDuration(epoch, dac, sweep, samples))
 
         t1 += t0
         return (t0, t1)
 
-    def getEpochPulseCount(self, epoch:typing.Union[ABFEpoch, int, str],
-                                 dac:typing.Union[ABFOutputConfiguration, int, str],
+    def getEpochPulseCount(self, epoch: ABFEpoch | int | str,
+                                 dac: ABFOutputConfiguration | int | str,
                                  sweep:int=0):
         dac, epoch = self.check_DAC_Epoch(dac, epoch)
         if float(epoch.pulsePeriod) == 0.:
             return 0
         return int(np.ceil(self.getEpochDuration(epoch, dac, sweep)/epoch.pulsePeriod))
 
-    def getEpochPulsePeriod(self, epoch:typing.Union[ABFEpoch, int, str],
-                                  dac:typing.Union[ABFOutputConfiguration, int, str],
+    def getEpochPulsePeriod(self, epoch: ABFEpoch | int | str,
+                                  dac: ABFOutputConfiguration | int | str,
                                   samples:bool=False):
         dac, epoch = self.check_DAC_Epoch(dac, epoch)
 
@@ -2732,12 +2732,12 @@ Parameters:
 
         return epoch.pulsePeriod
 
-    def getEpochPulseTimes(self, epoch:typing.Union[ABFEpoch, int, str],
-                                 dac:typing.Union[ABFOutputConfiguration, int, str],
-                                 sweep:int = 0,
-                                 holding:bool=True,
-                                 fromRunStart:bool=False,
-                                 samples:bool=False) -> tuple:
+    def getEpochPulseTimes(self, epoch: ABFEpoch | int | str,
+                                 dac: ABFOutputConfiguration | int | str,
+                                 sweep: int = 0,
+                                 holding: bool = True,
+                                 fromRunStart: bool = False,
+                                 samples: bool = False) -> tuple:
         dac, epoch = self.check_DAC_Epoch(dac, epoch)
 
         pc = self.getEpochPulseCount(epoch, dac, sweep)
@@ -2750,16 +2750,16 @@ Parameters:
 
         return tuple(t0 + pp * p for p in range(pc))
 
-    def getEpochPulseWidth(self, epoch:typing.Union[ABFEpoch, int, str],
-                                 dac:typing.Union[ABFOutputConfiguration, int, str],
-                                 samples:bool=False) -> int:
+    def getEpochPulseWidth(self, epoch: ABFEpoch | int | str,
+                                 dac: ABFOutputConfiguration | int | str,
+                                 samples: bool = False) -> int:
         dac, epoch = self.check_DAC_Epoch(dac, epoch)
         if samples:
             return scq.nSamples(epoch.pulseWidth, self.samplingRate)
         return epoch.pulseWidth
 
-    def getPreviousSweepLastEpochLevel(self, dac:typing.Union[ABFOutputConfiguration, int, str],
-                                       sweep:int) -> pq.Quantity:
+    def getPreviousSweepLastEpochLevel(self, dac: ABFOutputConfiguration | int | str,
+                                       sweep: int) -> pq.Quantity:
         r"""Final analog value in the previous epoch"""
         # FIXME: 2023-09-18 23:34:27
         # this can become very expensive for many sweeps!
@@ -2779,11 +2779,11 @@ Parameters:
 
         return dac.dacHoldingLevel
 
-    def getPreviousSweepLastDigitalLevel(self, dac:typing.Union[ABFOutputConfiguration, int, str],
-                                         sweep:int, digChannel:int) -> pq.Quantity:
+    def getPreviousSweepLastDigitalLevel(self, dac: ABFOutputConfiguration | int | str,
+                                         sweep: int, digChannel: int) -> pq.Quantity:
         dac, _ = self.check_DAC_Epoch(dac, None)
         # BUG: 2024-10-23 01:49:44 FIXME
-        digOFF, digON = self.getDigitalPulseLogicLevels(digChannel)
+        digOFF, _ = self.getDigitalPulseLogicLevels(digChannel)
         if len(dac.epochs) == 0 or sweep == 0:
             return digOFF * pq.V
 
@@ -2798,17 +2798,11 @@ Parameters:
 
         return digOFF * pq.V
 
-    def getActiveDigitalChannels(self, sweep: typing.Optional[typing.Union[int, tuple]] = None,
-                               epoch:typing.Optional[
-                                                typing.Union[ABFEpoch, int, str]
-                                                    ] = None,
+    def getActiveDigitalChannels(self, sweep: int | tuple | None = None,
+                               epoch: ABFEpoch | int | str | None = None,
                                letters: bool = False,
-                               main: typing.Optional[
-                                                    typing.Union[bool, Tribool]
-                                                    ] = None,
-                               trains:typing.Optional[
-                                                    typing.Union[bool, Tribool]
-                                                    ] = None,
+                               main: bool | Tribool | None = None,
+                               trains: bool | Tribool | None = None,
                                ) -> list[dict]:
         r"""Queries the active DIG channels in a given sweep, or in all sweeps.
 
@@ -4280,8 +4274,9 @@ See also dacEpochsToNeoEpoch and getNeoEpoch
             # convert *all* epochs to neo.Epoch
             labels = [e.name for e in dac.epochs]
 
-            times, durations = zip(*[self.getEpochStartStop(
-                e, dac, sweep, holding=holding, fromRunStart=fromRunStart) for e in dac.epochs])
+            times, durations = zip(*[(self.getEpochStart(
+                e, dac, sweep, holding=holding, fromRunStart=fromRunStart),
+            self.getEpochDuration(e, dac, sweep, samples=False)) for e in dac.epochs])
 
             abfEpochs = {e.letter: {
                                     "type": e.type,

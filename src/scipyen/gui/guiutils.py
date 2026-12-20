@@ -415,37 +415,64 @@ def get_current_font_metrics():
     return fm
 
 
-def get_elided_text(s:str, w:int, elideMode = QtCore.Qt.ElideRight):
-    fm = get_current_font_metrics()
+def get_elided_text(s:str, w:int, elideMode = QtCore.Qt.ElideRight,
+                    fm: QtGui.QFontMetrics | None = None):
+    if not isinstance(fm, QtGui.QFontMetrics):
+        fm = get_current_font_metrics()
+    # fm = get_current_font_metrics()
     # fm = QtWidgets.QApplication.fontMetrics()
     return fm.elidedText(s, elideMode, w)
 
 
-def get_text_width(s:str, fm:typing.Optional[QtGui.QFontMetrics]=None, flags=QtCore.Qt.TextSingleLine, tabStops = 0, tabArray=None):
+def get_text_width(s: str, fm: QtGui.QFontMetrics | None = None,
+                   flags=QtCore.Qt.TextSingleLine, tabStops = 0, tabArray: list[int] | None = None):
     if not isinstance(fm, QtGui.QFontMetrics):
         fm = get_current_font_metrics()
     if os.environ["QT_API"] == "pyside6":
-        sz = fm.size(flags, s, tabStops)
+        if isinstance(tabArray, list) and len(tabArray) and all(isinstance(t, int) for t in tabArray):
+            sz = fm.size(flags, s, tabStops, tabArray)
+        else:
+            sz = fm.size(flags, s, tabStops)
     else:
         sz = fm.size(flags, s, tabStops=tabStops, tabArray=tabArray)
     return sz.width()
 
 
-def get_text_height(s:str, flags=QtCore.Qt.TextSingleLine, tabStops = 0, tabArray=None):
-    fm = get_current_font_metrics()
+def get_text_height(s: str, fm: QtGui.QFontMetrics | None = None,
+                    flags=QtCore.Qt.TextSingleLine, tabStops = 0, tabArray: list[int] | None = None):
+    if not isinstance(fm, QtGui.QFontMetrics):
+        fm = get_current_font_metrics()
+    # fm = get_current_font_metrics()
     # fm = QtWidgets.QApplication.fontMetrics()
-    sz = fm.size(flags, s, tabStops=tabStops, tabArray=tabArray)
+    if os.environ["QT_API"] == "pyside6":
+        if isinstance(tabArray, list) and len(tabArray) and all(isinstance(t, int) for t in tabArray):
+            sz = fm.size(flags, s, tabStops, tabArray)
+        else:
+            sz = fm.size(flags, s, tabStops)
+    else:
+        sz = fm.size(flags, s, tabStops=tabStops, tabArray=tabArray)
+    # sz = fm.size(flags, s, tabStops=tabStops, tabArray=tabArray)
     return sz.height()
 
 
-def get_text_width_and_height(s:str, flags=QtCore.Qt.TextSingleLine, tabStops = 0, tabArray=None):
+def get_text_width_and_height(s: str, fm: QtGui.QFontMetrics | None = None,
+                              flags=QtCore.Qt.TextSingleLine, tabStops = 0, tabArray: list[int] | None = None):
     # fm = QtWidgets.QApplication.fontMetrics()
-    fm = get_current_font_metrics()
-    sz = fm.size(flags, s, tabStops=tabStops, tabArray=tabArray)
+    if not isinstance(fm, QtGui.QFontMetrics):
+        fm = get_current_font_metrics()
+    # fm = get_current_font_metrics()
+    if os.environ["QT_API"] == "pyside6":
+        if isinstance(tabArray, list) and len(tabArray) and all(isinstance(t, int) for t in tabArray):
+            sz = fm.size(flags, s, tabStops, tabArray)
+        else:
+            sz = fm.size(flags, s, tabStops)
+    else:
+        sz = fm.size(flags, s, tabStops=tabStops, tabArray=tabArray)
+    # sz = fm.size(flags, s, tabStops=tabStops, tabArray=tabArray)
     return sz.width(), sz.height()
 
 
-def get_font_style(val:typing.Union[str, FontStyleType]) -> typing.Union[int, QtGui.QFont.Style]:
+def get_font_style(val: str | FontStyleType) -> int | QtGui.QFont.Style:
     r"""Returns an int or a QtGui.QFont.Style enum value
 
     Always returns QtGui.QFont.StyleNormal if val has wrong type or value.

@@ -167,7 +167,6 @@ else:
 
 
 
-# import math
 import numpy as np
 import pandas as pd
 from pandas import NA
@@ -178,10 +177,6 @@ from matplotlib import pyplot as plt
 from matplotlib import cm, colors
 import matplotlib.widgets as mpw
 from matplotlib.figure import Figure
-# import matplotlib.cbook as cbook
-# backend_mod = importlib.import_module(cbook._backend_module_name(mpl.rcParams["backend"]))
-# from backend_mod import (FigureCanvasQTAgg as FigureCanvas,
-#                                                 NavigationToolbar2QT as NavigationToolbar)
 
 import neo
 if neo.__version__ >= '0.13.0':
@@ -256,14 +251,12 @@ from gui import quickdialog as qd
 from gui import scipyen_colormaps as colormaps
 
 from gui.scipyenviewer import (ScipyenFrameViewer,Bunch)
-# from gui.dataviewer import (InteractiveTreeWidget, DataViewer,)
 from gui.objectinspector import ObjectInspector
 from gui import cursors as guicursors
 from gui.cursors import (DataCursor, SignalCursor, SignalCursorTypes, cursors2epoch)
 from gui.widgets.colorwidgets import ColorSelectionWidget, quickColorDialog
 from gui.pictgui import (GuiWorker, WorkerThread)
 from gui.itemslistdialog import ItemsListDialog
-# from gui import guiutils # should also register the new symbols
 
 #### END gui modules
 
@@ -9449,7 +9442,9 @@ Var-keyword parameters ("name=value" pairs):
             self._events_axis_.setVisible(False)
 
     def _plot_epoch_data_(self, epoch:typing.Union[neo.Epoch, DataZone], **kwargs):
-        r""" Plots the time intervals defined in a single neo.Epoch or DataZone """
+        r""" Plots the time intervals defined in a single neo.Epoch or DataZone.
+    Each sub-interval of an Epoch or DataZone is plotted as a PyQtGraph LinearRegionItem
+    """
         # print(f"{self.__class__.__name__}._plot_epoch_data_({epoch})")
         epoch_pen = kwargs.pop("epoch_pen", self.epoch_plot_options["epoch_pen"])
         epoch_brush = kwargs.pop("epoch_brush", self.epoch_plot_options["epoch_brush"])
@@ -9508,21 +9503,27 @@ Var-keyword parameters ("name=value" pairs):
                 # self.axes[k].addItem(lri)
                 lri.setZValue(10)
                 lri.setVisible(True)
-                region = regions[kl]
+                # region = regions[kl]
                 lri.setRegion(regions[kl])
                 # plotDataItems = [i for i in plotItem.listDataItems() if (isinstance(i, plotDataItemClass) and i not in axOverlayItems)]
 
                 plotItem.addItem(lri)
                 if kl < len(labels) and (labelsAxis == plotItem or isAxisSpecific):
                     labelText = str(labels[kl])
-                    labelTextHeight = guiutils.get_text_height(labelText)
-                    lriBoundingRect = lri.boundingRect()
-                    # yPos = (lriBoundingRect.height() - 2 * labelTextHeight) / lriBoundingRect.height()
-
-                    lri.lines[0].label = pg.InfLineLabel(lri.lines[0], text=str(labels[kl]),
-                                                         position = 0.8,
+                    # lw_lh = lri.mapFromDevice(QtCore.QPoint(*guiutils.get_text_width_and_height(labelText)))
+                    # labelTextWidth, labelTextHeight = lw_lh.x(), lw_lh.y()
+                    # lriBoundingRect = lri.boundingRect()
+                    # br = QtCore.QRectF(lri.viewRect())
+                    # rgn = lri.getRegion() # here, this is vertical by design
+                    # bounds = lri.mapRectToDevice(lri.mapRectFromView(lri.getViewBox().viewRect()))
+                    # yPos = 1. - labelTextHeight/br.height() # / lriBoundingRect.height()
+                    # print(f"for {labelText}:\n\tlabelTextHeight = {labelTextHeight}\n\tlriBoundingRect = {lriBoundingRect}\n\tbounds = {bounds}\n\tbr height = {br.height()}\n\tyPos  = {yPos}\n\tregion = {rgn}\n\tspan={lri.span}")
+                    # print(f"for {labelText}:\n\tlabelTextHeight = {labelTextHeight}\n\tlriBoundingrect height = {lriBoundingRect.height()}\n\tyPos  = {yPos}")
+                    yPos = 0.975
+                    lri.lines[0].label = pg.InfLineLabel(lri.lines[0], text=labelText,
+                                                         position = yPos,
+                                                         anchors = [(0, 0.5), (0, 0.5)],
                                                          color = lri.currentBrush.color().darker().name(),
-                                                         # color = lri.lines[0].pen.color(),
                                                          )
 
     def _plot_epochs_sequence_(self, *args, **kwargs):

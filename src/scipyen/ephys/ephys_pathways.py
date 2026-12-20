@@ -1704,7 +1704,10 @@ in 'sweeps')
     def pathwaysADCs(self):
         yield from (self.protocol.getADC(pathway.adc) for pathway in self.pathways)
 
-    def embedProtocolEpochsInData(self, data: neo.Block, pathway: int, isTrial: bool = False):
+    def embedProtocolEpochsInData(self, data: neo.Block, pathway: int | SynapticPathway, isTrial: bool = False):
+        if isinstance(pathway, int):
+            pathway = self.pathways[pathway]
+
         sweeps = self.getSweepsForPathway(pathway)
 
         # ATTENTION: 2026-12-20 00:07:50 TODO
@@ -1733,13 +1736,65 @@ in 'sweeps')
             raise RuntimeError("Cannot get sweeps for pathway")
 
         if isTrial:
-            assert len(data.segments) == protocol.nSweeps, f"Mismatch between the number of protocol sweeps ({protocol.nSweeps}) and the number of segments in data ({len(data.segments)})"
+            assert len(data.segments) == self.protocol.nSweeps, f"Mismatch between the number of protocol sweeps ({self.protocol.nSweeps}) and the number of segments in data ({len(data.segments)})"
 
             if isinstance(sweeps, int):
-                data.segments[sweeps].epochs.append(epoch)
+                signal = None
+                if len(data.segments[sweeps].analogsignals):
+                    signal = data.segments[sweeps].analogsignals[0]
+
+                elif len(data.segments[sweeps].irregularlysampledsignals):
+                    signal = data.segments[sweeps].irregularlysampledsignals[0]
+
+                if signal is not None:
+                    if epoch.units != signal.times.units:
+                        if not unitsConvertible(epoch.units, signal.times.units):
+                            raise ValueError(f"Cannot embed epoch with {epoch.times.units} domain units when signals have {signal.times.units} domain units")
+
+                        # NOTE: 2026-12-20 00:32:18
+                        # because times and duration and read-only in a neo.Epoch,
+                        # a new Epoch MUST be created here
+                        times = epoch.times.rescale(signal.times.units)
+                        durations = epoch.durations.rescale(signal.times.units)
+
+                        newEpoch = neo.Epoch(times = times, durations=durations, units = times.units,
+                                             name = epoch.name, labels = epoch.labels,
+                                             **epoch.annotations)
+                    else:
+                        newEpoch = epoch
+                else:
+                    newEpoch = epoch
+
+                data.segments[sweeps].epochs.append(newEpoch)
 
             else:
                 for ks, sweep in enumerate(sweeps):
+                    signal = None
+                    if len(data.segments[sweep].analogsignals):
+                        signal = data.segments[sweep].analogsignals[0]
+
+                    elif len(data.segments[sweep].irregularlysampledsignals):
+                        signal = data.segments[sweep].irregularlysampledsignals[0]
+
+                    if signal is not None:
+                        if epoch.units != signal.times.units:
+                            if not unitsConvertible(epoch.units, signal.times.units):
+                                raise ValueError(f"Cannot embed epoch with {epoch.times.units} domain units when signals have {signal.times.units} domain units")
+
+                            # NOTE: 2026-12-20 00:32:18
+                            # because times and duration and read-only in a neo.Epoch,
+                            # a new Epoch MUST be created here
+                            times = epoch.times.rescale(signal.times.units)
+                            durations = epoch.durations.rescale(signal.times.units)
+
+                            newEpoch = neo.Epoch(times = times, durations=durations, units = times.units,
+                                                name = epoch.name, labels = epoch.labels,
+                                                **epoch.annotations)
+                        else:
+                            newEpoch = epoch
+                    else:
+                        newEpoch = epoch
+
                     data.segments[sweep].epochs.append(epoch[ks])
 
         else:
@@ -1756,6 +1811,7 @@ in 'sweeps')
                 signal = None
                 if len(data.segments[k].analogsignals):
                     signal = data.segments[k].analogsignals[0]
+
                 elif len(data.segments[k].irregularlysampledsignals):
                     signal = data.segments[k].irregularlysampledsignals[0]
 
