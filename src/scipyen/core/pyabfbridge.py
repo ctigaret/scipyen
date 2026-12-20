@@ -4146,7 +4146,7 @@ See also ``dacEpochsToNeoEpoch`` and ``getEpochsTable`` with ``asNeoEpoch = True
                        holding: bool = True,
                        fromRunStart: bool = False,
                        asNeoEpoch: bool = False,
-                       identifyDIGBanks: bool = False,
+                       annotateDIGBanks: bool = False,
                        ) -> pd.DataFrame | neo.Epoch :
         r"""Returns the Epochs Description table for a specific DAC.
 
@@ -4284,20 +4284,18 @@ See also dacEpochsToNeoEpoch and getNeoEpoch
                 e, dac, sweep, holding=holding, fromRunStart=fromRunStart) for e in dac.epochs])
 
             abfEpochs = {e.letter: {
-                "type": e.type,
-                "letter": e.letter,
-                "number": e.number,
-                "DACs": self.getDACsForEpoch(e),
-                } for e in dac.epochs
-                }
-            # etypes = [e.type for e in dac.epochs]
-
+                                    "type": e.type,
+                                    "letter": e.letter,
+                                    "number": e.number,
+                                    "DACs": self.getDACsForEpoch(e),
+                                    } for e in dac.epochs
+                        }
 
             result = neo.Epoch(times=times, durations=durations, labels=labels,
                              name = f"{dac.name} Epochs in sweep {sweep}",
                              units = times[0].units,
                              axis = dac.name, sweep = sweep,
-                             abfEpochs = abfEpochs)
+                             epochs = abfEpochs)
 
         else:
             if includeDigitalPattern:
@@ -4394,46 +4392,26 @@ See also dacEpochsToNeoEpoch and getNeoEpoch
             finalPulseCount = 0 if pulsePeriod == 0. else int(np.ceil(finalDuration/pulsePeriod))
 
             if asNeoEpoch:
-                # if "abfEpochs" not in result.annotations:
-                #     result.annotations["abfEpochs"] = {}
-                #
-                # if epoch.letter not in result.annotations["abfEpochs"]:
-                #     result.annotations["abfEpochs"][epoch.letter] = {}
                 epochParams = {
                     "currentLevel": self.getEpochLevel(epoch, dac, sweep),
                     "firstLevel": epoch.firstLevel,
                     "deltaLevel": epoch.deltaLevel,
                     "firstDuration": epoch.firstDuration,
                     "deltaDuration": deltaDuration,
-                    # "finalDuration": finalDuration,
                     "pulseCount": self.getEpochPulseCount(epoch, dac, sweep),
                     "pulsePeriod": self.getEpochPulsePeriod(epoch, dac, samples=False),
                     "pulseTimes": self.getEpochPulseTimes(epoch, dac, sweep),
                     "pulseWidth": self.getEpochPulseWidth(epoch, dac, samples=False)
                     }
-                result.annotations["abfEpochs"][epoch.letter].update(epochParams)
+                result.annotations["epochs"][epoch.letter].update(epochParams)
 
             if includeDigitalPattern:
                 if asNeoEpoch:
-                    # if "abfEpochs" not in result.annotations:
-                    #     result.annotations["abfEpochs"] = {}
-                    #
-                    # if epoch.letter not in result.annotations["abfEpochs"]:
-                    #     result.annotations["abfEpochs"][epoch.letter] = {}
-
-                    if identifyDIGBanks:
-                        result.annotations["abfEpochs"][epoch.letter]["digital"] = {"bank 0": epochDigPattern[0],
+                    if annotateDIGBanks:
+                        result.annotations["epochs"][epoch.letter]["digital"] = {"bank 0": epochDigPattern[0],
                                                                                     "bank 1": epochDigPattern[1]}
                     else:
-                        result.annotations["abfEpochs"][epoch.letter]["digital"] = epochDigPattern
-
-                    # if "digital" not in result.annotations:
-                    #     result.annotations["digital"] = []
-                    #
-                    # result.annotations["digital"].append({epoch.letter:
-                    #                                           {"bank 0": epochDigPattern[0],
-                    #                                            "bank 1": epochDigPattern[1]}
-                    #                                      })
+                        result.annotations["epochs"][epoch.letter]["digital"] = epochDigPattern
 
                 else:
                     epValues = [myEpoch.typeName, myEpoch.firstLevel,
