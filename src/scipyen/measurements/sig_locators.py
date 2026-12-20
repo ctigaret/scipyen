@@ -121,10 +121,6 @@ def epochEndAdaptorDCC(epochAdaptor: dms.DCC, deltaT: pq.Quantity, name:str = "E
 # ### END   Deferred epoch adaptors
 
 
-def embedProtocolEpochs(data: neo.Block, stimlayout: ephys_pathways.PathwayStimulationLayout,
-                        pathwayIndex: int, /, sweep: int | None = None):
-    protocolEpochs = stimlayout.protocol.
-
 
 
 

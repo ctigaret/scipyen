@@ -1704,9 +1704,94 @@ in 'sweeps')
     def pathwaysADCs(self):
         yield from (self.protocol.getADC(pathway.adc) for pathway in self.pathways)
 
+    def embedProtocolEpochsInData(self, data: neo.Block, pathway: int, isTrial: bool = False):
+        sweeps = self.getSweepsForPathway(pathway)
+
+        # ATTENTION: 2026-12-20 00:07:50 TODO
+        # • if data is a recorded Trial then the epoch needs to be embedded in the segment
+        # that correspond to the sweep
+        #
+        # • if data is a synthetic Block (i.e. with concatenated sweeps for the SAME pathway)
+        #   then the epoch needs to be embedded in every segment
+        #
+        # For now, by default, we consider data to be a synthetic block (`isTrial` is False)
+
+        if isinstance(sweeps, int):
+            sweep = sweeps
+            epoch = self.protocol.getEpochsTable(sweep, self.source.dac, asNeoEpoch=True)
+
+        elif isinstance(sweeps, typing.Sequence) and all(isinstance(sweep, int) for sweep in sweeps):
+            if len(sweeps) == 1:
+                sweep = sweeps[0]
+                epoch = self.protocol.getEpochsTable(sweeps, self.source.dac, asNeoEpoch=True)
+
+            else:
+                epoch = [self.protocol.getEpochsTable(sweep, self.source.dac, asNeoEpoch=True) for sweep in sweeps]
+                sweep = sweeps[-1]
+
+        else:
+            raise RuntimeError("Cannot get sweeps for pathway")
+
+        if isTrial:
+            assert len(data.segments) == protocol.nSweeps, f"Mismatch between the number of protocol sweeps ({protocol.nSweeps}) and the number of segments in data ({len(data.segments)})"
+
+            if isinstance(sweeps, int):
+                data.segments[sweeps].epochs.append(epoch)
+
+            else:
+                for ks, sweep in enumerate(sweeps):
+                    data.segments[sweep].epochs.append(epoch[ks])
+
+        else:
+            # here `sweeps` should be a single int, becuase ALL segments in data belong to the same
+            # pathway (hence should contain data recorded in the same sweep across multiple trials)
+            if isinstance(epoch, typing.Sequence):
+                raise RuntimeError(f"Too many epochs ({len(epoch)}) for a concatenated pathway block")
+
+            for k in range(len(data.segments)):
+                assert isinstance(sweep, int), "Sweep must be an int"
+                # NOTE: 2026-12-20 00:38:02:
+                # By design, all signals in a segment should have the same (time) domain
+                #
+                signal = None
+                if len(data.segments[k].analogsignals):
+                    signal = data.segments[k].analogsignals[0]
+                elif len(data.segments[k].irregularlysampledsignals):
+                    signal = data.segments[k].irregularlysampledsignals[0]
+
+                if signal is not None:
+                    if epoch.units != signal.times.units:
+                        if not unitsConvertible(epoch.units, signal.times.units):
+                            raise ValueError(f"Cannot embed epoch with {epoch.times.units} domain units when signals have {signal.times.units} domain units")
+
+                        # NOTE: 2026-12-20 00:32:18
+                        # because times and duration and read-only in a neo.Epoch,
+                        # a new Epoch MUST be created here
+                        times = epoch.times.rescale(signal.times.units)
+                        durations = epoch.durations.rescale(signal.times.units)
+
+                        newEpoch = neo.Epoch(times = times, durations=durations, units = times.units,
+                                             name = epoch.name, labels = epoch.labels,
+                                             **epoch.annotations)
+                    else:
+                        newEpoch = epoch
+
+                    newEpoch = ephys.adapt_location_to_lower_domain_bounds(
+                        newEpoch,
+                        self.protocol.getSweepTime(sweep),
+                        signal.t_start)
+
+                else:
+                    newEpoch = epoch
+
+
+                data.segments[k].epochs.append(newEpoch) # BUG 2026-12-20 00:26:24 MUST ADOPT units and ADAPT to segment start!
+
+
+
     def getSweepsForPathway(self, pathway:SynapticPathway
                             ) -> int | tuple[int] | None:
-        result = list() # noqa
+        result = []
         for sweep, sPCs in self.sweeps.items():
             if len(sPCs) == 0:
                 continue

@@ -1442,8 +1442,6 @@ def signal_minmax(loc, signal, /, channel = None): #, relative = True):
 
 def signal_argminmax(loc, signal, /, channel = None): #, relative = True):
     loc_bounds = get_location_boundary(loc, True, True)
-    # if relative:
-    #     loc_bounds += signal.t_start
     starts = signal.time_index(loc_bounds)
     return starts + signal_reduce(loc, sigp.maxmin, signal, channel) #, relative)
 
@@ -1456,8 +1454,6 @@ def signal_average(loc, signal, /, channel = None):# , relative = True):
     if not isinstance(ret, pq.Quantity):
         ret *= signal.units
     return ret
-
-    # return signal_reduce(loc, np.nanmean, signal, channel, relative) * signal.units
 
 @singledispatch
 def signal_slice(loc, signal, /, channel = None,
@@ -4778,12 +4774,6 @@ def __do_reduce__(fn, sg, ch):
 
     if isinstance(ch, int):
         ret = ret[ch].flatten()
-
-    # else:
-    #     if isinstance(ret, np.ndarray) and ret.size > 1:
-
-
-    # print(f"__do_reduce__ {fn} will return {ret} ({type(ret)})")
 
     return ret
 

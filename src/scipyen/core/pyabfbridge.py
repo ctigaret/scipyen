@@ -2239,7 +2239,7 @@ class ABFProtocol(ElectrophysiologyProtocol):
                     return sweep * self.sweepInterval + time0
 
             else:
-                return self._sweep_start_times_[sweep]
+                return self._sweep_start_times_[sweep] * pq.s # NOTE: 2026-12-20 00:44:43 BUG FIX
 
         else:
         # NOTE: 2026-05-20 20:39:03
