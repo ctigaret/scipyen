@@ -10,6 +10,7 @@ import typing, warnings, inspect, sys, platform, os # noqa
 from dataclasses import MISSING
 from abc import (ABC, ABCMeta, abstractmethod,) # noqa
 from traitlets import Bunch
+from pandas import NA
 #from abc import (abstractmethod,)
 # import qtpy
 from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork) #, QtDBus) # noqa
@@ -57,8 +58,7 @@ from gui.widgets.spinboxslider import SpinBoxSlider
 # from gui.itemmodels.workspacemodel import WorkspaceModel
 from gui.pictgui import WorkerThread
 # from iolib import pictio as pio
-from pandas import NA
-
+from core.prog import (timefunc, timemethod)
 
 class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
     r"""Base type for all Scipyen viewers.
@@ -174,6 +174,7 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
     viewer_for_types = {object:0}  # noqa: RUF012
     view_action_name = None
 
+    # @timemethod
     def __init__(self, data: object | None = None, parent: QtWidgets.QMainWindow | None = None,
                  ID: int | None = None, win_title: str | None = None,
                  doc_title: str | None = None,
@@ -227,6 +228,7 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
         *args, **kwargs: variadic argument and keywords specific to the constructor of the
             derived subclass.
         """
+        # import time # for debugging
         # print(f"ScipyenViewer<{self.__class__.__name__}>.__init__ data: {type(data).__name__}")
         # print(f"ScipyenViewer<{self.__class__.__name__}>.__init__")
         if (
@@ -251,7 +253,12 @@ class ScipyenViewer(QtWidgets.QMainWindow, WorkspaceGuiMixin):
         # print(f"{self.__class__.__name__}.__init__(parent={parent})")
 
         super().__init__(parent)
+
+        # _start = time.perf_counter()
         WorkspaceGuiMixin.__init__(self, parent=parent, **kwargs)
+        # _end = time.perf_counter()
+
+        # print(f"{self.__class__.__name__}.__init__ -> WorkspaceGuiMixin.__init__: {_end - _start} s")
 
         self.setAttribute(QtCore.Qt.WA_TranslucentBackground, False)
         self.setAttribute(QtCore.Qt.WA_DeleteOnClose, on=False)
@@ -1129,6 +1136,7 @@ class ScipyenFrameViewer(ScipyenViewer):
     # index of the frame in the data
     frameChanged            = Signal(int, name="frameChanged")
 
+    # @timemethod
     def __init__(self, data = None,
                  parent: QtWidgets.QMainWindow | None = None,
                  ID: int | None = None,

@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+r"""
+See pygments.styles.default.py for syntax
+"""
 # WARNING: when creating a new style make sure the style's `name` attribute is
 # identical to the class name (case-sensitive!)
 

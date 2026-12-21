@@ -583,7 +583,7 @@ def isDarkGui() -> bool:
     _,_,v,_ = windowColor.getHsv()
     return v <= 128
 
-
+# @timefunc
 def svgFileForIcon(icon:QtGui.QIcon) -> typing.Sequence[pathlib.Path]:
     name = icon.name()
     if not isinstance(name, str) or len(name.strip()) == 0:

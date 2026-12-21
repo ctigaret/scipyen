@@ -122,14 +122,6 @@
    </layout>
   </widget>
   <widget class="QMenuBar" name="menubar">
-   <property name="geometry">
-    <rect>
-     <x>0</x>
-     <y>0</y>
-     <width>827</width>
-     <height>27</height>
-    </rect>
-   </property>
    <widget class="QMenu" name="menuFile">
     <property name="title">
      <string>Fi&amp;le</string>
@@ -735,7 +727,7 @@
   </action>
   <action name="epochsFromCursorsAction">
    <property name="icon">
-    <iconset theme="timeline-use-zone-on"/>
+    <iconset theme="zone-out"/>
    </property>
    <property name="text">
     <string>Create Epoch From Vertical Cursor...</string>
@@ -746,7 +738,7 @@
   </action>
   <action name="epochFromSelectedCursorAction">
    <property name="icon">
-    <iconset theme="timeline-use-zone-on"/>
+    <iconset theme="zone-in"/>
    </property>
    <property name="text">
     <string>Create Epoch From Selected Vertical Cursor</string>
@@ -768,7 +760,7 @@
   </action>
   <action name="epochsInDataFromCursorsAction">
    <property name="icon">
-    <iconset theme="preview-add-zone"/>
+    <iconset theme="zone-out"/>
    </property>
    <property name="text">
     <string>Add Epoch From Vertical Cursors</string>
@@ -779,7 +771,7 @@
   </action>
   <action name="epochInDataFromSelectedCursorAction">
    <property name="icon">
-    <iconset theme="preview-add-zone"/>
+    <iconset theme="zone-in"/>
    </property>
    <property name="text">
     <string>Add Epoch From Selected Vertical Cursor</string>

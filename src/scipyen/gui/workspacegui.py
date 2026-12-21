@@ -1167,6 +1167,7 @@ class WorkspaceGuiMixin(GuiMessages, FileIOGui, ScipyenConfigurable):
         ws = self.scipyenWindow.workspace
         return get_symbol_in_namespace(data, ws)
 
+    # @timemethod # don't use this decorator here - messes the execution!
     def __init__(self, parent: (QtWidgets.QMainWindow, type(None)) = None,
                  title="", *args, **kwargs):
         r"""WorkspaceGuiMixin initializer

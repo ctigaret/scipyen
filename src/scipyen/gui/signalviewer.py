@@ -190,11 +190,8 @@ from core.vigra_patches import vigra
 
 #### END 3rd party modules
 
-#### BEGIN pict.iolib modules
+#### BEGIN scipyen modules
 from iolib import pictio as pio
-#### END pict.iolib modules
-
-#### BEGIN pict.core modules
 import core.signalprocessing as sgp
 from core import (xmlutils, strutils, svgutils)
 from core import neoutils
@@ -240,7 +237,6 @@ from ephys import ephys
 
 #from core.patchneo import *
 
-#### BEGIN gui modules
 #from . import imageviewer as iv
 from core.pyqtgraph_patch import pyqtgraph as pg
 from core import qtutils
@@ -257,7 +253,8 @@ from gui.widgets.colorwidgets import ColorSelectionWidget, quickColorDialog # no
 from gui.pictgui import (GuiWorker, WorkerThread) # noqa: F401
 from gui.itemslistdialog import ItemsListDialog
 
-#### END gui modules
+#
+#### END   scipyen modules
 
 SIGNAL_OBJECT_TYPE = typing.Union[neo.core.baseneo.BaseNeo, # noqa: UP007
                                   DataSignal,
@@ -530,6 +527,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     # defaultLeftAxisLabelWrapMode = "WrapAtWordBoundary"
     defaultLeftAxisLabelWrapMode = QtGui.QTextOption.WordWrap
 
+    # @timemethod
     def __init__(self, x: SIGNAL_OBJECT_TYPES + ( None, ) = None,
                        y: SIGNAL_OBJECT_TYPES + ( None, ) = None,
                        parent: QtWidgets.QMainWindow | None = None,
@@ -945,6 +943,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
                             plotStyle = plotStyle,
                             *args, **kwargs)
 
+    # @timemethod
     def _configureUI_(self):
         r"""
 
@@ -1056,33 +1055,33 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
 
         # ### BEGIN NOTE: 2026-01-26 21:25:56
         #
-        # customize icons for epochs actions for a better distinction
-        try:
-            import drawsvg as dws
-            line1 = dws.Line(11,0,11,10, stroke="#ffaa00")
-            line2 = dws.Line(3,0,3,10, stroke="#ffaa00")
-            line3 = dws.Line(19,0,19,10, stroke="#ffaa00")
-            epochsFromCursorsSVGFile = guiutils.svgFileForIcon(self.epochsFromCursorsAction.icon())
-            if len(epochsFromCursorsSVGFile):
-                epochsFromCursorsSVGBase = pio.loadXMLFile(epochsFromCursorsSVGFile[0])
-                epochFromCursorSVG = svgutils.drawOntoSvg(epochsFromCursorsSVGBase, line1)
-                self.epochFromSelectedCursorAction.setIcon(QtGui.QIcon(guiutils.svg2pixmap(epochFromCursorSVG)))
-                epochsFromCursorsSVG = svgutils.drawOntoSvg(epochsFromCursorsSVGBase, line1, line2, line3)
-                self.epochsFromCursorsAction.setIcon(QtGui.QIcon(guiutils.svg2pixmap(epochsFromCursorsSVG)))
-                epochBetweenCursorsSVG = svgutils.drawOntoSvg(epochsFromCursorsSVGBase, line2, line3)
-                self.epochBetweenCursorsAction.setIcon(QtGui.QIcon(guiutils.svg2pixmap(epochBetweenCursorsSVG)))
-
-            epochsInDataIconSVGFile = guiutils.svgFileForIcon(self.epochsInDataFromCursorsAction.icon())
-            if len(epochsInDataIconSVGFile):
-                epochsInDataIconSVGBase = pio.loadXMLFile(epochsInDataIconSVGFile[0])
-                epochInDataFromCursorSVG = svgutils.drawOntoSvg(epochsInDataIconSVGBase, line1)
-                epochsInDataFromCursorsSVG = svgutils.drawOntoSvg(epochsInDataIconSVGBase, line1, line2, line3)
-                epochInDataBetweenCursorsSVG = svgutils.drawOntoSvg(epochsInDataIconSVGBase, line2, line3)
-                self.epochInDataFromSelectedCursorAction.setIcon(QtGui.QIcon(guiutils.svg2pixmap(epochInDataFromCursorSVG)))
-                self.epochsInDataFromCursorsAction.setIcon(QtGui.QIcon(guiutils.svg2pixmap(epochsInDataFromCursorsSVG)))
-                self.epochInDataBetweenCursors.setIcon(QtGui.QIcon(guiutils.svg2pixmap(epochInDataBetweenCursorsSVG)))
-        except:
-            traceback.print_exc()
+        # customize icons for epochs actions for a better distinction - takes too much time!
+        # try:
+        #     import drawsvg as dws
+        #     line1 = dws.Line(11,0,11,10, stroke="#ffaa00")
+        #     line2 = dws.Line(3,0,3,10, stroke="#ffaa00")
+        #     line3 = dws.Line(19,0,19,10, stroke="#ffaa00")
+        #     epochsFromCursorsSVGFile = guiutils.svgFileForIcon(self.epochsFromCursorsAction.icon())
+        #     if len(epochsFromCursorsSVGFile):
+        #         epochsFromCursorsSVGBase = pio.loadXMLFile(epochsFromCursorsSVGFile[0])
+        #         epochFromCursorSVG = svgutils.drawOntoSvg(epochsFromCursorsSVGBase, line1)
+        #         self.epochFromSelectedCursorAction.setIcon(QtGui.QIcon(guiutils.svg2pixmap(epochFromCursorSVG)))
+        #         epochsFromCursorsSVG = svgutils.drawOntoSvg(epochsFromCursorsSVGBase, line1, line2, line3)
+        #         self.epochsFromCursorsAction.setIcon(QtGui.QIcon(guiutils.svg2pixmap(epochsFromCursorsSVG)))
+        #         epochBetweenCursorsSVG = svgutils.drawOntoSvg(epochsFromCursorsSVGBase, line2, line3)
+        #         self.epochBetweenCursorsAction.setIcon(QtGui.QIcon(guiutils.svg2pixmap(epochBetweenCursorsSVG)))
+        #
+        #     epochsInDataIconSVGFile = guiutils.svgFileForIcon(self.epochsInDataFromCursorsAction.icon())
+        #     if len(epochsInDataIconSVGFile):
+        #         epochsInDataIconSVGBase = pio.loadXMLFile(epochsInDataIconSVGFile[0])
+        #         epochInDataFromCursorSVG = svgutils.drawOntoSvg(epochsInDataIconSVGBase, line1)
+        #         epochsInDataFromCursorsSVG = svgutils.drawOntoSvg(epochsInDataIconSVGBase, line1, line2, line3)
+        #         epochInDataBetweenCursorsSVG = svgutils.drawOntoSvg(epochsInDataIconSVGBase, line2, line3)
+        #         self.epochInDataFromSelectedCursorAction.setIcon(QtGui.QIcon(guiutils.svg2pixmap(epochInDataFromCursorSVG)))
+        #         self.epochsInDataFromCursorsAction.setIcon(QtGui.QIcon(guiutils.svg2pixmap(epochsInDataFromCursorsSVG)))
+        #         self.epochInDataBetweenCursors.setIcon(QtGui.QIcon(guiutils.svg2pixmap(epochInDataBetweenCursorsSVG)))
+        # except:
+        #     traceback.print_exc()
         #
         # ### END   NOTE: 2026-01-26 21:25:56
 
@@ -6980,12 +6979,13 @@ Var-keyword parameters ("name=value" pairs):
             for ax_dict in item.axes.values():
                 ax_dict["item"].setStyle(tickFont=value)
 
+    # @timemethod
     @safewrapper
     def _parse_data_(self, x, y, frameIndex, frameAxis,
                      signalChannelAxis, signalIndex, signalChannelIndex,
                      irregularSignalIndex, irregularSignalChannelAxis, irregularSignalChannelIndex,
                      separateSignalChannels, separateChannelsIn, singleFrame) -> typing.Tuple[bool, typing.Any, typing.Any, int]:
-        r"""Sets up the data model.
+        r"""Sets up the data "model".
         Interprets the data passed in 'x' and 'y' structure and sets up internal
         (state) variables to enable plotting of different types of objects.
 
@@ -7910,6 +7910,7 @@ Var-keyword parameters ("name=value" pairs):
         return True, x, y, _n_signal_axes_
 
     @with_doc(_parse_data_, use_header=True)
+    # @timemethod
     @safewrapper
     def _set_data_(self, x,  y = None, doc_title: str | None = None,
                    frameAxis: (int, str, vigra.AxisInfo, type(None)) = None,
