@@ -1784,20 +1784,20 @@ in 'sweeps')
             if isinstance(sweeps, typing.Sequence):
                 for ks, sweep in enumerate(sweeps):
                     if isinstance(epoch, neo.Epoch):
-                        self._embedEpochInData_(epoch, data, sweep, protocolSweepStart[ks])
+                        self._embedEpochInData_(epoch, data, sweep, protocolSweepStart[ks], forceAppend)
 
                     elif isinstance(epoch, typing.Sequence) and all(isinstance(e, neo.Epoch) for e in epoch):
-                        self._embedEpochInData_(epoch[ks], data, sweep, protocolSweepStart[ks])
+                        self._embedEpochInData_(epoch[ks], data, sweep, protocolSweepStart[ks], forceAppend)
 
                     else:
                         raise RuntimeError(f"Invalid epoch specification: {epoch}")
 
             elif isinstance(sweeps, int):
                 if isinstance(epoch, neo.Epoch):
-                    self._embedEpochInData_(epoch, data, sweeps, protocolSweepStart)
+                    self._embedEpochInData_(epoch, data, sweeps, protocolSweepStart, forceAppend)
 
                 elif isinstance(epoch, typing.Sequence) and all(isinstance(e, neo.Epoch) for e in epoch):
-                    self._embedEpochInData_(epoch[ks], data, sweeps, protocolSweepStart)
+                    self._embedEpochInData_(epoch[ks], data, sweeps, protocolSweepStart, forceAppend)
 
                 else:
                     raise RuntimeError(f"Invalid epoch specification: {epoch}")
@@ -1812,7 +1812,7 @@ in 'sweeps')
                 raise RuntimeError(f"Too many epochs ({len(epoch)}) for a concatenated pathway block")
 
             for k in range(len(data.segments)):
-                self._embedEpochInData_(epoch, data, k, protocolSweepStart)
+                self._embedEpochInData_(epoch, data, k, protocolSweepStart, forceAppend)
 
     def getSweepsForPathway(self, pathway:SynapticPathway
                             ) -> int | tuple[int] | None:
@@ -1832,7 +1832,8 @@ in 'sweeps')
             return result[0]
 
     def _embedEpochInData_(self, epoch: neo.Epoch, data: neo.Block, sweep: int,
-                           protocolSweepStart: pq.Quantity):
+                           protocolSweepStart: pq.Quantity,
+                           forceAppend:bool=False):
         # NOTE: 2026-12-20 00:38:02:
         # By design, all signals in a segment should have the same (time) domain
         signal = None
