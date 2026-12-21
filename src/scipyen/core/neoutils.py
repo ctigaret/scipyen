@@ -351,6 +351,10 @@ def sweep_duration(data: neo.Segment):
     #     + [st for st in data.spiketrains]
     # )
 
+def contains(objlist: NeoObjectList, obj) -> bool:
+    r"""Workaround for NeoObjectList.__contains__ applied to data"""
+    return any(utilities.safe_identity_test(o, obj) for o in objlist)
+
 
 def segment_start(data: neo.Segment) -> pq.Quantity | None:
     r"""Returns the minimum of t_start for all signals and spiketrains in a segment.

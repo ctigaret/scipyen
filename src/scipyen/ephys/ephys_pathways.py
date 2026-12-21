@@ -1704,12 +1704,44 @@ in 'sweeps')
     def pathwaysADCs(self):
         yield from (self.protocol.getADC(pathway.adc) for pathway in self.pathways)
 
-    def embedProtocolEpochsInData(self, data: neo.Block, pathway: int | SynapticPathway, isTrial: bool = False):
+    def embedEpochInData(self, data: neo.Block, role: pab.ABFEpochRole,
+                         pathway: int | SynapticPathway, /,
+                         sweep: int | None = None,
+                         ensureUnique: bool = False,
+                         isTrial: bool = False,
+                         forceAppend: bool = False):
         if isinstance(pathway, int):
             pathway = self.pathways[pathway]
 
-        sweeps = self.getSweepsForPathway(pathway)
+        if not isinstance(sweep, int):
+            sweeps = self.getSweepsForPathway(pathway)
 
+        else:
+            sweeps = sweep
+
+
+        epochs = self.getEpochsWithRole(pathway, role, ensureUnique, sweeps, asNeoEpoch=True)
+
+        if isinstance(epochs, neo.Epoch):
+            if isinstance(sweeps, int):
+                self._embedEpochInData_(epochs, data, sweeps)
+            else:
+                for sweep in sweeps:
+                    self._embedEpochInData_(epochs, data, sweep)
+
+        elif isinstance(epochs, dict):
+            for sweep, ep in epochs.items():
+                if isinstance(ep, neo.Epoch):
+                    self._embedEpochInData_(ep, data, sweep)
+                else:
+                    for e in ep:
+                        self._embedEpochInData_(e, data, sweep)
+
+
+    def embedProtocolEpochsInData(self, data: neo.Block, pathway: int | SynapticPathway, /,
+                                  sweep: int | None = None,
+                                  isTrial: bool = False,
+                                  forceAppend: bool = False):
         # ATTENTION: 2026-12-20 00:07:50 TODO
         # • if data is a recorded Trial then the epoch needs to be embedded in the segment
         # that correspond to the sweep
@@ -1718,17 +1750,28 @@ in 'sweeps')
         #   then the epoch needs to be embedded in every segment
         #
         # For now, by default, we consider data to be a synthetic block (`isTrial` is False)
+        if isinstance(pathway, int):
+            pathway = self.pathways[pathway]
+
+        if not isinstance(sweep, int):
+            sweeps = self.getSweepsForPathway(pathway)
+        else:
+            sweeps = sweep
+
 
         if isinstance(sweeps, int):
             sweep = sweeps
+            protocolSweepStart = self.protocol.getSweepTime(sweep)
             epoch = self.protocol.getEpochsTable(sweep, self.source.dac, asNeoEpoch=True)
 
         elif isinstance(sweeps, typing.Sequence) and all(isinstance(sweep, int) for sweep in sweeps):
             if len(sweeps) == 1:
                 sweep = sweeps[0]
+                protocolSweepStart = self.protocol.getSweeptime(sweep)
                 epoch = self.protocol.getEpochsTable(sweeps, self.source.dac, asNeoEpoch=True)
 
             else:
+                protocolSweepStart = [self.protocol.getSweeptime(sweep) for sweep in sweeps]
                 epoch = [self.protocol.getEpochsTable(sweep, self.source.dac, asNeoEpoch=True) for sweep in sweeps]
                 sweep = sweeps[-1]
 
@@ -1738,112 +1781,38 @@ in 'sweeps')
         if isTrial:
             assert len(data.segments) == self.protocol.nSweeps, f"Mismatch between the number of protocol sweeps ({self.protocol.nSweeps}) and the number of segments in data ({len(data.segments)})"
 
-            if isinstance(sweeps, int):
-                signal = None
-                if len(data.segments[sweeps].analogsignals):
-                    signal = data.segments[sweeps].analogsignals[0]
+            if isinstance(sweeps, typing.Sequence):
+                for ks, sweep in enumerate(sweeps):
+                    if isinstance(epoch, neo.Epoch):
+                        self._embedEpochInData_(epoch, data, sweep, protocolSweepStart[ks])
 
-                elif len(data.segments[sweeps].irregularlysampledsignals):
-                    signal = data.segments[sweeps].irregularlysampledsignals[0]
+                    elif isinstance(epoch, typing.Sequence) and all(isinstance(e, neo.Epoch) for e in epoch):
+                        self._embedEpochInData_(epoch[ks], data, sweep, protocolSweepStart[ks])
 
-                if signal is not None:
-                    if epoch.units != signal.times.units:
-                        if not unitsConvertible(epoch.units, signal.times.units):
-                            raise ValueError(f"Cannot embed epoch with {epoch.times.units} domain units when signals have {signal.times.units} domain units")
-
-                        # NOTE: 2026-12-20 00:32:18
-                        # because times and duration and read-only in a neo.Epoch,
-                        # a new Epoch MUST be created here
-                        times = epoch.times.rescale(signal.times.units)
-                        durations = epoch.durations.rescale(signal.times.units)
-
-                        newEpoch = neo.Epoch(times = times, durations=durations, units = times.units,
-                                             name = epoch.name, labels = epoch.labels,
-                                             **epoch.annotations)
                     else:
-                        newEpoch = epoch
-                else:
-                    newEpoch = epoch
+                        raise RuntimeError(f"Invalid epoch specification: {epoch}")
 
-                data.segments[sweeps].epochs.append(newEpoch)
+            elif isinstance(sweeps, int):
+                if isinstance(epoch, neo.Epoch):
+                    self._embedEpochInData_(epoch, data, sweeps, protocolSweepStart)
+
+                elif isinstance(epoch, typing.Sequence) and all(isinstance(e, neo.Epoch) for e in epoch):
+                    self._embedEpochInData_(epoch[ks], data, sweeps, protocolSweepStart)
+
+                else:
+                    raise RuntimeError(f"Invalid epoch specification: {epoch}")
 
             else:
-                for ks, sweep in enumerate(sweeps):
-                    signal = None
-                    if len(data.segments[sweep].analogsignals):
-                        signal = data.segments[sweep].analogsignals[0]
-
-                    elif len(data.segments[sweep].irregularlysampledsignals):
-                        signal = data.segments[sweep].irregularlysampledsignals[0]
-
-                    if signal is not None:
-                        if epoch.units != signal.times.units:
-                            if not unitsConvertible(epoch.units, signal.times.units):
-                                raise ValueError(f"Cannot embed epoch with {epoch.times.units} domain units when signals have {signal.times.units} domain units")
-
-                            # NOTE: 2026-12-20 00:32:18
-                            # because times and duration and read-only in a neo.Epoch,
-                            # a new Epoch MUST be created here
-                            times = epoch.times.rescale(signal.times.units)
-                            durations = epoch.durations.rescale(signal.times.units)
-
-                            newEpoch = neo.Epoch(times = times, durations=durations, units = times.units,
-                                                name = epoch.name, labels = epoch.labels,
-                                                **epoch.annotations)
-                        else:
-                            newEpoch = epoch
-                    else:
-                        newEpoch = epoch
-
-                    data.segments[sweep].epochs.append(epoch[ks])
+                raise RuntimeError(f"Invalid sweep specification: {sweeps}")
 
         else:
-            # here `sweeps` should be a single int, becuase ALL segments in data belong to the same
+            # here `sweeps` should be a single int, because ALL segments in data belong to the same
             # pathway (hence should contain data recorded in the same sweep across multiple trials)
             if isinstance(epoch, typing.Sequence):
                 raise RuntimeError(f"Too many epochs ({len(epoch)}) for a concatenated pathway block")
 
             for k in range(len(data.segments)):
-                assert isinstance(sweep, int), "Sweep must be an int"
-                # NOTE: 2026-12-20 00:38:02:
-                # By design, all signals in a segment should have the same (time) domain
-                #
-                signal = None
-                if len(data.segments[k].analogsignals):
-                    signal = data.segments[k].analogsignals[0]
-
-                elif len(data.segments[k].irregularlysampledsignals):
-                    signal = data.segments[k].irregularlysampledsignals[0]
-
-                if signal is not None:
-                    if epoch.units != signal.times.units:
-                        if not unitsConvertible(epoch.units, signal.times.units):
-                            raise ValueError(f"Cannot embed epoch with {epoch.times.units} domain units when signals have {signal.times.units} domain units")
-
-                        # NOTE: 2026-12-20 00:32:18
-                        # because times and duration and read-only in a neo.Epoch,
-                        # a new Epoch MUST be created here
-                        times = epoch.times.rescale(signal.times.units)
-                        durations = epoch.durations.rescale(signal.times.units)
-
-                        newEpoch = neo.Epoch(times = times, durations=durations, units = times.units,
-                                             name = epoch.name, labels = epoch.labels,
-                                             **epoch.annotations)
-                    else:
-                        newEpoch = epoch
-
-                    newEpoch = ephys.adapt_location_to_lower_domain_bounds(
-                        newEpoch,
-                        self.protocol.getSweepTime(sweep),
-                        signal.t_start)
-
-                else:
-                    newEpoch = epoch
-
-
-                data.segments[k].epochs.append(newEpoch) # BUG 2026-12-20 00:26:24 MUST ADOPT units and ADAPT to segment start!
-
-
+                self._embedEpochInData_(epoch, data, k, protocolSweepStart)
 
     def getSweepsForPathway(self, pathway:SynapticPathway
                             ) -> int | tuple[int] | None:
@@ -1862,6 +1831,61 @@ in 'sweeps')
         elif len(result) == 1:
             return result[0]
 
+    def _embedEpochInData_(self, epoch: neo.Epoch, data: neo.Block, sweep: int,
+                           protocolSweepStart: pq.Quantity):
+        # NOTE: 2026-12-20 00:38:02:
+        # By design, all signals in a segment should have the same (time) domain
+        signal = None
+        if len(data.segments[sweep].analogsignals):
+            signal = data.segments[sweep].analogsignals[0]
+            t0 = signal.t_start
+
+        elif len(data.segments[sweep].irregularlysampledsignals):
+            signal = data.segments[sweep].irregularlysampledsignals[0]
+            t0 = signal.t_start
+
+        elif len(data.segments[sweep].spiketrains):
+            signal = data.segments[sweep].spiketrains[0]
+            t0 = signal.times[0]
+
+        elif len(data.segments[sweep].events):
+            signal = data.segments[sweep].events[0]
+            t0 = signal.times[0]
+        else:
+            t0 = 0*pq.s
+
+        # print(f"{self.__class__.__name__}._embedEpochInData_(sweep={sweep}, protocolSweepStart = {protocolSweepStart}) -> t0 = {t0}")
+
+        if signal is not None:
+            if epoch.units != signal.times.units:
+                if not unitsConvertible(epoch.units, signal.times.units):
+                    raise ValueError(f"Cannot embed epoch with {epoch.times.units} domain units when signals have {signal.times.units} domain units")
+
+                # NOTE: 2026-12-20 00:32:18
+                # because times and duration and read-only in a neo.Epoch,
+                # a new Epoch MUST be created here
+                times = epoch.times.rescale(signal.times.units)
+                durations = epoch.durations.rescale(signal.times.units)
+
+                newEpoch = neo.Epoch(times = times, durations=durations, units = times.units,
+                                        name = epoch.name, labels = epoch.labels,
+                                        **epoch.annotations)
+
+            newEpoch = ephys.adapt_location_to_lower_domain_bounds(newEpoch, protocolSweepStart, t0)
+
+        else:
+            newEpoch = epoch
+
+        if neoutils.contains(data.segments[sweep].epochs, newEpoch):
+            scipywarn(f"An epoch named {epoch.name} already exists")
+            if not forceAppend:
+                return
+
+        data.segments[sweep].epochs.append(newEpoch)
+
+
+
+
     def _getSweepEpochsWithRoleForPathway_(self, pathway: SynapticPathway, sweep: int,
                             role: pab.ABFEpochRole,
                             ensureUnique: bool = True,
@@ -1870,7 +1894,8 @@ in 'sweeps')
         assert isinstance(role, pab.ABFEpochRole), f"'role' expected to be an ABFEpochRole; instead, got a {type(role).__name__}"
 
         # sPC is a sweep/pathway combination
-        sweepSPCs = list(filter(lambda sPC: sPC.pathway == pathway, self.sweeps[sweep]))
+        # sweepSPCs = list(filter(lambda sPC: sPC.pathway == pathway, self.sweeps[sweep]))
+        sweepSPCs = [sPC for sPC in self.sweeps[sweep] if sPC.pathway==pathway] #list(filter(lambda sPC: sPC.pathway == pathway, self.sweeps[sweep]))
 
         if len(sweepSPCs) == 0:
             return
@@ -1884,7 +1909,8 @@ in 'sweeps')
             return
 
         # -> list of lists; inner lists are pairs of epoch, epoch role!
-        epochs_roles = list(filter(lambda e: e[1] == role, sPC.abfEpochs.values()))
+        # epochs_roles = list(filter(lambda e: e[1] == role, sPC.abfEpochs.values()))
+        epochs_roles = [e for e in sPC.abfEpochs.values() if e[1] == role] # list(filter(lambda e: e[1] == role, sPC.abfEpochs.values()))
 
         if len(epochs_roles) == 0:
             return
@@ -1894,13 +1920,15 @@ in 'sweeps')
                 scipywarn(f"There are {len(epochs_roles)} membrane test epochs for pathway {pathway.name} in sweep {sweep}; will use the first one!")
                 e = epochs_roles[0][0]
                 return self._protocol_.getNeoEpoch(epoch=e, dac=pathway.dac, sweep=sweep) if asNeoEpoch else e
+
             else:
-                return list( # noqa
-                    map(
-                        lambda e: self._protocol_.getNeoEpoch(epoch=e[0], dac=pathway.dac, sweep=sweep) if asNeoEpoch else e[0],
-                        epochs_roles
-                        )
-                    )
+                return [self._protocol_.getNeoEpoch(epoch=e[0], dac=pathway.dac, sweep=sweep) if asNeoEpoch else e[0] for e in epochs_roles]
+                # return list( # noqa
+                #     map(
+                #         lambda e: self._protocol_.getNeoEpoch(epoch=e[0], dac=pathway.dac, sweep=sweep) if asNeoEpoch else e[0],
+                #         epochs_roles
+                #         )
+                #     )
 
         else:
             e = epochs_roles[0][0]
@@ -1920,17 +1948,8 @@ in 'sweeps')
 
     def getEpochsWithRole(self, pathway:SynapticPathway, role: pab.ABFEpochRole,
                          ensureUnique: bool = False,
-                         sweep: int | None = None,
-                         asNeoEpoch: bool = False) -> typing.Optional[ # noqa
-                                                typing.Union[ # noqa
-                                                    pab.ABFEpoch,
-                                                    neo.Epoch,
-                                                    list[pab.ABFEpoch],
-                                                    list[neo.Epoch],
-                                                    dict[int, pab.ABFEpoch],
-                                                    dict[int, neo.Epoch],
-                                                    dict[int, list[neo.Epoch]]]
-                                                ]:
+                         sweep: int | typing.Sequence[int] | None = None,
+                         asNeoEpoch: bool = False) -> dict | list | None:
         r"""Queries the epoch(s) fulfilling a specific role.
 
         .. |nbsp| unicode:: 0xA0
@@ -1989,7 +2008,7 @@ in 'sweeps')
         elif not isinstance(sweeps, typing.Sequence) or len(sweeps) == 0 or not all(isinstance(s, int) for s in sweeps):
             return
 
-        result = dict() # noqa
+        result = {}
 
         if isinstance(sweep, int):
             if sweep not in sweeps:

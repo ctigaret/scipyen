@@ -8530,7 +8530,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     def slot_chDirString(self, val):
         # print(f"{self.__class__.__name__}.slot_chDirString({val})")
         if "://" in val:
-            protocol, target = val.split("://")
+            _, target = val.split("://")
+            # protocol, target = val.split("://")
         else:
             target = val
         # print("ScipyenWindow.slot_chDirString: \nval = %s; \nprotocol = %s; \ntarget = %s" % (val, protocol, target))
@@ -8634,7 +8635,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 self.navPrevDir.appendleft(os.getcwd())
 
             except: # noqa
-                pass # noqa
+                traceback.print_exc()
 
             if sys.platform.startswith("win32"):
                 targetDir = targetDir.replace("\\", "/")
@@ -8644,11 +8645,13 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 targetDir = targetDir.replace("//", "/")
 
             if self.ipkernel is not None and self.shell is not None and self.console is not None:
-                self.console.execute(
-                    ''.join(["os.chdir('", targetDir, "')"]), hidden=True)
+                self.console.execute(f"os.chdir('{targetDir}')", hidden=True)
+                # self.console.execute(
+                #     ''.join(["os.chdir('", targetDir, "')"]), hidden=True)
 
             if self.external_console:
-                self.external_console.execute("".join(["os.chdir('", targetDir, "')"]))
+                self.external_console.execute(f"os.chdir('{targetDir}')")
+                # self.external_console.execute("".join(["os.chdir('", targetDir, "')"]))
 
             self._updateFileSystemView_(targetDir, True)
             self.currentDirectory = targetDir

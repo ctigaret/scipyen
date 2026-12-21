@@ -65,14 +65,15 @@ class DisplayHint(IntEnum):
 
 class UnitsStringValidator(QtGui.QValidator):
     def __init__(self, parent=None):
-        super(UnitsStringValidator, self).__init__(parent)
+        super().__init__(parent)
+        # super(UnitsStringValidator, self).__init__(parent)
 
     def validate(self, s, pos):
         try:
-            u = eval("1*%s" % (s[0:pos]), pq.__dict__)
+            eval("1*%s" % (s[0:pos]), pq.__dict__)
             return QtGui.QValidator.Acceptable
 
-        except:
+        except: # noqa: E722
             return QtGui.QValidator.Invalid
 
 class NumericStringValidator(QtGui.QValidator):
@@ -299,7 +300,7 @@ def getScipyenConsoleShell() -> InProcessInteractiveShell:
     return shell
 
 
-def validatorString(val:typing.Union[QtGui.QValidator.State, int]):
+def validatorString(val: QtGui.QValidator.State | int):
     r"""String representation of a QValidator.State value
     """
     if not isinstance(val, (QtGui.QValidator.State, int)):
@@ -315,12 +316,12 @@ def getPlotItemDataBoundaries(item:pg.PlotItem):
     plotDataItems = [i for i in item.listDataItems() if isinstance(i, pg.PlotDataItem) and all(v is not None for v in (i.xData, i.yData))]
     [[vxmin, vxmax], [vymin, vymax]] = item.viewRange()
     if len(plotDataItems):
-        mxfun = lambda x: vxmin if (x is None or np.isnan(x)) else x # noqa
-        pxfun = lambda x: vxmax if (x is None or np.isnan(x)) else x # noqa
-        myfun = lambda x: vymin if (x is None or np.isnan(x)) else x # noqa
-        pyfun = lambda x: vymax if (x is None or np.isnan(x)) else x # noqa
-        # mfun = lambda x: -np.inf if (x is None or np.isnan(x)) else x # noqa
-        # pfun = lambda x:  np.inf if (x is None or np.isnan(x)) else x # noqa
+        mxfun = lambda x: vxmin if (x is None or np.isnan(x)) else x
+        pxfun = lambda x: vxmax if (x is None or np.isnan(x)) else x
+        myfun = lambda x: vymin if (x is None or np.isnan(x)) else x
+        pyfun = lambda x: vymax if (x is None or np.isnan(x)) else x
+        # mfun = lambda x: -np.inf if (x is None or np.isnan(x)) else x
+        # pfun = lambda x:  np.inf if (x is None or np.isnan(x)) else x
 
         xmin = min(map(mxfun, [min(p.xData) for p in plotDataItems]))
         xmax = max(map(pxfun, [max(p.xData) for p in plotDataItems]))
@@ -350,22 +351,25 @@ def getPlotItemDataBoundaries(item:pg.PlotItem):
 
 def plotItemXDataBounds(axis: pg.PlotItem):
     # generator!
-    x0 = np.array(list(map(lambda pdi: pdi.xData[0],
-                            filter(lambda i: (isinstance(i, pg.PlotDataItem)
-                                                and isinstance(i.xData, np.ndarray)
-                                                and i.xData.size > 0),
-                                    axis.listDataItems()))))
-    x1 = np.array(list(map(lambda pdi: pdi.xData[-1],
-                            filter(lambda i: (isinstance(i, pg.PlotDataItem)
-                                                and isinstance(i.xData, np.ndarray)
-                                                and i.xData.size > 0),
-                                    axis.listDataItems()))))
+    x0 = np.array([pdi.xData[0] for pdi in axis.listDataItems() if (isinstance(pdi, pg.PlotDataItem) and isinstance(pdi.xData, np.ndarray) and pdi.xData.size > 0)])
+    x1 = np.array([pdi.xData[-1] for pdi in axis.listDataItems() if (isinstance(pdi, pg.PlotDataItem) and isinstance(pdi.xData, np.ndarray) and pdi.xData.size > 0)])
+    # x0 = np.array(list(map(lambda pdi: pdi.xData[0],
+    #                         filter(lambda i: (isinstance(i, pg.PlotDataItem)
+    #                                             and isinstance(i.xData, np.ndarray)
+    #                                             and i.xData.size > 0),
+    #                                 axis.listDataItems()))))
+    # x1 = np.array(list(map(lambda pdi: pdi.xData[-1],
+    #                         filter(lambda i: (isinstance(i, pg.PlotDataItem)
+    #                                             and isinstance(i.xData, np.ndarray)
+    #                                             and i.xData.size > 0),
+    #                                 axis.listDataItems()))))
     if len(x0) and len(x1):
         yield np.nanmin(x0), np.nanmax(x1)
 
 
-def getMenuActionsTree(w: typing.Optional[QtWidgets.QWidget] = None):
-    return dict(map(lambda a: (a.text().replace("&", ""), (a, getMenuActionsTree(a.menu()))), w.actions())) if w else None
+def getMenuActionsTree(w: QtWidgets.QWidget | None = None):
+    return {a.text().replace("&", ""): (a, getMenuActionsTree(a.menu())) for a in w.actions()} if w else None
+    # return dict(map(lambda a: (a.text().replace("&", ""), (a, getMenuActionsTree(a.menu()))), w.actions())) if w else None
 
 
 def get_QDoubleSpinBox_params(x:typing.Sequence):

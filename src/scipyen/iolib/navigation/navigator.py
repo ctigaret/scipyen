@@ -222,7 +222,7 @@ class ListDirsJob(QtCore.QThread):
         else:
             self.path = p
 
-        self.entries = list() # of pathlib.Path objects
+        self.entries = [] # of pathlib.Path objects
 
         self.showHidden = showHidden is True
 
@@ -241,9 +241,10 @@ class ListDirsJob(QtCore.QThread):
         qDir = QtCore.QDir(p, "*",
                            QtCore.QDir.Name | QtCore.QDir.DirsFirst, filters)
         if sys.platform.startswith("win32"):
-            self.entries = list(map(lambda x: pathlib.Path(os.path.join(p, x)), qDir.entryList()))
+            self.entries = [pathlib.Path(os.path.join(p, x)), qDir.entryList()]
+
         else:
-            self.entries = list(map(lambda x: self.path / x, qDir.entryList()))
+            self.entries = [self.path / x, qDir.entryList()]
 
         self.sig_entries.emit(self.entries)
 
@@ -1610,7 +1611,6 @@ class UrlNavigatorButton(UrlNavigatorButtonBase):
 
         # I don't use a KIO Job here because there is no Python port for it, and
         # even if there was one, it would "tie" Scipyen too much to KDE frameworks
-        # -- sorry, KDE folks ⌣...
 
         path = self.path()
         if not isinstance(path, pathlib.Path) or not path.is_dir() or not path.exists():
@@ -2173,7 +2173,8 @@ class CoreUrlNavigator(QtCore.QObject):
             # until a ProtocolInfo is implemented, use "getSystemArchiveMimeTypes"
             # defined in this module
             # archiveMimetypes = ProtocolInfo.archiveMimeTypes(scheme)
-            archiveMimeTypes = list(map(lambda x: x.name(), getSystemArchiveMimeTypes()))
+            archiveMimeTypes = [x.name() for x in getSystemArchiveMimeTypes()]
+            # archiveMimeTypes = list(map(lambda x: x.name(), getSystemArchiveMimeTypes()))
 
             if len(archiveMimeTypes):
                 insideCompressedPath = self.isCompressedPath(url)
@@ -2196,6 +2197,7 @@ class CoreUrlNavigator(QtCore.QObject):
 
         if os.environ["QT_API"] == "pyside6":
             isUrlEqual = url.matches(self.locationUrl(), QtCore.QUrl.FullyDecoded) or (not url.isValid() and url.matches(data.url, QtCore.QUrl.FullyDecoded))
+
         else:
             isUrlEqual = url.matches(self.locationUrl(), QtCore.QUrl.StripTrailingSlash) or (not url.isValid() and url.matches(data.url, QtCore.QUrl.StripTrailingSlash))
 
@@ -2208,12 +2210,12 @@ class CoreUrlNavigator(QtCore.QObject):
             self._history_[0:self._historyIndex_] = []
             self._historyIndex_ = 0
 
-
-
         assert self._historyIndex_ == 0
+
         if os.environ["QT_API"] == "pyside6":
             adjustedUrl = url.adjusted(QtCore.QUrl.FullyDecoded)
             self._history_.insert(0, LocationData(adjustedUrl, None)) # CAUTION: is it OK for state to be None ?!?
+
         else:
             adjustedUrl = url.adjusted(QtCore.QUrl.StripTrailingSlash)
             self._history_.insert(0, LocationData(adjustedUrl, None)) # CAUTION: is it OK for state to be None ?!?
@@ -2226,7 +2228,7 @@ class CoreUrlNavigator(QtCore.QObject):
         self.historyIndexChanged.emit()
         self.historySizeChanged.emit()
         self.historyChanged.emit()
-        self.currentLocationUrlChanged.emit()
+        self.currentLocationUrlChanged.emit() # => UrlNavigator.urlChanged emitted -> mainWindow.slot_chDirUrl
 
         if firstUrlChild.isValid():
             self.urlSelectionRequested.emit(firstUrlChild)
@@ -2235,7 +2237,6 @@ class CoreUrlNavigator(QtCore.QObject):
         # NOTE: KIO KCoreUrlNavigatorPrivate API
         db = QtCore.QMimeDatabase()
         if os.environ["QT_API"] == "pyside6":
-            # url = QtCore.QUrl(newUrl.adjusted(QtCore.QUrl.FullyDecoded))
             mime = db.mimeTypeForUrl(QtCore.QUrl(url.toString()))
         else:
             mime = db.mimeTypeForUrl(QtCore.QUrl(url.toString(QtCore.QUrl.StripTrailingSlash)))
@@ -3330,8 +3331,7 @@ class UrlNavigator(QtWidgets.QWidget):
     # ### END signals
 
     # ### BEGIN __init__ UrlNavigator c'tor
-    def __init__(self, url:typing.Optional[QtCore.QUrl]=None,
-                 parent:typing.Optional[QtWidgets.QWidget] = None):
+    def __init__(self, url: QtCore.QUrl | None = None, parent: QtWidgets.QWidget | None = None):
 
         super().__init__(parent=parent)
         self._newLook_ = False
@@ -3391,8 +3391,7 @@ class UrlNavigator(QtWidgets.QWidget):
 
         elif self._nav_p_._editable_ and self.newLook:
             self.style().drawPrimitive(QtWidgets.QStyle.PE_FrameLineEdit, option, painter, self)
-                # else:
-                #     super().paintEvent(evt)
+
         super().paintEvent(evt)
 
     def locationUrl(self, historyIndex:int = -1) -> QtCore.QUrl:

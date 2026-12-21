@@ -2463,7 +2463,7 @@ def _adapt_location_to_lower_domain_bounds_(obj: Interval, old, new):  # noqa
 
     return ret
 
-def adjust_time_relative_to_signal(signal:typing.Union[neo.AnalogSignal, DataSignal], *args) -> typing.Union[pq.Quantity, typing.List[pq.Quantity]]:
+def adjust_time_relative_to_signal(signal: neo.AnalogSignal | DataSignal, *args) -> pq.Quantity | list[pq.Quantity]:
     r"""Adjust the domain values supplied in `args` relative to signal's domain limit.
     `args` must contain scalar Quantities with units equal (or convertible to) signal's domain units.
 
@@ -2484,7 +2484,7 @@ def adjust_time_relative_to_signal(signal:typing.Union[neo.AnalogSignal, DataSig
 
     # print(f"\n»»»\nadjust_time_relative_to_signal from {args}\n«««\n")
 
-    ret = list()
+    ret = []
 
     for t in args:
         # not working when t is in the future...

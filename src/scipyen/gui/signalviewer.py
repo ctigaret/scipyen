@@ -122,7 +122,7 @@ mpldatacursor (for python 3)
 
 # from pprint import pprint
 
-import sys, os, traceback, numbers, warnings, inspect, typing, math
+import sys, os, traceback, numbers, warnings, inspect, typing, math # noqa: I001
 # import importlib
 import collections
 # from collections.abc import Iterable
@@ -198,7 +198,6 @@ from iolib import pictio as pio
 import core.signalprocessing as sgp
 from core import (xmlutils, strutils, svgutils)
 from core import neoutils
-import core.scipyen_quantities as scq
 from core.neoutils import (get_domain_name,
                            get_non_empty_spike_trains,
                            get_non_empty_events,
@@ -246,21 +245,21 @@ from ephys import ephys
 from core.pyqtgraph_patch import pyqtgraph as pg
 from core import qtutils
 from gui import guiutils
-from gui import pictgui as pgui
+# from gui import pictgui as pgui
 from gui import quickdialog as qd
 from gui import scipyen_colormaps as colormaps
 
-from gui.scipyenviewer import (ScipyenFrameViewer,Bunch)
-from gui.objectinspector import ObjectInspector
+from gui.scipyenviewer import ScipyenFrameViewer
+from gui.objectinspector import ObjectInspector  # noqa: F401
 from gui import cursors as guicursors
 from gui.cursors import (DataCursor, SignalCursor, SignalCursorTypes, cursors2epoch)
-from gui.widgets.colorwidgets import ColorSelectionWidget, quickColorDialog
-from gui.pictgui import (GuiWorker, WorkerThread)
+from gui.widgets.colorwidgets import ColorSelectionWidget, quickColorDialog # noqa: F401
+from gui.pictgui import (GuiWorker, WorkerThread) # noqa: F401
 from gui.itemslistdialog import ItemsListDialog
 
 #### END gui modules
 
-SIGNAL_OBJECT_TYPE = typing.Union[neo.core.baseneo.BaseNeo,
+SIGNAL_OBJECT_TYPE = typing.Union[neo.core.baseneo.BaseNeo, # noqa: UP007
                                   DataSignal,
                                   IrregularlySampledDataSignal,
                                   TriggerEvent,
@@ -273,15 +272,15 @@ SIGNAL_OBJECT_TYPE = typing.Union[neo.core.baseneo.BaseNeo,
 
 SIGNAL_OBJECT_TYPES = tuple(unwind_type(SIGNAL_OBJECT_TYPE))
 
-EVENT_OBJECT_TYPE = typing.Union[neo.Event, DataMark, TriggerEvent]
+EVENT_OBJECT_TYPE = neo.Event | DataMark | TriggerEvent
 
 EVENT_OBJECT_TYPES = (neo.Event, DataMark, TriggerEvent)
 
-EPOCH_OBJECT_TYPE = typing.Union[neo.Epoch, DataZone]
+EPOCH_OBJECT_TYPE = neo.Epoch | DataZone
 
 EPOCH_OBJECT_TYPES = (neo.Epoch, DataZone) # NOTE: pyabf Epoch must be converted to neo.Epoch
 
-INDEXING_TYPE = typing.Union[int, tuple, list, range, slice]
+INDEXING_TYPE = int | tuple | list | range | slice
 
 INDEXING_TYPES = (int, tuple, list, range, slice)
 
@@ -311,7 +310,7 @@ __module_path__ = os.path.abspath(os.path.dirname(__file__))
 try:
     from gui.signalviewer_ui import Ui_SignalViewerWindow
 
-except:
+except: # noqa: E722
     __ui_path__ = adapt_ui_path(__module_path__,'signalviewer.ui')
     Ui_SignalViewerWindow, QMainWindow = loadUiType(__ui_path__)
 
@@ -8327,8 +8326,8 @@ Var-keyword parameters ("name=value" pairs):
                 #warngins.warn("I need something to plot")
                 return
 
-
         uiParamsPrompt = kwargs.pop("uiParamsPrompt", False) # ?!?
+
         if uiParamsPrompt:
             # TODO 2023-01-18 08:48:13 - finalize self._ui_getViewParams
             # this is to open up dialog for parameters
@@ -8360,7 +8359,7 @@ Var-keyword parameters ("name=value" pairs):
         # just does some housekeeping common to all
         # ScipyenViewer objects
         # TODO: use it in other viewers, too!
-        worker.signals.signal_Finished.connect(self._slot_set_data_finished)
+        worker.signals.signal_Finished.connect(self._slot_set_data_finished) # inherited from ScipyenViewer
         worker.run()
 
     def _ui_getViewParams(self, doc_title, frameAxis, signalChannelAxis,
@@ -9559,7 +9558,7 @@ Var-keyword parameters ("name=value" pairs):
         else: # epoch brushes have been specified in one of several ways:
             if isinstance(epoch_brush, typing.Sequence):
                 # a tuple or list of brush specs
-                if all([isinstance(b, (QtGui.QColor, QtGui.QBrush, tuple, list)) for b in epoch_brush]):
+                if all(isinstance(b, (QtGui.QColor, QtGui.QBrush, tuple, list)) for b in epoch_brush):
                     brushes = cycle([QtGui.QBrush(QtGui.QColor(c)) if isinstance(c, (QtGui.QColor, QtGui.QBrush)) else QtGui.QBrush(QtGui.QColor(*c)) for c in epoch_brush])
 
                 else:
@@ -12193,10 +12192,10 @@ Var-keyword parameters ("name=value" pairs):
             ax_yUnits = ax.data(1)
 
             if isinstance(ax_xUnits, pq.Quantity):
-                dataxmin, dataxmax = tuple(map(lambda v: v * ax_xUnits, (dataxmin, dataxmax)))
+                dataxmin, dataxmax = tuple(v * ax_xUnits for v in (dataxmin, dataxmax))
 
-            # if isinstance(ax_yUnits, pq.Quantity):
-            #     dataymin, dataymax = tuple(map(lambda v: v * ax_yUnits, (dataymin, dataymax)))
+            if isinstance(ax_yUnits, pq.Quantity):
+                dataymin, dataymax = tuple(v * ax_yUnits, (dataymin, dataymax))  # noqa: F841
 
             for c in self.cursorsInAxis(k):
                 if not c.staysInAxes:
@@ -12220,7 +12219,7 @@ Var-keyword parameters ("name=value" pairs):
                 ax.removeItem(i)
 
         if frame in self._curve_overlays_:
-            curveItems = self._curve_overlays_[frame].get(axNdx, list())
+            curveItems = self._curve_overlays_[frame].get(axNdx, [])
             if len(curveItems):
                 self._plot_curve_overlays_(curveItems, ax)
 
