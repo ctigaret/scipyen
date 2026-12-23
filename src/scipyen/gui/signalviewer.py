@@ -566,7 +566,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         # A better (?) caching for axes X range
 
         # self._axesStatesCache_ = list()
-        self._axesXOffsetsCache_ = list()
+        self._axesXOffsetsCache_ = []
 
         # NOTE: 2023-04-26 12:07:26
         # for each axis, the following has a tuple of offset, factor
@@ -704,7 +704,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         #
         #
         # ### END   About cached cursors
-        self._cached_cursors_ = dict()
+        self._cached_cursors_ = {}
 
         # NOTE: 2023-01-01 22:56:20 see NOTE: 2023-01-01 22:48:10 point (1) above
         if isinstance(nAxes, int) and nAxes >= 0:
@@ -722,7 +722,11 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
 
         self._curve_overlays_ = {}
 
+        # dict frame index ↦ dict axis index ↦ sequence of TargetItem objects
         self._target_overlays_ = {}
+
+        # dict axis spec: int|str ↦ dict str ↦ {"lris": sequence of LinearRegionItem (LRI) object, "labels": sequence of str} (one sequence per neo.Epoch)
+        self._region_overlays_ = {}
 
         self._label_overlays_ = {}
 
@@ -2051,7 +2055,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         if x.ndim > 3:
             raise ValueError('Cannot plot data with more than 3 dimensions')
 
-        ret = dict()
+        ret = {}
         ret["globalAnnotations"] = kwargs.get("globalAnnotations", None)
 
         frameAxis = kwargs.get("frameAxis", None)
@@ -2157,7 +2161,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
             ret["frameAxis"] = frameAxis
             ret["signalChannelAxis"] = signalChannelAxis
 
-            axes = set([k for k in range(y.ndim)])
+            axes = set(k for k in range(y.ndim))
 
             axes.remove(frameAxis)
             axes.remove(signalChannelAxis)
@@ -2210,12 +2214,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
 
         return ret
 
-    def _make_targetItem(self, data: typing.Union[
-                                                    tuple, list,
-                                                    QtCore.QPointF,
-                                                    QtCore.QPoint,
-                                                    pg.Point
-                                                 ],
+    def _make_targetItem(self, data: tuple | list | QtCore.QPointF | QtCore.QPoint | pg.Point,
                         **kwargs):
         r"""Generates a pg.TargetItem
         Parameters:
@@ -2241,13 +2240,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
 
         return pg.TargetItem(data, **kwargs)
 
-    def _make_overlay_plotitem(self, data: typing.Union[
-                                                    neo.AnalogSignal,
-                                                    neo.IrregularlySampledSignal,
-                                                    DataSignal,
-                                                    IrregularlySampledDataSignal,
-                                                    np.ndarray
-                                                    ],
+    def _make_overlay_plotitem(self, data: neo.AnalogSignal | neo.IrregularlySampledSignal | DataSignal | IrregularlySampledDataSignal | np.ndarray,
                                 **kwargs):
         if isinstance(data, (neo.AnalogSignal,
                              neo.IrregularlySampledSignal,
@@ -2275,15 +2268,12 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
 
 
     @safewrapper
-    def _plot_discrete_entities_(self, /, entities: typing.Union[
-                                        dict, list,
-                                        neo.core.spiketrainlist.SpikeTrainList
-                                        ],
+    def _plot_discrete_entities_(self, /, entities:  dict | list | neo.core.spiketrainlist.SpikeTrainList,
                                  axis: pg.PlotItem,
                                  clear: bool = True,
                                  adapt_X_range: bool = True,
-                                 minX: typing.Optional[float] = None,
-                                 maxX: typing.Optional[float] = None,
+                                 minX: float | None = None,
+                                 maxX: float | None = None,
                                  **kwargs):
         r"""For plotting events and spike trains on their own (separate) axis
         Epochs & DataZones are represented as regions between vertical lines
@@ -2368,7 +2358,10 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
 
                 # NOTE: 2026-04-02 00:20:23
                 # ensure spikes are embedded in the full signal domain
-                axBounds = tuple(map(lambda ax: tuple(*self._get_axisXDataBounds(ax)), self.signalAxes))
+                # axBounds = tuple(map(lambda ax: tuple(*self._get_axisXDataBounds(ax)), self.signalAxes))
+
+                axBounds = tuple(tuple(*self._get_axisXDataBounds(ax)) for ax in self.signalAxes)
+
                 if len(axBounds):
                     minDataX = min(axBounds[0])
                     maxDataX = max(axBounds[1])
@@ -2379,7 +2372,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
 
                 for k_train, train in enumerate(entities_list):
                     data_name = getattr(train, "name", None)
-                    data_name = data_name if isinstance(data_name, str) and len(data_name.strip()) else "%d" % k_train
+                    data_name = data_name if isinstance(data_name, str) and len(data_name.strip()) else f"{k_train}" #"%d" % k_train
 
                     x = train.times.magnitude.flatten() # vector
                     y = np.full(x.shape, height_interval * k_train + height_interval/2) # column vector
@@ -2438,7 +2431,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
             traceback.print_exc()
 
     def _plot_curve_overlays_(self, entities, axis, clear:bool = False):
-        axis, axNdx = self._check_axis_spec_ndx_(axis)
+        axis, _ = self._check_axis_spec_ndx_(axis)
 
         if axis not in self.signalAxes:
             return
@@ -2462,6 +2455,8 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
                                                and i not in entities_list),
                                     axis.items)
                             )
+
+        dataPlotItem = [item for item in axis.items if isinstance(item, pg.PlotDataItem) and item not in entities_list]
 
         entityColors = self.defaultLineColorsList[len(dataPlotItems):]
 
@@ -2507,31 +2502,32 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         if cFrame not in self._curve_overlays_ or axNdx not in self._curve_overlays_[cFrame]:
             return
 
-        items = list(filter(lambda i: (isinstance(i, pg.PlotDataItem) and
-                                       i in self._curve_overlays_[cFrame][axNdx]),
-                            axis.items))
+        # items = list(filter(lambda i: (isinstance(i, pg.PlotDataItem) and
+        #                                i in self._curve_overlays_[cFrame][axNdx]),
+        #                     axis.items))
+
+        items = [item for item in axis.items if isinstance(item, pg.PlotDataItem) and item in self._curve_overlays_[cFrame][axNdx]]
 
         for i in items:
             axis.removeItem(i)
 
-        if removeOverlaysFromCache:
-            if len(self._curve_overlays_[cFrame][axNdx]):
-                self._curve_overlays_[cFrame][axNdx].clear()
-                self._curve_overlays_[cFrame].pop(axNdx, None)
+        if removeOverlaysFromCache and len(self._curve_overlays_[cFrame][axNdx]):
+            self._curve_overlays_[cFrame][axNdx].clear()
+            self._curve_overlays_[cFrame].pop(axNdx, None)
 
     def _clear_labels_overlay_(self, axis):
-        axis, axNdx = self._check_axis_spec_ndx_(axis)
+        axis, _ = self._check_axis_spec_ndx_(axis)
         items = [i for i in axis.items if isinstance(i, pg.TextItem)]
         for i in items:
             axis.removeItem(i)
 
     def _remove_legend(self, axis):
-        axis, axNdx = self._check_axis_spec_ndx_(axis)
+        axis, _ = self._check_axis_spec_ndx_(axis)
         items = [i for i in axis.items if isinstance(i, pg.LegendItem)]
         for i in items:
             axis.removeItem(i)
 
-    def _check_axis_spec_ndx_(self, axis:typing.Optional[typing.Union[int, pg.PlotItem]]=None):
+    def _check_axis_spec_ndx_(self, axis: int | pg.PlotItem | None = None):
         if axis is None:
             axis = self.currentAxis
             axNdx = self.axes.index(axis)
@@ -2554,7 +2550,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         return axis, axNdx
 
     # @timemethod
-    def _update_annotations_(self, data=None):
+    def _update_annotations_(self, data = None):
         self.dataAnnotations.clear()
 
         if isinstance(self.globalAnnotations, dict):
@@ -2578,11 +2574,12 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
             # if self.annotationsViewer.topLevelItemCount() == 1:
             #     self.annotationsViewer.topLevelItem(0).setText(0, "Data")
 
-    def _gen_signal_ndx_name_map_(self, signals:typing.Union[tuple, list]):
+    def _gen_signal_ndx_name_map_(self, signals: tuple | list):
         r"""Generates a mapping of entry_name ↦ (index , signal_name)
         """
-        sig_ndx_names = list(map(lambda x: (x[0],x[1]) if isinstance(x[1], str) and len(x[1].strip()) else (x[0],f"Analog signal {x[0]}") , ((k,getattr(s, "name", f"Analog signal {k}")) for k,s in enumerate(signals))))
+        # sig_ndx_names = list(map(lambda x: (x[0],x[1]) if isinstance(x[1], str) and len(x[1].strip()) else (x[0],f"Analog signal {x[0]}") , ((k,getattr(s, "name", f"Analog signal {k}")) for k,s in enumerate(signals))))
 
+        sig_ndx_names = [(x[0], x[1] if isinstance(x[1], str) and len(x[1].strip()) else f"Analog signal {x[0]}") for x in ((k, getattr(s, "name", f"Analog signal {k}")) for k,s in enumerate(signals))]
         # print(f"{self.__class__.__name__}._gen_signal_ndx_name_map_: sig_ndx_names = {sig_ndx_names}")
 
         # NOTE: 2023-01-17 11:57:46
@@ -2590,7 +2587,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         # a tuple (index, signal name)
         # so that we can display mroe than one signal with the same name in
         # the chooser
-        mapping = dict()
+        mapping = {}
 
         taken = set()
 
@@ -2676,8 +2673,8 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
             else:
                 combo.clear()
 
-    def _setup_signal_choosers_(self, analog:typing.Optional[list] = None,
-                                irregular:typing.Optional[list] = None):
+    def _setup_signal_choosers_(self, analog: list | None = None,
+                                irregular: list | None = None):
         r""" Populates the GUI signal combo boxes based on the signals
         """
         # print(f"{self.__class__.__name__}._setup_signal_choosers_:")
@@ -2715,9 +2712,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         evt.accept()
 
     def addCurvesOverlay(self, frameNdx: int,  curves: tuple,
-                        axis:typing.Optional[
-                                                typing.Union[int, pg.PlotItem]
-                                            ]=None,
+                        axis: int | pg.PlotItem | None = None,
                         clear:bool=False, **kwargs):
         r"""Adds curve overlay without plotting"""
         if frameNdx < 0 or frameNdx >= self.nFrames:
@@ -2725,7 +2720,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
             return
         axis, axNdx = self._check_axis_spec_ndx_(axis)
 
-        curveItems = list()
+        curveItems = []
 
         if isinstance(curves, (neo.AnalogSignal, neo.IrregularlySampledSignal,
                                    DataSignal, IrregularlySampledDataSignal)):
@@ -2735,7 +2730,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         elif isinstance(curves, pg.PlotDataItem):
             curveItems.append(curves)
 
-        elif isinstance(curve, typing.Sequence):
+        elif isinstance(curves, typing.Sequence):
             if len(curves) == 0:
                 scipywarn(f"{self.__class__.__name__}.addCurvesOverlay: no curves to overlay!")
                 return
@@ -2758,7 +2753,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         # print(f"{self.__class__.__name__}.addCurvesOverlay: curveItems = {curveItems}")
 
         if frameNdx not in self._curve_overlays_:
-            self._curve_overlays_[frameNdx] = dict()
+            self._curve_overlays_[frameNdx] = {}
         elif clear:
             self._clear_curves_overlay_(axNdx, frameNdx, True)
 
@@ -2767,46 +2762,18 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         else:
             self._curve_overlays_[frameNdx][axNdx] = curveItems
 
-    def overlayCurves(self, curves: tuple, axis:typing.Optional[
-                                        typing.Union[int, pg.PlotItem]
-                                        ]=None,
+    def overlayCurves(self, curves: tuple, axis: int | pg.PlotItem | None = None,
                      clear:bool=False, **kwargs):
         r"""Plots curve overlays to the currently displayed frame"""
         axis, axNdx = self._check_axis_spec_ndx_(axis)
-
-        # curveItems = list()
-        #
-        # for kc, item in enumerate(args):
-        #     # print(f"overlayTargets target {kc} is a {type(coords)}")
-        #     if isinstance(item, pg.PlotDataItem):
-        #         curveItems.append(item)
-        #
-        #     elif isinstance(item, (neo.AnalogSignal, neo.IrregularlySampledSignal,
-        #                            DataSignal, IrregularlySampledDataSignal)
-        #                     ):
-        #         for ch in range(item.shape[1]):
-        #             curveItems.append(self._make_overlay_plotitem(item[:,ch], **kwargs))
-
-        # targetItems = [self._make_targetItem(coords, **kwargs) for coords in args]
 
         cFrame = self.frameIndex[self.currentFrame]
 
         self.addCurvesOverlay(cFrame, curves, axis=axis, clear=clear)
 
-        # if cFrame not in self._curve_overlays_:
-        #     self._curve_overlays_[cFrame] = dict()
-        #
-        # if axNdx in self._curve_overlays_[cFrame] and isinstance(self._curve_overlays_[cFrame][axNdx], list):
-        #     self._curve_overlays_[cFrame][axNdx].extend(curveItems)
-        # else:
-        #     self._curve_overlays_[cFrame][axNdx] = curveItems
-
-        # print(f"_curve_overlays_ for axis {axNdx} in frame {cFrame}: {len(self._curve_overlays_[cFrame][axNdx])}")
         self._plot_curve_overlays_(self._curve_overlays_[cFrame][axNdx], axis, clear=clear)
 
-    def overlayTargets(self, *args, axis:typing.Optional[
-                                        typing.Union[int, pg.PlotItem]
-                                        ]=None,
+    def overlayTargets(self, *args, axis: int | pg.PlotItem | None = None,
                        clear:bool=False, **kwargs):
         r"""Overlays "target" glyphs on the given axis, for the current frame.
         Targets are also added to an internal cache.
@@ -2835,13 +2802,9 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         if len(args) == 0:
             return
 
-        # print(f"overlayTargets {args}")
-
-        # print(f"overlayTargets {len(args)} args")
-
         axis, axNdx = self._check_axis_spec_ndx_(axis)
 
-        targetItems = list()
+        targetItems = []
 
         for kc, coords in enumerate(args):
             # print(f"overlayTargets target {kc} is a {type(coords)}")
@@ -2851,8 +2814,6 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
             elif isinstance(coords, (tuple, list, QtCore.QPointF, QtCore.QPoint, pg.Point)):
                 targetItems.append(self._make_targetItem(coords, **kwargs))
 
-        # targetItems = [self._make_targetItem(coords, **kwargs) for coords in args]
-
         cFrame = self.frameIndex[self.currentFrame]
 
         # NOTE: 2022-12-18 13:30:40
@@ -2860,7 +2821,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         # index of axis in the frame to a sequence of TargetItem objects
 
         if cFrame not in self._target_overlays_:
-            self._target_overlays_[cFrame] = dict()
+            self._target_overlays_[cFrame] = {}
 
         if axNdx in self._target_overlays_[cFrame] and isinstance(self._target_overlays_[cFrame][axNdx], list):
             self._target_overlays_[cFrame][axNdx].extend(targetItems)
@@ -2870,34 +2831,127 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         # print(f"_target_overlays_ for axis {axNdx} in frame {cFrame}: {len(self._target_overlays_[cFrame][axNdx])}")
         self._plot_discrete_entities_(self._target_overlays_[cFrame][axNdx], axis, clear=clear)
 
-    def removeCurveOverlays(self, axis:typing.Optional[typing.Union[int, pg.PlotItem]]=None):
+    def overlayEpoch(self, epoch: neo.Epoch | DataZone, domain_start: pq.Quantity,
+                     axis: int | pg.PlotItem | None = None,
+                     clear: bool = False, **kwargs):
+        r"""Overlay a neo.Epoch that is NOT embedded in the data.
+    NOTE: Unlike self._plot_epoch_data_(…), this method generates LinearRegionItem objects that:
+
+    1. are adjusted for the domain boundaries of the current plot (in the current frame)
+
+    2. can be confined to a single axis
+    """
+        epoch_pen = kwargs.pop("epoch_pen", self.epoch_plot_options["epoch_pen"])
+        epoch_brush = kwargs.pop("epoch_brush", self.epoch_plot_options["epoch_brush"])
+        epoch_hoverPen = kwargs.pop("epoch_hoverPen", self.epoch_plot_options["epoch_hoverPen"])
+        epoch_hoverBrush = kwargs.pop("epoch_hoverBrush", self.epoch_plot_options["epoch_hoverBrush"])
+
+        if isinstance(axis, (int, pg.PlotItem)):
+            axis, axNdx = self._check_axis_spec_ndx_(axis)
+
+        else:
+            axis = axNdx = None
+
+        units = epoch.times.units
+        x0 = epoch.times.flatten().magnitude
+        x1 = x0 + epoch.durations.flatten().magnitude
+        labels = epoch.labels
+        name = epoch.name
+
+        regions = [v for v in zip(x0, x1)]
+
+        lris = [pg.LinearRegionItem(values=value,
+                                    brush=epoch_brush,
+                                    hoverBrush=epoch_hoverBrush,
+                                    pen=epoch_pen,
+                                    hoverPen=epoch_hoverPen,
+                                    orientation=pg.LinearRegionItem.Vertical,
+                                    movable=False, **kwargs) for value in regions]
+
+        labelsAxis = self.selectedAxis if isinstance(self.selectedAxis, pg.PlotItem) and self.selectedAxis.isVisible() else self.visibleAxes[0] if len(self.visibleAxes) else axis if isinstance(axis, pg.Plotitem) else None
+
+        if axNdx is None:
+            axNdx = "all"
+
+        if axNdx in self._region_overlays_:
+            lriDict = self._region_overlays_[axNdx]
+            if len(lriDict):
+                if not isinstance(name, str) or len(name.strip()) == 0:
+                    name = strutils.counter_suffix("epoch", lriDict, returns_counter=False)
+
+                else:
+                    if name in lriDict:
+                        if clear:
+                            lriDict.pop(name, None)
+                        else:
+                            name = strutils.counter_suffix(name, lriDict, returns_counter=False)
+
+            self._region_overlays_[axNdx][name] = {
+                "lris": lris, "labels": labels, "domainStart": domain_start,
+                "labelsAxis": labelsAxis, "units": units}
+
+        else:
+            if not isinstance(name, str) or len(name.strip()) == 0:
+                name = "epoch"
+
+            self._region_overlays_[axNdx] = {
+                name: {
+                    "lris": lris, "labels": labels, "domainStart": domain_start,
+                    "labelsAxis": labelsAxis, "units": units}
+                }
+
+        # if axNdx == "all":
+        #     for ax in self.visibleAxes:
+        #         axLris = [item for item in ax.items if isinstance(item, pg.LinearRegionItem)]
+        #         # ndx = self.axes.index(ax)
+        #         for lrisd in self._region_overlays_["all"].values():
+        #             for lri in lrisd["lris"]:
+        #                 if lri not in axLris:
+        #                     ax.addItem(lri)
+        #                     lri.setVisible(True)
+        #                     lri.setZValue(20)
+        #
+        # else:
+        #     for axNdx, lrid in self._region_overlays_.items():
+        #         if self.axes[axNdx].isVisible():
+        #             ax = self.axes[axNdx]
+        #             axLris = [item for item in ax.items if isinstance(item, pg.LinearRegionItem)]
+        #             for lrisd in lrid.values():
+        #                 for lri in lrisd["lris"]:
+        #                     if lri not in axLris:
+        #                         ax.addItem(lri)
+        #                         lri.setVisible(True)
+        #                         lri.setZValue(20)
+
+        self.displayFrame()
+
+    def removeCurveOverlays(self, axis: int | pg.PlotItem | None = None):
         cFrame = self.frameIndex[self.currentFrame]
         if axis is None:
-            for axNdx, axis in enumerate(self.axes):
-                if cFrame in self._curve_overlays_:
-                    if isinstance(self._curve_overlays_[cFrame], dict):
-                        if isinstance(self._curve_overlays_[cFrame].get(axNdx, None), (tuple, list)):
-                            self._curve_overlays_[cFrame][axNdx].clear()
-                        else:
-                            self._curve_overlays_[cFrame][axNdx] = list()
+            for axNdx, ax in enumerate(self.axes):
+                if cFrame in self._curve_overlays_ and isinstance(self._curve_overlays_[cFrame], dict):
+                    if isinstance(self._curve_overlays_[cFrame].get(axNdx, None), (tuple, list)):
+                        self._curve_overlays_[cFrame][axNdx].clear()
 
-                self._clear_curves_overlay_(axis)
+                    else:
+                        self._curve_overlays_[cFrame][axNdx] = []
+
+                self._clear_curves_overlay_(ax)
 
 
         else:
             axis, axNdx = self._check_axis_spec_ndx_(axis)
 
-            if cFrame in self._curve_overlays_:
-                if isinstance(self._curve_overlays_[cFrame], dict):
-                    if isinstance(self._curve_overlays_[cFrame].get(axNdx, None), (tuple, list)):
-                        self._curve_overlays_[cFrame][axNdx].clear()
-                    else:
-                        self._curve_overlays_[cFrame][axNdx] = list()
+            if cFrame in self._curve_overlays_ and isinstance(self._curve_overlays_[cFrame], dict):
+                if isinstance(self._curve_overlays_[cFrame].get(axNdx, None), (tuple, list)):
+                    self._curve_overlays_[cFrame][axNdx].clear()
+                else:
+                    self._curve_overlays_[cFrame][axNdx] = []
 
             # call this just in case we have overlays that escaped the cache mechanism
             self._clear_curves_overlay_(axis)
 
-    def removeTargetsOverlay(self, axis:typing.Optional[typing.Union[int, pg.PlotItem]]=None):
+    def removeTargetsOverlay(self, axis: int | pg.PlotItem | None = None):
         r"""Remove targets overlaid in this axis.
         Target objects are also removed from the internal cache
         """
@@ -2905,31 +2959,29 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         cFrame = self.frameIndex[self.currentFrame]
 
         if axis is None:
-            for axNdx, axis in enumerate(self.axes):
-                if cFrame in self._target_overlays_:
-                    if isinstance(self._target_overlays_[cFrame], dict):
-                        if isinstance(self._target_overlays_[cFrame].get(axNdx, None), (tuple, list)):
-                            self._target_overlays_[cFrame][axNdx].clear()
-                        else:
-                            self._target_overlays_[cFrame][axNdx] = list()
+            for axNdx, ax in enumerate(self.axes):
+                if cFrame in self._target_overlays_ and isinstance(self._target_overlays_[cFrame], dict):
+                    if isinstance(self._target_overlays_[cFrame].get(axNdx, None), (tuple, list)):
+                        self._target_overlays_[cFrame][axNdx].clear()
+                    else:
+                        self._target_overlays_[cFrame][axNdx] = []
 
-                self._clear_targets_overlay_(axis)
+                self._clear_targets_overlay_(ax)
 
 
         else:
             axis, axNdx = self._check_axis_spec_ndx_(axis)
 
-            if cFrame in self._target_overlays_:
-                if isinstance(self._target_overlays_[cFrame], dict):
-                    if isinstance(self._target_overlays_[cFrame].get(axNdx, None), (tuple, list)):
-                        self._target_overlays_[cFrame][axNdx].clear()
-                    else:
-                        self._target_overlays_[cFrame][axNdx] = list()
+            if cFrame in self._target_overlays_ and isinstance(self._target_overlays_[cFrame], dict):
+                if isinstance(self._target_overlays_[cFrame].get(axNdx, None), (tuple, list)):
+                    self._target_overlays_[cFrame][axNdx].clear()
+                else:
+                    self._target_overlays_[cFrame][axNdx] = []
 
             # call this just in case we have overlays that escaped the cache mechanism
             self._clear_targets_overlay_(axis)
 
-    def addLabel(self, text:str, axis:typing.Optional[typing.Union[int, pg.PlotItem]]=None,
+    def addLabel(self, text:str, axis: int | pg.PlotItem | None = None,
                  pos = None, **kwargs):
         r"""Add a pg.TextItem to the specified axis (pg.PlotItem)
         Parameters:
@@ -2975,7 +3027,7 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         cFrame = self.frameIndex[self.currentFrame]
 
         if cFrame not in self._label_overlays_:
-            self._label_overlays_[cFrame] = dict()
+            self._label_overlays_[cFrame] = {}
 
         self._label_overlays_[cFrame][axNdx] = textItem
 
@@ -9118,7 +9170,10 @@ Var-keyword parameters ("name=value" pairs):
                 self._update_axis_curve_overlays_(ax, k, self.currentFrame)
 
             if self._axis_has_target_overlays(ax):
-                self._clear_axis_target_overlays_(ax)
+                self._clear_axis_target_overlays_(ax) # BUG !?
+
+            if self._axis_has_region_overlays(ax):
+                self._update_axis_region_overlays_(ax)
 
             # NOTE: 2026-08-15 15:32:38
             # update axes spines, so that they "share" their "X" axis, when it
@@ -9150,7 +9205,7 @@ Var-keyword parameters ("name=value" pairs):
 
             # TODO: 2026-08-15 15:26:51 refactor this, merge with the above
             # This is responsible to maintain the relative X offsets of axes
-            # across different framesm, when axes have been "zoomed" (i.e.,
+            # across different frames, when axes have been "zoomed" (i.e.,
             # not showing the full range)
             #
             # Necessary especially when plotting a neo.Block, where signals in
@@ -9177,9 +9232,6 @@ Var-keyword parameters ("name=value" pairs):
                       ):
                     ax.vb.enableAutoRange(0)
                             # continue
-
-                # if currentXLinkedView and currentXLinkedView.state["autoRange"][0]:
-                #     continue
 
                 if (
                     (not currentXLinkedView or not currentXLinkedView.state["autoRange"][0])
@@ -9235,7 +9287,7 @@ Var-keyword parameters ("name=value" pairs):
     # NOTE: 2026-04-04 14:03:37
     # OK, so _process_X_ranges_ works but it's slow ...
     # @timemethod
-    def _process_X_ranges_(self, padding:typing.Optional[float] = None):
+    def _process_X_ranges_(self, padding: float | None = None):
         r""" Maintains an X view range for frames with different X data bounds.
     Necessary to recreate a view range to an axis relative to the axis' X data.
 
@@ -9441,9 +9493,10 @@ Var-keyword parameters ("name=value" pairs):
         else:
             self._events_axis_.setVisible(False)
 
-    def _plot_epoch_data_(self, epoch:typing.Union[neo.Epoch, DataZone], **kwargs):
+    def _plot_epoch_data_(self, epoch: neo.Epoch | DataZone, **kwargs):
         r""" Plots the time intervals defined in a single neo.Epoch or DataZone.
     Each sub-interval of an Epoch or DataZone is plotted as a PyQtGraph LinearRegionItem
+    that spans vertically ALL axes
     """
         # print(f"{self.__class__.__name__}._plot_epoch_data_({epoch})")
         epoch_pen = kwargs.pop("epoch_pen", self.epoch_plot_options["epoch_pen"])
@@ -9455,7 +9508,6 @@ Var-keyword parameters ("name=value" pairs):
 
         x0 = epoch.times.flatten().magnitude
         x1 = x0 + epoch.durations.flatten().magnitude
-
         labels = epoch.labels
 
         for k in range(len(self.axes)):
@@ -9505,9 +9557,9 @@ Var-keyword parameters ("name=value" pairs):
                 lri.setVisible(True)
                 # region = regions[kl]
                 lri.setRegion(regions[kl])
-                # plotDataItems = [i for i in plotItem.listDataItems() if (isinstance(i, plotDataItemClass) and i not in axOverlayItems)]
 
                 plotItem.addItem(lri)
+
                 if kl < len(labels) and (labelsAxis == plotItem or isAxisSpecific):
                     labelText = str(labels[kl])
                     # lw_lh = lri.mapFromDevice(QtCore.QPoint(*guiutils.get_text_width_and_height(labelText)))
@@ -9527,12 +9579,11 @@ Var-keyword parameters ("name=value" pairs):
                                                          )
 
     def _plot_epochs_sequence_(self, *args, **kwargs):
-        r"""Plots data from a sequence of neo.Epochs.
-        Epochs is always a non-empty sequence (tuple or list) of neo.Epochs
-        We keep this as a nested function to avoid calling it directly. Thus
-        there is no need to check if the epochs argument is the same as
-        self._yData_ (or contained within)
+        r"""Plots data from a sequence of neo.Epoch objects.
         """
+        # Keep this as a private function to avoid calling it directly. Thus
+        # there is no need to check if the epochs argument is the same as
+        # self._yData_ (or contained within)
 
         # print(f"SignalViewer._plot_epochs_sequence_ {args}")
 
@@ -11797,30 +11848,27 @@ Var-keyword parameters ("name=value" pairs):
 
         self._number_of_frames_ = 0
 
-        # NOTE: 2018-09-25 23:12:46
-        # recipe to block re-entrant signals in the code below
-        # cleaner than manually connecting and re-connecting
-        # and also exception-safe
+        with qtutils.SignalBlocker([widget for widget in (
+            self.analogSignalComboBox, self.irregularSignalComboBox, self._frames_spinBoxSlider_)]):
+        # signalBlockers = [QtCore.QSignalBlocker(widget) for widget in \
+        #     (self.analogSignalComboBox, self.irregularSignalComboBox,
+        #      self._frames_spinBoxSlider_)]
 
-        signalBlockers = [QtCore.QSignalBlocker(widget) for widget in \
-            (self.analogSignalComboBox, self.irregularSignalComboBox,
-             self._frames_spinBoxSlider_)]
+            self.analogSignalComboBox.clear()
+            self.irregularSignalComboBox.clear()
+            self._frames_spinBoxSlider_.setMinimum(0)
+            self._frames_spinBoxSlider_.setMaximum(0)
+            self.docTitle = None # to completely remove the data name from window title
 
-        self.analogSignalComboBox.clear()
-        self.irregularSignalComboBox.clear()
-        self._frames_spinBoxSlider_.setMinimum(0)
-        self._frames_spinBoxSlider_.setMaximum(0)
-        self.docTitle = None # to completely remove the data name from window title
+            for p in self.plotItems:
+                self._remove_axis_(p)
 
-        for p in self.plotItems:
-            self._remove_axis_(p)
+            # remove all PlotItems references
+            self._signal_axes_.clear()
 
-        # remove all PlotItems references
-        self._signal_axes_.clear()
-
-        self._n_signal_axes_ = len(self.signalAxes)
-        self._events_axis_ = None
-        self._spiketrains_axis_ = None
+            self._n_signal_axes_ = len(self.signalAxes)
+            self._events_axis_ = None
+            self._spiketrains_axis_ = None
 
     def clearAxes(self):
         self._clear_lris_()
@@ -12135,6 +12183,26 @@ Var-keyword parameters ("name=value" pairs):
         for item in self._get_axis_lris(ax):
             ax.removeItem(item)
 
+    def _update_axis_region_overlays_(self, ax):
+        if ax not in self.plotItems:
+            return
+
+        axNdx = self.plotItems.index(ax)
+
+        if axNdx not in self._region_overlays_ or len(self._region_overlays_[axNdx]) == 0:
+            return
+
+        [dataxmin, dataxmax], _= guiutils.getPlotItemDataBoundaries(ax)
+
+        for axNdx, lrids in self._region_overlays_:
+            for lrid in lrids:
+                domain_start = lrid["domainStart"]
+                for lri in lrid["lris"]:
+                    region = lri.getRegion()
+
+                    newRegion = [ephys.adapt_coordinate_to_lower_boundary(x, domain_start, dataxmin) for x in lri.getRegion()]
+                    lri.setRegion(newRegion)
+
     # @timemethod
     def _update_axis_cursor_h_bounds_(self, ax):
         if not ax.isVisible():
@@ -12147,12 +12215,13 @@ Var-keyword parameters ("name=value" pairs):
             ax_yUnits = ax.data(1)
 
             if isinstance(ax_xUnits, pq.Quantity):
-                dataxmin, dataxmax = tuple(
-                    map(
-                            lambda v: v * ax_xUnits,
-                            (dataxmin, dataxmax)
-                        )
-                    )
+                dataxmin, dataxmax = tuple(v * ax_xUnits for v in (dataxmin, dataxmax))
+                # dataxmin, dataxmax = tuple(
+                #     map(
+                #             lambda v: v * ax_xUnits,
+                #             (dataxmin, dataxmax)
+                #         )
+                #     )
 
             for c in cursors:
                 if not c.staysInAxes:
@@ -12230,6 +12299,19 @@ Var-keyword parameters ("name=value" pairs):
 
     def _axis_has_label_overlays(self, ax):
         return any(isinstance(i, pg.TextItem) for i in ax.items)
+
+    def _axis_has_region_overlays(self, ax):
+        if ax not in self.plotItems:
+            return False
+
+        axNdx = self.plotItems.index(ax)
+
+        return (
+            len(self._region_overlays_) > 0
+            and (axNdx in self._region_overlays_ or "all" in self._region_overlays_)
+            and isinstance(self._region_overlays_.get(axNdx], dict)
+            and len(self._region_overlays_[axNdx])
+            )
 
     def _axis_has_curve_overlays(self, ax, axNdx, frame):
         if len(self._curve_overlays_) == 0:

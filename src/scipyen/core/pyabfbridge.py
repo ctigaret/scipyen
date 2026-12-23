@@ -4051,14 +4051,14 @@ See also ``dacEpochsToNeoEpoch`` and ``getEpochsTable`` with ``asNeoEpoch = True
                   self.getEpochDuration(epoch, dac, sweep, False))
 
         if not isinstance(name, str) or len(name.strip()) == 0:
-            name = f"{dac.name} Epoch {epoch.letter} for protocol sweep {sweep}"
+            name = f"Epoch {epoch.letter} {dac.name} in protocol sweep {sweep}"
 
         return neo.Epoch(times = [t0], durations = [t1],
                          units = t0.units,
                          labels = [epoch.letter],
                          name = name,
-                         axis = dac.name,
-                         sweep = sweep,
+                         dac = dac.name,
+                         protocolSweep = sweep,
                          protocolName = self.name,
                          type = epoch.type,
                          letter = epoch.letter,
@@ -4292,9 +4292,9 @@ See also dacEpochsToNeoEpoch and getNeoEpoch
 
             result = neo.Epoch(times=times, durations=durations, labels=labels,
                              units = times[0].units,
-                             name = f"{dac.name} Epochs for protocol sweep {sweep}",
-                             axis = dac.name,
-                             sweep = sweep,
+                             name = f"Epochs for {dac.name} in protocol sweep {sweep}",
+                             dac = dac.name,
+                             protocolSweep = sweep,
                              protocolName = self.name,
                              epochs = abfEpochs)
 

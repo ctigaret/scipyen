@@ -1814,9 +1814,11 @@ in 'sweeps')
             for k in range(len(data.segments)):
                 self._embedEpochInData_(epoch, data, k, protocolSweepStart, forceAppend)
 
-    def getSweepsForPathway(self, pathway:SynapticPathway
-                            ) -> int | tuple[int] | None:
+    def getSweepsForPathway(self, pathway: SynapticPathway | int) -> int | tuple[int] | None:
         result = []
+        if isinstance(pathway, int):
+            pathway = self.pathways[pathway]
+
         for sweep, sPCs in self.sweeps.items():
             if len(sPCs) == 0:
                 continue
@@ -1887,10 +1889,13 @@ in 'sweeps')
 
 
 
-    def _getSweepEpochsWithRoleForPathway_(self, pathway: SynapticPathway, sweep: int,
+    def _getSweepEpochsWithRoleForPathway_(self, pathway: SynapticPathway | int, sweep: int,
                             role: pab.ABFEpochRole,
                             ensureUnique: bool = True,
                             asNeoEpoch: bool = False) -> pab.ABFEpoch | list[pab.ABFEpoch] | None:
+        if isinstance(pathway, int):
+            pathway = self.pathways[pathway]
+
         assert isinstance(pathway, SynapticPathway), f"'pathway' expected to be an SynapticPathway; instead, got a {type(pathway).__name__}"
         assert isinstance(role, pab.ABFEpochRole), f"'role' expected to be an ABFEpochRole; instead, got a {type(role).__name__}"
 
@@ -1899,6 +1904,7 @@ in 'sweeps')
         sweepSPCs = [sPC for sPC in self.sweeps[sweep] if sPC.pathway==pathway] #list(filter(lambda sPC: sPC.pathway == pathway, self.sweeps[sweep]))
 
         if len(sweepSPCs) == 0:
+            scipywarn(f"No SweepPathCommands found for pathway {pathway}")
             return
 
         if len(sweepSPCs) > 1:
@@ -1907,6 +1913,7 @@ in 'sweeps')
         sPC = sweepSPCs[0]
 
         if len(sPC.abfEpochs) == 0:
+            scipywarn(f"No ABF EPochs for this {sPC}")
             return
 
         # -> list of lists; inner lists are pairs of epoch, epoch role!
@@ -1914,6 +1921,7 @@ in 'sweeps')
         epochs_roles = [e for e in sPC.abfEpochs.values() if e[1] == role] # list(filter(lambda e: e[1] == role, sPC.abfEpochs.values()))
 
         if len(epochs_roles) == 0:
+            scipywarn(f"No ABF EPochs with role {role}")
             return
 
         if len(epochs_roles) > 1:
@@ -1947,7 +1955,7 @@ in 'sweeps')
                 )
             )
 
-    def getEpochsWithRole(self, pathway:SynapticPathway, role: pab.ABFEpochRole,
+    def getEpochsWithRole(self, pathway: SynapticPathway | int, role: pab.ABFEpochRole,
                          ensureUnique: bool = False,
                          sweep: int | typing.Sequence[int] | None = None,
                          asNeoEpoch: bool = False) -> dict | list | None:
@@ -1962,7 +1970,7 @@ in 'sweeps')
 
         Parameters:
         -----------
-        :pathway: Must exist in the stimulation layout
+        :pathway: Must exist in the stimulation layout; when an int, this is the index of the pathway in the layout
 
         :role: Specific role for the Epoch. See ABFEpochRole enumeration for details.
 
@@ -1975,6 +1983,8 @@ in 'sweeps')
             layout for all the sweeps where the specified pathway is recorded. When an int,
             the query will be restricted to the combination of pathway and the specified sweep,
             if it exists in the stimulus layout.
+
+            When specified, the sweep must correspond to the protocol sweep where `pathway` is used.
 
         :asNeoEpoch: When True, the epochs will be returned as neo.Epoch objects with timings as output during the actual recording.
                 This is useful for further analysis of recorded data.
@@ -2001,6 +2011,9 @@ in 'sweeps')
         If 'pathway' is not recorded in the given sweep (or in any of the protocol's sweeps) returns None.
 
         """
+        if isinstance(pathway, int):
+            pathway = self.pathways[pathway]
+
         sweeps = self.getSweepsForPathway(pathway)
 
         if isinstance(sweeps, int):
@@ -2013,6 +2026,7 @@ in 'sweeps')
 
         if isinstance(sweep, int):
             if sweep not in sweeps:
+                scipywarn(f"Protocol sweep {sweep} is not used for pathway {pathway}")
                 return
             else:
                 return self._getSweepEpochsWithRoleForPathway_(pathway, sweep, role, ensureUnique, asNeoEpoch)
@@ -2032,7 +2046,7 @@ in 'sweeps')
 
         return result
 
-    def getMembraneTestEpoch(self, pathway:SynapticPathway,
+    def getMembraneTestEpoch(self, pathway: SynapticPathway | int,
                              sweep: int | None = None,
                              asNeoEpoch: bool = False) -> pab.ABFEpoch | neo.Epoch | dict[int, pab.ABFEpoch] | dict[int, neo.Epoch]:
         r"""Returns the ABF epochs used for membrane test in a pathway during a given sweep.
@@ -2059,11 +2073,14 @@ in 'sweeps')
                 Membrane test epochs should be unique in any given sweep
 
         """
+        if isinstance(pathway, int):
+            pathway = self.pathways[pathway]
+
         return self.getEpochsWithRole(pathway, pab.ABFEpochRole.MembraneTestRole,
                                      True, sweep, asNeoEpoch)
 
 
-    def getBaselineEpoch(self, pathway: SynapticPathway,
+    def getBaselineEpoch(self, pathway: SynapticPathway | int,
                         sweep: int | None = None,
                         asNeoEpoch: bool = False) -> pab.ABFEpoch | neo.Epoch | dict[int, pab.ABFEpoch] | dict[int, neo.Epoch] | None:
         r"""Returns the epoch used for measuring the signal baseline.
@@ -2081,10 +2098,13 @@ in 'sweeps')
         stimulation, etc).
 
         """
+        if isinstance(pathway, int):
+            pathway = self.pathways[pathway]
+
         return self.getEpochsWithRole(pathway, pab.ABFEpochRole.BaselineRole,
                                      True, sweep, asNeoEpoch)
 
-    def getStimulationEpochs(self, pathway: SynapticPathway,
+    def getStimulationEpochs(self, pathway: SynapticPathway | int,
                              sweep: int | None = None,
                              asNeoEpoch: bool = False) -> pab.ABFEpoch | neo.Epoch | list[pab.ABFEpoch] | list[neo.Epoch] | dict[int, pab.ABFEpoch] | dict[int, neo.Epoch] | dict[int, list[neo.Epoch]] | None:
         r"""Returns the epoch(s) where the pathway is stimulated during the given sweep.
@@ -2098,6 +2118,9 @@ in 'sweeps')
             Unlike for self.getMembraneTestEpoch or self.getBaselineEpoch, there can be more than one stimulation epoch in any given sweep.
 
         """
+        if isinstance(pathway, int):
+            pathway = self.pathways[pathway]
+
         return self.getEpochsWithRole(pathway, pab.ABFEpochRole.StimulusRole,
                                       False, sweep, asNeoEpoch)
 
