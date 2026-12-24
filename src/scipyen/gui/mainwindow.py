@@ -6941,7 +6941,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         self.fileSystemColumnView.setModel(self.fileSystemModel)
         self.fileSystemColumnView.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection)
-        self.fileSystemColumnView.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
+        # self.fileSystemColumnView.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
         self.fileSystemColumnView.activated[QtCore.QModelIndex].connect(
             self.slot_fileSystemItemActivated)
 
@@ -8466,23 +8466,14 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
     @Slot(QtCore.QItemSelection, QtCore.QItemSelection)
     def slot_fileSystemColumnViewSelectionChanged(self, *args):
-        # print(f"{self.__class__.__name__}.slot_fileSystemColumnViewSelectionChanged")
-        # indexes = selected.indexes()
-        # desel = deselected.indexes()
-        # print(f"\n\tselected -> {len(indexes)}")
-        # print(f"\n\tdeselected -> {len(desel)}")
         self._fileSystemColumnViewPopulatePreview()
-        # self._fileSystemColumnViewPopulatePreview(indexes)
-        # if len(indexes) == 1:
-        #     self._fileSystemColumnViewPopulatePreview(indexes[0])
-        # else:
-        #     self._fileSystemColumnViewPopulatePreview(indexes)
-
-
 
     def _fileSystemColumnViewPopulatePreview(self):
         self.fileSystemColumnViewPreviewWidget.document().clear()
         indexes = self.fileSystemView.selectedIndexes()
+        indexes = [index for index in indexes if not any(self.fileSystemModel.isInDir(i, index) for i in indexes)]
+        # for index in indexes:
+        #     print(f"{index.data()} for column: {index.column()}")
         if len(indexes) == 1:
             index = indexes[0]
             if isinstance(index, QtCore.QModelIndex):
@@ -8496,6 +8487,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 docCursor.insertHtml(text)
 
         elif len(indexes) > 1:
+            indexes = [index for index in indexes if not any(self.fileSystemModel.isInDir(i, index) for i in indexes)]
             try:
                 fileSizes = [self.fileSystemModel.getFileSize(index) for index in indexes]
                 totalSize = fileSizes[0]

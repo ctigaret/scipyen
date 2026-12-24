@@ -2909,13 +2909,17 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
             if not all(isinstance(br, QtGui.QBrush) for br in epoch_brush):
                 raise TypeError("Expecting a sequence of QBrush objects for `epoch_brush`")
 
+            brushes = cycle(epoch_brush)
+
             if not isinstance(epoch_hoverBrush, QtGui.QBrush):
                 epoch_hoverBrush = [QtGui.QBrush(br) for br in epoch_brush]
                 for hbr in epoch_hoverBrush:
                     hbr.setColor(hbr.color().lighter() if guiutils.isDarkColor(hbr.color()) else hbr.color().darker())
 
-            brushes = cycle(epoch_brush)
-            hoverBrushes = cycle(epoch_hoverBrush)
+                hoverBrushes = cycle(epoch_hoverBrush)
+
+            else:
+                hoverBrushes = cycle([epoch_hoverBrush])
 
             lris = []
             for k in range(len(regions)):
@@ -12247,7 +12251,7 @@ Var-keyword parameters ("name=value" pairs):
             ax.removeItem(item)
 
     def _update_axis_region_overlays_(self, ax):
-        # print(f"{self.__class__.__name__}._update_axis_region_overlays_({ax.vb.name})")
+        print(f"{self.__class__.__name__}._update_axis_region_overlays_({ax.vb.name})")
         if ax not in self.plotItems:
             return
 
@@ -12273,6 +12277,13 @@ Var-keyword parameters ("name=value" pairs):
 
         [dataxmin, dataxmax], _= guiutils.getPlotItemDataBoundaries(ax)
 
+        if len(axLris):
+            maxZ = max(l.zValue() for l in axLris)
+        else:
+            maxZ = 0.
+
+        print(f"\tmaxZ = {maxZ}")
+
         # for epochName, lrid in axLrid.items():
         for lrid in axLrid.values():
             domainStart = lrid["domainStart"]
@@ -12291,11 +12302,6 @@ Var-keyword parameters ("name=value" pairs):
                 lrid["domainStart"] = newDomainStart
 
                 lri.setRegion(newRegion)
-
-                if len(axLris):
-                    maxZ = max(l.zValue() for l in axLris)
-                else:
-                    maxZ = 0.
 
                 if lri not in axLris:
                     ax.addItem(lri)

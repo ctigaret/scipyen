@@ -116,6 +116,16 @@ class FileSystemModel(QtGui.QFileSystemModel):
 
         self._cutIndexes_ = value
 
+    def getPath(self, index: QtCore.QModelIndex):
+        return pathlib.Path(self.filePath(index))
+
+    def isInDir(self, i0: QtCore.QModelIndex, i1: QtCore.QModelIndex):
+        r"""Returns True if i1 points to a directory and i0 points to a file or a subdirectory of i1"""
+        if not self.isDir(i1):
+            return False
+
+        return self.getPath(i0).is_relative_to(self.getPath(i1))
+
     def getFileIcon(self, index: QtCore.QModelIndex,
                     size: QtCore.QSize = QtCore.QSize(48, 48)) -> QtGui.QPixmap | None:
         icon = index.data(QtGui.QFileSystemModel.FileIconRole)

@@ -866,14 +866,44 @@ def qcolor(val:typing.Union[QtGui.QColor, int, str, typing.Sequence[typing.Union
         warnings.warn(f"Invalid color specification: {val}")
         return QtGui.QColor()# invalid color!
 
-def hexpalette(palette: dict | tuple | list, fmt: QtGui.QColor.NameFormat=QtGui.QColor.HexRgb):
+def hexpalette(palette: dict | tuple | list, fmt: QtGui.QColor.NameFormat=QtGui.QColor.HexRgb, alpha: int | float | None = None):
+    if isinstance(alpha, int):
+        if alpha not in range(256):
+            raise ValueError(f"Integer alpha must be in the range 0 ⋯ 255; got {alpha} instead")
+
+    elif isinstance(alpha, float):
+        if alpha < 0 or alpha > 1.:
+            raise ValueError(f"Floating point alpha must be in the closed interval [0., 1.]; got {alpha} instead")
+
+    elif alpha is not None:
+        raise TypeError(f"Invalid alpha value supplied: {alpha}")
+
     if isinstance(palette, dict):
-        return {k: qcolor(c).name(fmt).lower() for k,c in palette.items()}
-        # return dict((k, qcolor(c).name(fmt).lower()) for k,c in palette.items())
+        if isinstance(alpha, (int, float)):
+            fmt = QtGui.QColor.HexArgb
+            colors = {k: qcolor(c) for k,c in palette.items()}
+            for c in colors.values():
+                if isinstance(alpha, int):
+                    c.setAlpha(alpha)
+                else:
+                    c.setAlphaF(alpha)
+            return {k: c.name(fmt).lower() for k,c in color.items()}
+        else:
+            return {k: qcolor(c).name(fmt).lower() for k,c in palette.items()}
 
     elif isinstance(palette, (tuple, list)):
-        return {f"{k}": qcolor(c).name(fmt).lower() for k, c in enumerate(palette)}
-        # return dict(("%i" % k, qcolor(c).name(fmt).lower()) for k,c in enumerate(palette))
+        if isinstance(alpha, (float, int)):
+            fmt = QtGui.QColor.HexArgb
+            colors = (qcolor(c) for x in palette)
+            if isinstance(alpha, int):
+                colors = (c.setAlpha(alpha) for c in colors)
+            else:
+                colors = (c.setAlphaF(alpha) for c in colors)
+
+            return type(palette)(c.name(fmt).lower() for c in colors)
+
+        else:
+            return type(palette)(qcolor(c).name(fmt).lower() for c in palette)
 
     else:
         raise TypeError(f"Palette expected a dict or sequence; got {type(palette).__name__} %s instead")
