@@ -241,10 +241,10 @@ class ListDirsJob(QtCore.QThread):
         qDir = QtCore.QDir(p, "*",
                            QtCore.QDir.Name | QtCore.QDir.DirsFirst, filters)
         if sys.platform.startswith("win32"):
-            self.entries = [pathlib.Path(os.path.join(p, x)), qDir.entryList()]
+            self.entries = [pathlib.Path(os.path.join(p, x)) for x in qDir.entryList()]
 
         else:
-            self.entries = [self.path / x, qDir.entryList()]
+            self.entries = [self.path / x for x in qDir.entryList()]
 
         self.sig_entries.emit(self.entries)
 

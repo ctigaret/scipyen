@@ -2184,6 +2184,7 @@ def _parseObject_(obj: pq.Quantity,  # noqa: F811
 
     else:
         if obj.size <= 1:
+            # if obj.dtype.type is np.str_:
             info = f"{obj}"
             objDataAsChild = False
         else:
@@ -2306,8 +2307,8 @@ def _parseObject_(obj: np.ndarray,  # noqa: F811
     samples = strutils.pluralize('sample', n)
     objDataAsChild = False
 
-    if obj.size <= 1:
-        info = obj
+    if obj.size == 1:
+        info = f"{obj}"
     else:
         objDataAsChild = True
         info = f"Array with {n} {samples}, shape {s}, dtype {obj.dtype}."

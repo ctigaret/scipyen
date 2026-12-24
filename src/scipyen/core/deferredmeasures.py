@@ -355,9 +355,9 @@ Aliased to ``DSM`` in this module.
 .. |nbsp| unicode:: 0xA0
    :trim:
 
-Applies a suitable function or functor on analog signal-like objects at a given 
+Applies a suitable function or functor on analog signal-like objects at a given
 "location" in the signal.
-        
+
 The "suitable" function or functor is a Python function that performs calculations
 on the signal, such as a measurement or the application of a digital filter.
 
@@ -443,7 +443,7 @@ See ephys.signal_* family of functions for example of suitable functions.
         sequence of DeferredSignalMeasure objects, with the precondition that each
         of them returns a value in the signal's domain (hence can be used as *locator*
         objects), or a signal (possibly, a region of it).
-        
+
     * None - special case where the computation is applied to the entire signal
 
 :name:
@@ -1581,14 +1581,7 @@ and functions in the standard Python module ``operator``, thereby 'reducing'
 calls that expect more than one parameter to a call expecting a single one.
 
 """
-    funcs: typing.Sequence[
-            typing.Union[
-                typing.Callable,
-                types.FunctionType,
-                functools.partial,
-                np.ufunc
-            ]
-        ]
+    funcs: typing.Sequence[typing.Callable | types.FunctionType | functools.partial | np.ufunc]
 
     name: str = dataclasses.field(default = "callchain")
 

@@ -474,7 +474,7 @@ __verstr__ = checkVersion()
 _qt_version_ = f"{QtCore.qVersion()}"
 _qt_python_verstr_ = f"PySide6 {PySide6.__version__}" if __has_PySide6__ else f"{'PyQt6' if __has_PyQt6__ else 'PyQt5'} {qtpy.PYQT_VERSION}"
 import qtconsole as qtcons; _qtconsole_version_ = f"{qtcons.__version__}"; del qtcons
-_scipyen_console_banner_tail_ = f"based on qtconsole {_qtconsole_version_}, using:\n{_qt_python_verstr_}\nQt {_qt_version_}\n" if isinstance(__verstr__, str) and len(__verstr__.strip()) else f"based on qtconsole {_qtconsole_version_}, using\n{_qt_python_verstr_}\nQt {_qt_version_}\n"
+_scipyen_console_banner_tail_ = f"based on qtconsole {_qtconsole_version_}\nUsing: {_qt_python_verstr_}, Qt {_qt_version_}\n" # if isinstance(__verstr__, str) and len(__verstr__.strip()) else f"based on qtconsole {_qtconsole_version_}\nUsing: {_qt_python_verstr_}, Qt {_qt_version_}\n"
 _scipyen_console_banner_ = f"Scipyen {__verstr__} internal console {_scipyen_console_banner_tail_}"  if isinstance(__verstr__, str) and len(__verstr__.strip()) else f"Scipyen internal console {_scipyen_console_banner_tail_}"
 
 # # # try:
@@ -11083,9 +11083,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         # The following three checks are here to avoid launching a viewer for a
         # scalar numpy array or nuemric object, or for a sequence with one element
 
-        if isinstance(obj, np.ndarray):
-            if (obj.size < 2 or obj.ndim == 0):
-                return False
+        if isinstance(obj, np.ndarray) and not isinstance(obj, neo.core.dataobject.DataObject) and (obj.size < 2 or obj.ndim == 0):
+            return False
 
         if isinstance(obj, numbers.Number):
             return False
@@ -11106,8 +11105,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             if winType not in self.viewers:
                 raise ValueError(f"Unknown viewer type {winType}")
 
-            winType = [v for v in self.viewers
-                       if v.__name__ is winType][0]
+            winType = next([v for v in self.viewers if v.__name__ is winType])
 
         elif inspect.isclass(winType) and winType in self.viewers:
             if winType not in self.viewers:

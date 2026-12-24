@@ -2835,6 +2835,13 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
                      axis: int | pg.PlotItem | None = None,
                      clear: bool = False, **kwargs):
         r"""Overlay a neo.Epoch that is NOT embedded in the data.
+        Parameters:
+        -----------
+
+        :epoch: a neo.Epoch or a DataZone
+
+        :domain_start: the origin of the data domain where the epoch will be overlaid
+
     NOTE: Unlike self._plot_epoch_data_(…), this method generates LinearRegionItem objects that:
 
     1. are adjusted for the domain boundaries of the current plot (in the current frame)
@@ -2853,10 +2860,27 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
             axis = axNdx = None
 
         units = epoch.times.units
-        x0 = epoch.times.flatten().magnitude
-        x1 = x0 + epoch.durations.flatten().magnitude
-        labels = epoch.labels
-        name = epoch.name
+
+        if units != domain_start.units:
+            if not scq.unitsConvertible(units, domain_start.units):
+                scipywarn(f"Region units {units} for {epoch.name} are incompatible with data domain units ({domain_start.units})")
+                return
+
+            times = epoch.times.rescale(domain_start.units)
+            durations = epoch.durations.rescale(domain_start.units)
+
+            newEpoch = type(epoch)(times=times, durations=durations,units = domain_start.units,
+                                   name=epoch.name, labels = epoch.labels,
+                                   **epoch.annotations)
+            units = newEpoch.units
+
+        else:
+            newEpoch = epoch
+
+        x0 = newEpoch.times.flatten().magnitude
+        x1 = x0 + newEpoch.durations.flatten().magnitude
+        labels = newEpoch.labels
+        name = newEpoch.name
 
         regions = [v for v in zip(x0, x1)]
 
@@ -2899,6 +2923,8 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
                     "lris": lris, "labels": labels, "domainStart": domain_start,
                     "labelsAxis": labelsAxis, "units": units}
                 }
+
+        # print(f"{self.__class__.__name__}.overlayEpoch -> {self._region_overlays_}")
 
         # if axNdx == "all":
         #     for ax in self.visibleAxes:
@@ -9172,6 +9198,8 @@ Var-keyword parameters ("name=value" pairs):
             if self._axis_has_target_overlays(ax):
                 self._clear_axis_target_overlays_(ax) # BUG !?
 
+            # print(f"{self.__class__.__name__}.displayFrame -> axis {ax.vb.name} has region overlays: {self._axis_has_region_overlays(ax)}")
+
             if self._axis_has_region_overlays(ax):
                 self._update_axis_region_overlays_(ax)
 
@@ -12129,13 +12157,13 @@ Var-keyword parameters ("name=value" pairs):
     #     return self._selected_plot_item_
 
     @Slot(object)
-    def _slot_plotItemRangeChangedManually(self, obj: object):
+    def _slot_plotItemRangeChangedManually(self, obj: object): # TODO: 2026-12-24 09:58:00
         sender=self.sender()
         print(f"{self.__class__.__name__}._slot_plotItemRangeChangedManually({obj})")
         print(f"\tfrom sender {sender}")
 
     @Slot(object, object)
-    def _slot_plotItemRangeChanged(self, obj1: object, obj2: object):
+    def _slot_plotItemRangeChanged(self, obj1: object, obj2: object): # TODO: 2026-12-24 09:57:48
         sender=self.sender()
         # NOTE: 2026-04-02 20:28:13
         # obj1 is the ViewBox
@@ -12147,14 +12175,14 @@ Var-keyword parameters ("name=value" pairs):
         print(f"{self.__class__.__name__}._slot_plotItemRangeChanged(..., {obj2}) in axis {ndx} ('{name}')")
 
     @Slot(object, object)
-    def _slot_plotItemXRangeChanged(self, obj1: object, obj2: object):
+    def _slot_plotItemXRangeChanged(self, obj1: object, obj2: object): # TODO: 2026-12-24 09:57:25
         sender=self.sender()
-        print(f"{self.__class__.__name__}._slot_plotItemXRangeChanged({obj1},{obj2})")
-        print(f"\tfrom sender {sender}")
+        # print(f"{self.__class__.__name__}._slot_plotItemXRangeChanged({obj1},{obj2})")
+        # print(f"\tfrom sender {sender}")
 
 
     @Slot(object, object)
-    def _slot_plotItemYRangeChanged(self, obj1: object, obj2: object):
+    def _slot_plotItemYRangeChanged(self, obj1: object, obj2: object): # TODO: 2026-12-24 09:57:18
         sender=self.sender()
         # print(f"{self.__class__.__name__}._slot_plotItemYRangeChanged({obj1},{obj2})")
         # print(f"\tfrom sender {sender}")
@@ -12184,24 +12212,57 @@ Var-keyword parameters ("name=value" pairs):
             ax.removeItem(item)
 
     def _update_axis_region_overlays_(self, ax):
+        # print(f"{self.__class__.__name__}._update_axis_region_overlays_({ax.vb.name})")
         if ax not in self.plotItems:
             return
 
         axNdx = self.plotItems.index(ax)
 
-        if axNdx not in self._region_overlays_ or len(self._region_overlays_[axNdx]) == 0:
-            return
+        axLris = [item for item in ax.items if isinstance(item, pg.LinearRegionItem)]
+
+        if axNdx not in self._region_overlays_:
+            if "all" not in self._region_overlays_:
+                scipywarn(f"No regions registered with axis {ax.vb.name}")
+                return
+            axLrid = self._region_overlays_["all"]
+
+        else:
+            axLrid = self._region_overlays_[axNdx]
+
+        # print(f"\t{len(axLrid)} region(s) for axis {ax.vb.name}")
+
+        if len(axLrid) == 0:
+            scipywarn(f"No epoch regions linked to axis {ax.vb.name}")
 
         [dataxmin, dataxmax], _= guiutils.getPlotItemDataBoundaries(ax)
 
-        for axNdx, lrids in self._region_overlays_:
-            for lrid in lrids:
-                domain_start = lrid["domainStart"]
-                for lri in lrid["lris"]:
-                    region = lri.getRegion()
+        for epochName, lrid in axLrid.items():
+            domainStart = lrid["domainStart"]
+            units = lrid["units"]
 
-                    newRegion = [ephys.adapt_coordinate_to_lower_boundary(x, domain_start, dataxmin) for x in lri.getRegion()]
-                    lri.setRegion(newRegion)
+            for k, lri in enumerate(lrid["lris"]):
+                region = lri.getRegion()
+                # print(f"\t\tlri{k}: region {region} -> ")
+
+                rgn = [x * units for x in region]
+                # print(f"\t\tlri{k}: rgn {rgn} -> ")
+                newDomainStart = dataxmin*units
+                # NOTE: 2026-12-24 12:01:44 ephys.adapt_coordinate_to_lower_boundary(value, old, new)
+                newRegion = [float(ephys.adapt_coordinate_to_lower_boundary(x, domainStart, newDomainStart).flatten().magnitude[0]) for x in rgn]
+                # print(f"\t\tlri{k}: newRegion {newRegion}")
+                lrid["domainStart"] = newDomainStart
+
+                lri.setRegion(newRegion)
+
+                if lri not in axLris:
+                    ax.addItem(lri)
+                    lri.setVisible(True)
+                    lri.setZValue(20)
+
+            # if convertUnits:
+            #     lrid["units"] = domainStart.units # this MUSt be updated so that they don't get rescaled on next frame
+
+
 
     # @timemethod
     def _update_axis_cursor_h_bounds_(self, ax):
@@ -12216,12 +12277,6 @@ Var-keyword parameters ("name=value" pairs):
 
             if isinstance(ax_xUnits, pq.Quantity):
                 dataxmin, dataxmax = tuple(v * ax_xUnits for v in (dataxmin, dataxmax))
-                # dataxmin, dataxmax = tuple(
-                #     map(
-                #             lambda v: v * ax_xUnits,
-                #             (dataxmin, dataxmax)
-                #         )
-                #     )
 
             for c in cursors:
                 if not c.staysInAxes:
@@ -12293,24 +12348,31 @@ Var-keyword parameters ("name=value" pairs):
             if len(curveItems):
                 self._plot_curve_overlays_(curveItems, ax)
 
-
     def _axis_has_target_overlays(self, ax):
+        # print(f"{self.__class__.__name__}._axis_has_region_overlays -> {ret}")
         return any(isinstance(i, pg.TargetItem) for i in ax.items)
 
     def _axis_has_label_overlays(self, ax):
         return any(isinstance(i, pg.TextItem) for i in ax.items)
 
     def _axis_has_region_overlays(self, ax):
+        # ret = True
         if ax not in self.plotItems:
             return False
 
+        if len(self._region_overlays_) == 0:
+            return False
+
+        if "all" in self._region_overlays_:
+            return True
+
         axNdx = self.plotItems.index(ax)
 
+        cachedAxROs = self._region_overlays_.get(axNdx, None)
+
         return (
-            len(self._region_overlays_) > 0
-            and (axNdx in self._region_overlays_ or "all" in self._region_overlays_)
-            and isinstance(self._region_overlays_.get(axNdx], dict)
-            and len(self._region_overlays_[axNdx])
+            isinstance(cachedAxROs, dict)
+            and len(cachedAxROs)
             )
 
     def _axis_has_curve_overlays(self, ax, axNdx, frame):

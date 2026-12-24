@@ -520,6 +520,10 @@ class ObjectModel(QtGui.QStandardItemModel):
         objectTypeItem.setData(qVariant(0), ObjectChildrenCountRole)
 
         try:
+            oInfo = objectNode.objectInfo.objInfo
+            # print(f"{self.__class__.__name__}._makeRowForNode_ -> objInfo = {oInfo} (objInfo type: {type(oInfo)}) for {type(objectNode.data)} object")
+            # objectInfoValueItem = QtGui.QStandardItem()
+            # objectInfoValueItem.setData(objectNode.objectInfo.objInfo)
             objectInfoValueItem = QtGui.QStandardItem(objectNode.objectInfo.objInfo)
 
         except: #noqa

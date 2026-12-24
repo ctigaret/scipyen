@@ -2274,9 +2274,6 @@ Coordinate adapted to the new domain boundary
     if new == old:
         ret = val
 
-    # elif val < new:
-    #     ret = val + new
-
     else:
         ret = val - old + new
 
