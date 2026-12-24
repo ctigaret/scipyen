@@ -1704,7 +1704,7 @@ in 'sweeps')
     def pathwaysADCs(self):
         yield from (self.protocol.getADC(pathway.adc) for pathway in self.pathways)
 
-    def embedEpochInData(self, data: neo.Block, role: pab.ABFEpochRole,
+    def embedProtocolEpochWithRole(self, data: neo.Block, role: pab.ABFEpochRole,
                          pathway: int | SynapticPathway, /,
                          sweep: int | None = None,
                          ensureUnique: bool = False,
@@ -1724,40 +1724,28 @@ in 'sweeps')
 
         if isinstance(epochs, neo.Epoch):
             if isinstance(sweeps, int):
-                self._embedEpochInData_(epochs, data, sweeps)
+                self.embedEpochInData(epochs, data, sweeps)
             else:
                 for sweep in sweeps:
-                    self._embedEpochInData_(epochs, data, sweep)
+                    self.embedEpochInData(epochs, data, sweep)
 
         elif isinstance(epochs, dict):
             for sweep, ep in epochs.items():
                 if isinstance(ep, neo.Epoch):
-                    self._embedEpochInData_(ep, data, sweep)
+                    self.embedEpochInData(ep, data, sweep)
                 else:
                     for e in ep:
-                        self._embedEpochInData_(e, data, sweep)
+                        self.embedEpochInData(e, data, sweep)
 
-
-    def embedProtocolEpochsInData(self, data: neo.Block, pathway: int | SynapticPathway, /,
-                                  sweep: int | None = None,
-                                  isTrial: bool = False,
-                                  forceAppend: bool = False):
-        # ATTENTION: 2026-12-20 00:07:50 TODO
-        # • if data is a recorded Trial then the epoch needs to be embedded in the segment
-        # that correspond to the sweep
-        #
-        # • if data is a synthetic Block (i.e. with concatenated sweeps for the SAME pathway)
-        #   then the epoch needs to be embedded in every segment
-        #
-        # For now, by default, we consider data to be a synthetic block (`isTrial` is False)
+    def getProtocolEpochs(self, pathway: int | SynapticPathway, /, sweep: int | None = None) -> tuple:
         if isinstance(pathway, int):
             pathway = self.pathways[pathway]
 
         if not isinstance(sweep, int):
             sweeps = self.getSweepsForPathway(pathway)
+
         else:
             sweeps = sweep
-
 
         if isinstance(sweeps, int):
             sweep = sweeps
@@ -1778,26 +1766,43 @@ in 'sweeps')
         else:
             raise RuntimeError("Cannot get sweeps for pathway")
 
+        return epoch, protocolSweepStart, sweep
+
+    def embedProtocolEpochs(self, data: neo.Block, pathway: int | SynapticPathway, /,
+                                  sweep: int | None = None,
+                                  isTrial: bool = False,
+                                  forceAppend: bool = False):
+        # ATTENTION: 2026-12-20 00:07:50 TODO
+        # • if data is a recorded Trial then the epoch needs to be embedded in the segment
+        # that correspond to the sweep
+        #
+        # • if data is a synthetic Block (i.e. with concatenated sweeps for the SAME pathway)
+        #   then the epoch needs to be embedded in every segment
+        #
+        # For now, by default, we consider data to be a synthetic block (`isTrial` is False)
+
+        epoch, protocolSweepStart, sweep = self.getProtocolEpochs(pathway, sweep)
+
         if isTrial:
             assert len(data.segments) == self.protocol.nSweeps, f"Mismatch between the number of protocol sweeps ({self.protocol.nSweeps}) and the number of segments in data ({len(data.segments)})"
 
             if isinstance(sweeps, typing.Sequence):
                 for ks, sweep in enumerate(sweeps):
                     if isinstance(epoch, neo.Epoch):
-                        self._embedEpochInData_(epoch, data, sweep, protocolSweepStart[ks], forceAppend)
+                        self.embedEpochInData(epoch, data, sweep, protocolSweepStart[ks], forceAppend)
 
                     elif isinstance(epoch, typing.Sequence) and all(isinstance(e, neo.Epoch) for e in epoch):
-                        self._embedEpochInData_(epoch[ks], data, sweep, protocolSweepStart[ks], forceAppend)
+                        self.embedEpochInData(epoch[ks], data, sweep, protocolSweepStart[ks], forceAppend)
 
                     else:
                         raise RuntimeError(f"Invalid epoch specification: {epoch}")
 
             elif isinstance(sweeps, int):
                 if isinstance(epoch, neo.Epoch):
-                    self._embedEpochInData_(epoch, data, sweeps, protocolSweepStart, forceAppend)
+                    self.embedEpochInData(epoch, data, sweeps, protocolSweepStart, forceAppend)
 
                 elif isinstance(epoch, typing.Sequence) and all(isinstance(e, neo.Epoch) for e in epoch):
-                    self._embedEpochInData_(epoch[ks], data, sweeps, protocolSweepStart, forceAppend)
+                    self.embedEpochInData(epoch[ks], data, sweeps, protocolSweepStart, forceAppend)
 
                 else:
                     raise RuntimeError(f"Invalid epoch specification: {epoch}")
@@ -1812,7 +1817,7 @@ in 'sweeps')
                 raise RuntimeError(f"Too many epochs ({len(epoch)}) for a concatenated pathway block")
 
             for k in range(len(data.segments)):
-                self._embedEpochInData_(epoch, data, k, protocolSweepStart, forceAppend)
+                self.embedEpochInData(epoch, data, k, protocolSweepStart, forceAppend)
 
     def getSweepsForPathway(self, pathway: SynapticPathway | int) -> int | tuple[int] | None:
         result = []
@@ -1833,7 +1838,7 @@ in 'sweeps')
         elif len(result) == 1:
             return result[0]
 
-    def _embedEpochInData_(self, epoch: neo.Epoch, data: neo.Block, sweep: int,
+    def embedEpochInData(self, epoch: neo.Epoch, data: neo.Block, sweep: int,
                            protocolSweepStart: pq.Quantity,
                            forceAppend:bool=False):
         # NOTE: 2026-12-20 00:38:02:
@@ -1857,7 +1862,7 @@ in 'sweeps')
         else:
             t0 = 0*pq.s
 
-        # print(f"{self.__class__.__name__}._embedEpochInData_(sweep={sweep}, protocolSweepStart = {protocolSweepStart}) -> t0 = {t0}")
+        # print(f"{self.__class__.__name__}.embedEpochInData(sweep={sweep}, protocolSweepStart = {protocolSweepStart}) -> t0 = {t0}")
 
         if signal is not None:
             if epoch.units != signal.times.units:

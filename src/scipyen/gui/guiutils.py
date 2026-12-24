@@ -577,6 +577,10 @@ def treeWidgetItems(tree: QtWidgets.QTreeWidget):
         yield it.value()
         it += 1
 
+def isDarkColor(color: QtGui.QColor) -> bool:
+    _,_,v,_ = color.getHsv()
+    return v <= 128
+
 
 def isDarkGui() -> bool:
     windowColor = QtWidgets.QApplication.palette().color(QtGui.QPalette.Window)

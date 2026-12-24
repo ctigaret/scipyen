@@ -1687,10 +1687,21 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
 
     @cursorColors.setter
     def cursorColors(self, val:dict):
-        if isinstance(val, dict) and all(s in val for s in ("crosshair", "horizontal", "vertical")):
-            self.crosshairCursorColor = QtGui.QColor(val["crosshair"]).name(QtGui.QColor.HexArgb)
-            self.horizontalCursorColor = QtGui.QColor(val["horizontal"]).name(QtGui.QColor.HexArgb)
-            self.verticalCursorColor = QtGui.QColor(val["vertical"]).name(QtGui.QColor.HexArgb)
+        if isinstance(val, dict):
+            for s in ("crosshair", "horizontal", "vertical"):
+                if s in val:
+                    c = val[s]
+                    if s == "crosshair":
+                        self.crosshairCursorColor = QtGui.QColor(c).name(QtGui.QColor.HexArgb)
+                    elif s == "horizontal":
+                        self.horizontalCursorColor = QtGui.QColor(c).name(QtGui.QColor.HexArgb)
+                    elif s == "vertical":
+                        self.verticalCursorColor = QtGui.QColor(val["vertical"]).name(QtGui.QColor.HexArgb)
+
+            # if isinstance(val, dict) and all(s in val for s in ("crosshair", "horizontal", "vertical")):
+            #     self.crosshairCursorColor = QtGui.QColor(val["crosshair"]).name(QtGui.QColor.HexArgb)
+            #     self.horizontalCursorColor = QtGui.QColor(val["horizontal"]).name(QtGui.QColor.HexArgb)
+            #     self.verticalCursorColor = QtGui.QColor(val["vertical"]).name(QtGui.QColor.HexArgb)
 
     @property
     def crosshairCursorColor(self) -> str:
@@ -1725,10 +1736,20 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
 
     @linkedCursorColors.setter
     def linkedCursorColors(self, val:dict):
-        if isinstance(val, dict) and all(s in val for s in ("crosshair", "horizontal", "vertical")):
-            self.linkedCrosshairCursorColor = QtGui.QColor(val["crosshair"]).name(QtGui.QColor.HexArgb)
-            self.linkedHorizontalCursorColor = QtGui.QColor(val["horizontal"]).name(QtGui.QColor.HexArgb)
-            self.linkedVerticalCursorColor = QtGui.QColor(val["vertical"]).name(QtGui.QColor.HexArgb)
+        if isinstance(val, dict):
+            for s in ("crosshair", "horizontal", "vertical"):
+                if s in val.items():
+                    c = val[s]
+                    if s == "crosshair":
+                        self.linkedCrosshairCursorColor = QtGui.QColor(c).name(QtGui.QColor.HexArgb)
+                    elif s == "horizontal":
+                        self.linkedHorizontalCursorColor = QtGui.QColor(c).name(QtGui.QColor.HexArgb)
+                    elif s == "vertical":
+                        self.linkedVerticalCursorColor = QtGui.QColor(val["vertical"]).name(QtGui.QColor.HexArgb)
+        # if isinstance(val, dict) and all(s in val for s in ("crosshair", "horizontal", "vertical")):
+        #     self.linkedCrosshairCursorColor = QtGui.QColor(val["crosshair"]).name(QtGui.QColor.HexArgb)
+        #     self.linkedHorizontalCursorColor = QtGui.QColor(val["horizontal"]).name(QtGui.QColor.HexArgb)
+        #     self.linkedVerticalCursorColor = QtGui.QColor(val["vertical"]).name(QtGui.QColor.HexArgb)
 
     @property
     def linkedCrosshairCursorColor(self):
@@ -2884,13 +2905,38 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
 
         regions = [v for v in zip(x0, x1)]
 
-        lris = [pg.LinearRegionItem(values=value,
-                                    brush=epoch_brush,
-                                    hoverBrush=epoch_hoverBrush,
-                                    pen=epoch_pen,
-                                    hoverPen=epoch_hoverPen,
-                                    orientation=pg.LinearRegionItem.Vertical,
-                                    movable=False, **kwargs) for value in regions]
+        if isinstance(epoch_brush, typing.Sequence):
+            if not all(isinstance(br, QtGui.QBrush) for br in epoch_brush):
+                raise TypeError("Expecting a sequence of QBrush objects for `epoch_brush`")
+
+            if not isinstance(epoch_hoverBrush, QtGui.QBrush):
+                epoch_hoverBrush = [QtGui.QBrush(br) for br in epoch_brush]
+                for hbr in epoch_hoverBrush:
+                    hbr.setColor(hbr.color().lighter() if guiutils.isDarkColor(hbr.color()) else hbr.color().darker())
+
+            brushes = cycle(epoch_brush)
+            hoverBrushes = cycle(epoch_hoverBrush)
+
+            lris = []
+            for k in range(len(regions)):
+                lris.append(pg.LinearRegionItem(values=regions[k],
+                            brush=next(brushes),
+                            hoverBrush=next(hoverBrushes),
+                            pen=epoch_pen,
+                            hoverPen=epoch_hoverPen,
+                            orientation=pg.LinearRegionItem.Vertical,
+                            movable=False, **kwargs))
+
+        else:
+            lris = [pg.LinearRegionItem(values=value,
+                                        brush=epoch_brush,
+                                        hoverBrush=epoch_hoverBrush,
+                                        pen=epoch_pen,
+                                        hoverPen=epoch_hoverPen,
+                                        orientation=pg.LinearRegionItem.Vertical,
+                                        movable=False, **kwargs) for value in regions]
+
+
 
         labelsAxis = self.selectedAxis if isinstance(self.selectedAxis, pg.PlotItem) and self.selectedAxis.isVisible() else self.visibleAxes[0] if len(self.visibleAxes) else axis if isinstance(axis, pg.Plotitem) else None
 
@@ -2926,30 +2972,25 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
 
         # print(f"{self.__class__.__name__}.overlayEpoch -> {self._region_overlays_}")
 
-        # if axNdx == "all":
-        #     for ax in self.visibleAxes:
-        #         axLris = [item for item in ax.items if isinstance(item, pg.LinearRegionItem)]
-        #         # ndx = self.axes.index(ax)
-        #         for lrisd in self._region_overlays_["all"].values():
-        #             for lri in lrisd["lris"]:
-        #                 if lri not in axLris:
-        #                     ax.addItem(lri)
-        #                     lri.setVisible(True)
-        #                     lri.setZValue(20)
-        #
-        # else:
-        #     for axNdx, lrid in self._region_overlays_.items():
-        #         if self.axes[axNdx].isVisible():
-        #             ax = self.axes[axNdx]
-        #             axLris = [item for item in ax.items if isinstance(item, pg.LinearRegionItem)]
-        #             for lrisd in lrid.values():
-        #                 for lri in lrisd["lris"]:
-        #                     if lri not in axLris:
-        #                         ax.addItem(lri)
-        #                         lri.setVisible(True)
-        #                         lri.setZValue(20)
-
         self.displayFrame()
+
+    def clearEpochOverlays(self):
+        if len(self._region_overlays_) == 0:
+            return
+
+        for axNdx, axLrids in self._region_overlays_.items():
+            if axNdx == "all":
+                for lrid in axLrids.values():
+                    for lri in lrid["lris"]:
+                        for ax in self.axes:
+                            ax.removeItem(lri)
+
+            else:
+                for lrid in axLrids.values():
+                    for lri in lrid["lris"]:
+                        self.axes[axNdx].removeItem(lri)
+
+        self._region_overlays_.clear()
 
     def removeCurveOverlays(self, axis: int | pg.PlotItem | None = None):
         cFrame = self.frameIndex[self.currentFrame]
@@ -8788,13 +8829,13 @@ Var-keyword parameters ("name=value" pairs):
         else:
             self.statusBar().showMessage(f"Selected axes: {index}")
 
-    def _setAxisIsActive(self, axis:pg.PlotItem, active:bool=False) -> None:
+    def _setAxisIsActive(self, axis: pg.PlotItem, active: bool = False) -> None:
         lblStyle = {"color":"#FF5500" if active else "#000000"}
         # activeAxBorderPen = QtGui.QPen(QtGui.QColor("#AAAAAA"))
         lbl = axis.axes["left"]["item"].labelText
         if active:
-            if any([s not in lbl for s in ("<B>", "</B>")]):
-                lbl = "<B>%s</B>" % lbl
+            if any(s not in lbl for s in ("<B>", "</B>")):
+                lbl = f"<B>{lbl}</B>"
 
             # axis.vb.border.setStyle(activeAxBorderPen)
             # print(f"{self.__class__.__name__}._setAxisIsActive {self.axes.index(axis)}")
@@ -8807,28 +8848,37 @@ Var-keyword parameters ("name=value" pairs):
 
         axis.setLabel("left", lbl, **lblStyle)
 
-    def signalCursor(self, ID:str) -> SignalCursor:
+    def signalCursor(self, ID:str) -> SignalCursor | None:
         r"""Not to be confused with the Qt method self.cursor() !!!
         """
         if len(self._data_cursors_) and ID in self._data_cursors_:
             return self._data_cursors_[ID]
 
-    def cursorWindow(self, crsID:str) -> numbers.Number:
+    def dataCursor(self, ID:str) -> SignalCursor | None:
+        r"""Alias to self.signalCursor
+        """
+        return self.signalCursor(ID)
+
+    def cursorWindow(self, crsID: str) -> numbers.Number:
         if self.hasCursor(crsID):
             #print(crsID)
             return (self._data_cursors_[crsID].xwindow, self._data_cursors_[crsID].ywindow)
         else:
-            raise Exception("SignalCursor %s not found" % crsID)
+            raise ValueError(f"SignalCursor {crsID} not found")
 
     def cursorX(self, crsID:str) -> numbers.Number:
         if self.hasCursor(crsID):
             return self._data_cursors_[crsID].x
         else:
-            return None
+            raise ValueError(f"SignalCursor {crsID} not found")
+        # else:
+            # return None
 
     def cursorY(self, crsID:str) -> numbers.Number:
         if self.hasCursor(crsID):
             return self._data_cursors_[crsID].y
+        else:
+            raise ValueError(f"SignalCursor {crsID} not found")
 
     def selectedCursorWindow(self):
         if self.selectedDataCursor is not None:
@@ -8962,12 +9012,6 @@ Var-keyword parameters ("name=value" pairs):
         cursorDict[cursor.ID].sig_lineContextMenuRequested[str].connect(self.slot_cursorMenu)
         cursorDict[cursor.ID].sig_editMe[str].connect(self.slot_editCursor)
 
-        # cursorDict[crsId] = cursor
-        # cursorDict[crsId].sig_cursorSelected[str].connect(self.slot_selectCursor)
-        # cursorDict[crsId].sig_reportPosition[str].connect(self.slot_reportCursorPosition)
-        # cursorDict[crsId].sig_doubleClicked[str].connect(self.slot_editCursor)
-        # cursorDict[crsId].sig_lineContextMenuRequested[str].connect(self.slot_cursorMenu)
-        # cursorDict[crsId].sig_editMe[str].connect(self.slot_editCursor)
 
     def getDataCursor(self, crsId: str, cursorType: str | SignalCursorTypes | None = None) -> list:
         r"""Returns a (pssibily empty) list of data cursors with the ID specified by `crsId`.
@@ -9590,15 +9634,6 @@ Var-keyword parameters ("name=value" pairs):
 
                 if kl < len(labels) and (labelsAxis == plotItem or isAxisSpecific):
                     labelText = str(labels[kl])
-                    # lw_lh = lri.mapFromDevice(QtCore.QPoint(*guiutils.get_text_width_and_height(labelText)))
-                    # labelTextWidth, labelTextHeight = lw_lh.x(), lw_lh.y()
-                    # lriBoundingRect = lri.boundingRect()
-                    # br = QtCore.QRectF(lri.viewRect())
-                    # rgn = lri.getRegion() # here, this is vertical by design
-                    # bounds = lri.mapRectToDevice(lri.mapRectFromView(lri.getViewBox().viewRect()))
-                    # yPos = 1. - labelTextHeight/br.height() # / lriBoundingRect.height()
-                    # print(f"for {labelText}:\n\tlabelTextHeight = {labelTextHeight}\n\tlriBoundingRect = {lriBoundingRect}\n\tbounds = {bounds}\n\tbr height = {br.height()}\n\tyPos  = {yPos}\n\tregion = {rgn}\n\tspan={lri.span}")
-                    # print(f"for {labelText}:\n\tlabelTextHeight = {labelTextHeight}\n\tlriBoundingrect height = {lriBoundingRect.height()}\n\tyPos  = {yPos}")
                     yPos = 0.975
                     lri.lines[0].label = pg.InfLineLabel(lri.lines[0], text=labelText,
                                                          position = yPos,
@@ -12159,8 +12194,8 @@ Var-keyword parameters ("name=value" pairs):
     @Slot(object)
     def _slot_plotItemRangeChangedManually(self, obj: object): # TODO: 2026-12-24 09:58:00
         sender=self.sender()
-        print(f"{self.__class__.__name__}._slot_plotItemRangeChangedManually({obj})")
-        print(f"\tfrom sender {sender}")
+        # print(f"{self.__class__.__name__}._slot_plotItemRangeChangedManually({obj})")
+        # print(f"\tfrom sender {sender}")
 
     @Slot(object, object)
     def _slot_plotItemRangeChanged(self, obj1: object, obj2: object): # TODO: 2026-12-24 09:57:48
@@ -12225,9 +12260,11 @@ Var-keyword parameters ("name=value" pairs):
                 scipywarn(f"No regions registered with axis {ax.vb.name}")
                 return
             axLrid = self._region_overlays_["all"]
+            labelsAxis = self.visibleAxes[0]
 
         else:
             axLrid = self._region_overlays_[axNdx]
+            labelsAxis = ax
 
         # print(f"\t{len(axLrid)} region(s) for axis {ax.vb.name}")
 
@@ -12236,7 +12273,8 @@ Var-keyword parameters ("name=value" pairs):
 
         [dataxmin, dataxmax], _= guiutils.getPlotItemDataBoundaries(ax)
 
-        for epochName, lrid in axLrid.items():
+        # for epochName, lrid in axLrid.items():
+        for lrid in axLrid.values():
             domainStart = lrid["domainStart"]
             units = lrid["units"]
 
@@ -12254,15 +12292,23 @@ Var-keyword parameters ("name=value" pairs):
 
                 lri.setRegion(newRegion)
 
+                if len(axLris):
+                    maxZ = max(l.zValue() for l in axLris)
+                else:
+                    maxZ = 0.
+
                 if lri not in axLris:
                     ax.addItem(lri)
                     lri.setVisible(True)
-                    lri.setZValue(20)
-
-            # if convertUnits:
-            #     lrid["units"] = domainStart.units # this MUSt be updated so that they don't get rescaled on next frame
-
-
+                    lri.setZValue(maxZ)
+                    maxZ += 1.
+                    labelText = str(lrid["labels"][k])
+                    yPos = 0.975
+                    lri.lines[0].label = pg.InfLineLabel(lri.lines[0], text=labelText,
+                                                         position = yPos,
+                                                         anchors = [(0, 0.5), (0, 0.5)],
+                                                         color = lri.currentBrush.color().darker().name(),
+                                                         )
 
     # @timemethod
     def _update_axis_cursor_h_bounds_(self, ax):
@@ -12273,7 +12319,7 @@ Var-keyword parameters ("name=value" pairs):
             [dataxmin, dataxmax], _= guiutils.getPlotItemDataBoundaries(ax)
             # [dataxmin, dataxmax], [dataymin, dataymax]= guiutils.getPlotItemDataBoundaries(ax)
             ax_xUnits = ax.data(0)
-            ax_yUnits = ax.data(1)
+            # ax_yUnits = ax.data(1)
 
             if isinstance(ax_xUnits, pq.Quantity):
                 dataxmin, dataxmax = tuple(v * ax_xUnits for v in (dataxmin, dataxmax))
