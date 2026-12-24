@@ -12251,7 +12251,7 @@ Var-keyword parameters ("name=value" pairs):
             ax.removeItem(item)
 
     def _update_axis_region_overlays_(self, ax):
-        print(f"{self.__class__.__name__}._update_axis_region_overlays_({ax.vb.name})")
+        # print(f"{self.__class__.__name__}._update_axis_region_overlays_({ax.vb.name})")
         if ax not in self.plotItems:
             return
 
@@ -12282,7 +12282,7 @@ Var-keyword parameters ("name=value" pairs):
         else:
             maxZ = 0.
 
-        print(f"\tmaxZ = {maxZ}")
+        # print(f"\tmaxZ = {maxZ}")
 
         # for epochName, lrid in axLrid.items():
         for lrid in axLrid.values():

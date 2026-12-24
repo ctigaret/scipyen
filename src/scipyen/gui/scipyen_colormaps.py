@@ -866,7 +866,7 @@ def qcolor(val:typing.Union[QtGui.QColor, int, str, typing.Sequence[typing.Union
         warnings.warn(f"Invalid color specification: {val}")
         return QtGui.QColor()# invalid color!
 
-def hexpalette(palette: dict | tuple | list, fmt: QtGui.QColor.NameFormat=QtGui.QColor.HexRgb, alpha: int | float | None = None):
+def hexpalette(palette: dict | tuple | list, fmt: QtGui.QColor.NameFormat = QtGui.QColor.HexRgb, alpha: int | float | None = None):
     if isinstance(alpha, int):
         if alpha not in range(256):
             raise ValueError(f"Integer alpha must be in the range 0 ⋯ 255; got {alpha} instead")
@@ -892,13 +892,15 @@ def hexpalette(palette: dict | tuple | list, fmt: QtGui.QColor.NameFormat=QtGui.
             return {k: qcolor(c).name(fmt).lower() for k,c in palette.items()}
 
     elif isinstance(palette, (tuple, list)):
+        colors = (qcolor(c) for c in palette)
         if isinstance(alpha, (float, int)):
             fmt = QtGui.QColor.HexArgb
-            colors = (qcolor(c) for x in palette)
-            if isinstance(alpha, int):
-                colors = (c.setAlpha(alpha) for c in colors)
-            else:
-                colors = (c.setAlphaF(alpha) for c in colors)
+            colors = list(colors)
+            for c in colors:
+                if isinstance(alpha, int):
+                    c.setAlpha(alpha)
+                else:
+                    c.setAlphaF(alpha)
 
             return type(palette)(c.name(fmt).lower() for c in colors)
 
@@ -908,9 +910,10 @@ def hexpalette(palette: dict | tuple | list, fmt: QtGui.QColor.NameFormat=QtGui.
     else:
         raise TypeError(f"Palette expected a dict or sequence; got {type(palette).__name__} %s instead")
 
-def get_name_color(x:typing.Union[str, tuple, list, QtCore.Qt.GlobalColor, QtGui.QColor],
-                   palette:typing.Optional[typing.Union[dict, tuple, list, str, ColorPalette]]=None,
-                   case_sensitive=False, tuple_strict=False, fmt:QtGui.QColor.NameFormat=QtGui.QColor.HexRgb):
+def get_name_color(x: str | tuple | list | QtCore.Qt.GlobalColor | QtGui.QColor,
+                   palette: dict | tuple | list | str | ColorPalette | None = None,
+                   case_sensitive: bool = False, tuple_strict: bool = False,
+                   fmt: QtGui.QColor.NameFormat = QtGui.QColor.HexRgb):
     r"""Return a tuple (color name, QColor) given 'x' and optionally, a palette.
 
     """
