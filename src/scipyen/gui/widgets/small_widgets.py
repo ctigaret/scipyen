@@ -50,7 +50,7 @@ from gui.guiutils import (DisplayHint,
     get_elided_text, get_text_width)
 
 from core import scipyen_quantities as scq
-from core import strutils as strutils
+from core import strutils
 from core import qtutils
 from core import prog
 from core.prog import scipywarn
@@ -103,11 +103,13 @@ class ElidedPushButton(UrlNavigatorButtonBase):
         painter.setFont(font)
         buttonWidth = self.width()
         preferredWidth = self.sizeHint().width()
-        if preferredWidth < self.minimumWidth():
-            preferredWidth = self.minimumWidth()
+        preferredWidth = max(preferredWidth, self.minimumWidth())
+        # if preferredWidth < self.minimumWidth():
+        #     preferredWidth = self.minimumWidth()
 
-        if buttonWidth > preferredWidth:
-            buttonWidth = preferredWidth
+        buttonWidth = min(buttonWidth, preferredWidth)
+        # if buttonWidth > preferredWidth:
+        #     buttonWidth = preferredWidth
 
         buttonHeight = self.height()
         fgColor = self.foregroundColor()
@@ -282,9 +284,9 @@ class QuantityChooserWidget(QtWidgets.QWidget, Ui_QuantityChooserWidget):
 
     _default_units_ = pq.dimensionless
 
-    def __init__(self, parent:typing.Optional[QtWidgets.QWidget]=None,
-                 unit:typing.Optional[pq.Quantity]=None,
-                 unitsFamily:typing.Optional[str]=None,
+    def __init__(self, parent: QtWidgets.QWidget | None = None,
+                 unit: pq.Quantity | None = None,
+                 unitsFamily: str | None = None,
                  **kwargs):
         r"""
         Named parameters:
@@ -338,19 +340,20 @@ class QuantityChooserWidget(QtWidgets.QWidget, Ui_QuantityChooserWidget):
 
         self._units_ = self._currentUnitFamilyUnits[self._unitIndexInFamily]
 
-    def _getUnitFamilyAndUnitFamilyUnits(self, unit:pq.Quantity):
-        family_name, directly_found = scq.getUnitFamily(unit, show_components=False,
+    def _getUnitFamilyAndUnitFamilyUnits(self, unit: pq.Quantity):
+        family_name, _ = scq.getUnitFamily(unit, show_components=False,
                                                    as_string=True,
                                                    indicate_if_directly_found=True)
 
         self._familyIndex = list(scq.UNITS_DICT).index(family_name)
 
-        self._currentUnitFamilyUnits = sorted(list(scq.familyUnits(family_name)), key = lambda x: x.name)
+        self._currentUnitFamilyUnits = sorted(scq.familyUnits(family_name), key = lambda x: x.name)
 
         if isinstance(self._restrictedToFamily_, str) and len(self._restrictedToFamily_.strip()) and self._restrictedToFamily_ in self._family_names:
             self._currentUnitsFamilyName = self._restrictedToFamily_
             self._currentUnitsFamily = scq.UNITS_DICT[self._currentUnitsFamilyName]
-            self._currentUnitFamilyUnits.extend(sorted(list(scq.familyUnits(self._currentUnitsFamilyName)), key = lambda x: x.name))
+            self._currentUnitFamilyUnits.extend(sorted(scq.familyUnits(self._currentUnitsFamilyName), key = lambda x: x.name))
+
         else:
             self._currentUnitsFamilyName = family_name
             self._currentUnitsFamily = scq.UNITS_DICT[self._currentUnitsFamilyName]
@@ -377,7 +380,7 @@ class QuantityChooserWidget(QtWidgets.QWidget, Ui_QuantityChooserWidget):
                     self.unitFamilyComboBox.setCurrentIndex(0)
                     self._currentUnitsFamily = self._families[self.unitFamilyComboBox.currentIndex()]
                     self._currentUnitsFamilyName = self._family_names[self.unitFamilyComboBox.currentIndex()]
-                    self._currentUnitFamilyUnits = sorted(list(scq.familyUnits(self._family_names[self.unitFamilyComboBox.currentIndex()])), key = lambda x: x.name)
+                    self._currentUnitFamilyUnits = sorted(scq.familyUnits(self._family_names[self.unitFamilyComboBox.currentIndex()]), key = lambda x: x.name)
 
 
     def _setupUnitCombo(self):

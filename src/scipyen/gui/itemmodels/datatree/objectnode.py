@@ -24,6 +24,7 @@ import functools
 from functools import singledispatch
 from collections import deque, UserDict, OrderedDict
 from dataclasses import MISSING
+from sys import getsizeof
 # import weakref
 import math # noqa
 
@@ -42,44 +43,70 @@ if os.environ["QT_API"] == "pyside6":
     QAction = QtGui.QAction
     QActionGroup = QtGui.QActionGroup
     QShortcut = QtGui.QShortcut
+
 else:
     if os.environ["QT_API"] == "pyqt6":
         __has_PyQt6__ = True
 
-    # from qtpy import sip
-    # from qtpy.uic import loadUiType
     QAction = QtWidgets.QAction
     QActionGroup = QtWidgets.QActionGroup
     QShortcut = QtWidgets.QShortcut
     # __has_sip__ = True
 
+HAVE_METAARRAY: bool = False
+
 try:
-    from pyqtgraph.widgets.DataTreeWidget import HAVE_METAARRAY
-except Exception: # noqa
-    HAVE_METAARRAY = None
+    import MetaArray as ma
+    HAVE_METAARRAY = True
+
+except: # noqa: E722,S110
+    HAVE_METAARRAY = False
 
 HAS_MESHIO = False
+
 try:
     import meshio
     HAS_MESHIO = True
-except: # noqa
-    pass
 
-import neo # noqa
+except: # noqa: E722,S110
+    HAS_MESHIO = False
+
+HAS_GRAPHVIZ: bool = False
+try:
+    import graphviz
+    GraphSource: typing.TypeAlias = graphviz.Source
+    HAS_GRAPHVIZ = True
+
+except:   # noqa: E722
+    GraphSource: typing.TypeAlias = types.NoneType
+
+
+import matplotlib as mpl  # noqa: I001,F401
+import neo
 if neo.__version__ >= '0.13.0':
     from neo.core.objectlist import ObjectList as NeoObjectList
-import quantities as pq # noqa
+else:
+    NeoObjectList = list # alias for backward compatibility :(
+from neo.core.container import Container as NeoContainer  # noqa: I001,F401
+from neo.core.dataobject import DataObject as NeoDataObject  # noqa: F401
 import numpy as np
-import scipy
 import pandas as pd
-import vigra
-import meshio
+import PIL  # noqa: F401
+from PIL.Image import Image as PILImage  # noqa: F401
+import pyqtgraph as pg  # for their own eq operator  # noqa: F401
+import quantities as pq
+import scipy
+import sympy  # noqa: F401
+# import vigra # imported below, from vigra_patches
+# import meshio # imported above
 from treelib import (Tree, Node)
+from tribool import Tribool  # noqa: F401
+from IPython.display import Image as IPImage  # noqa: F401
 # ### END 3rd party modules
 
 # from core.qtutils import qVariant #, QVariantType #, qVariants, fromQVariant, isQObjectAlive)
 import core.datatypes as datatypes # noqa
-from core.datatypes import (is_namedtuple, TypeEnum)
+from core.datatypes import (is_namedtuple, TypeEnum, abbreviated_type_names)
 from core.prog import (scipywarn, timefunc, processtimefunc, is_hashable)  # noqa
 from core import taxonbridge
 from core import bgbridge
@@ -91,12 +118,13 @@ import core.datazone as datazone # noqa
 from core.datazone import (DataZone, Interval)
 from core import xmlutils, strutils # noqa
 from core import scipyen_quantities as scq
-from core.utilities import unique
+from core.utilities import (unique, library_for_module)
 from core.prog import (safewrapper, safeguiwrapper, print_styled, # noqa
                        is_hashable)
 from core.traitcontainers import (DataBag, DataBagTraitsObserver,) # noqa
 from core.scipyendataclasses import (isDataclass, getField, getFieldOrProperty)
 from core.datatypes import PODS
+from core.vigra_patches import vigra
 
 from ephys import ephys_protocol
 from ephys import ephys_pathways
@@ -122,30 +150,45 @@ import imaging.scandata # noqa
 from imaging.scandata import (ScanData, AnalysisUnit) # noqa
 
 from gui.itemmodels.roles import *
+from gui.guiutils import getIcon
 
 # from gui.itemmodels.datatree.objectnode import ObjectInfo #, ObjectNode
 # from gui.itemmodels.datatree.objectparser import ObjectParser
 
+STANDARD_OBJ_SUMMARY_HEADERS = ["Name","Workspace",
+                                "Object Type","Data Type (DType)",
+                                "Minimum", "Maximum", "Size", "Dimensions",
+                                "Shape", "Axes", "Array Order", "Memory Size",
+                                "ID", "Icon"]
 
-NOTMEMOIZED = (
-    tuple,
-    type(None),
-    type(MISSING),
-    type(pd.NA),
-    type,
-    np.ndarray,
-    np.bool,
-    np.complexfloating,
-    np.floating,
-    np.integer,
-    np.ufunc,
-    types.ModuleType,
-    pkgutil.ModuleInfo,
-    typing.Callable,
-    types.FunctionType,
-    functools.partial
-)
+notmemoized = [
+        tuple,
+        type(None),
+        type(MISSING),
+        type(pd.NA),
+        type,
+        np.ndarray,
+        np.bool,
+        np.complexfloating,
+        np.floating,
+        np.integer,
+        np.ufunc,
+        types.ModuleType,
+        pkgutil.ModuleInfo,
+        typing.Callable,
+        types.FunctionType,
+        functools.partial
+    ]
 
+if HAVE_METAARRAY:
+    notmemoized.append(ma.MetaArray)
+
+if HAS_MESHIO:
+    notmemoized.append(meshio.Mesh)
+
+NOTMEMOIZED = tuple(notmemoized)
+
+del notmemoized
 
 FUNCTION_TYPES = (
     types.FunctionType,
@@ -155,6 +198,46 @@ FUNCTION_TYPES = (
     )
 
 NOTINTROSPECTABLE = PODS + (types.ModuleType, pkgutil.ModuleInfo,) + FUNCTION_TYPES
+
+@dataclasses.dataclass
+class ObjectDisplay:
+    display: str = dataclasses.field(default_factory = str)
+    tooltip: str = dataclasses.field(default_factory = str)
+
+@dataclasses.dataclass
+class ObjectSummary:
+    Name: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Workspace: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Type: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Size: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Shape: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Dtype: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Min: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Max: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Dimensions: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Axes: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Order: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Memory: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Id: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
+    Icon: QtGui.QIcon = dataclasses.field(default_factory = QtGui.QIcon)
+
+    def __post_init__(self):
+        self.Workspace.tooltip="Kernel namespace"
+        self.Type.tooltip="Object type"
+        self.Dtype.tooltip="Array data type"
+        self.Size.tooltip="Number of elements"
+        self.Shape.tooltip="Array shape"
+        self.Min.tooltip = "Minimum value"
+        self.Max.tooltip = "Maximum value"
+        self.Dimensions.tooltip = "Number of array dimensions (axes)"
+        self.Axes.tooltip = "Axes names"
+        self.Order.tooltip = "Array order"
+        self.Memory.tooltip = "Memory size"
+        self.Id.tooltip = "Object id"
+
+
+
+
 
 @dataclasses.dataclass
 class ObjectInfo:
@@ -178,55 +261,57 @@ class ObjectInfo:
 
     introspectable          => attribute_name³ ↦ value
 
-.. note::
+    .. note::
 
-    ¹ by definition these are hashable objects; most commonly, they are str or int
-    but the language allows other types as well e.g. tuple, or any object type that
-    can generate a unique hash value.
+        ¹ by definition these are hashable objects; most commonly, they are str or int
+        but the language allows other types as well e.g. tuple, or any object type that
+        can generate a unique hash value.
 
-    ² sequences indexes are always int so they can be used as keys for the intermal
-    representation, but CAUTION: the language allows user-defined types where an index
-    might be anything that the usee deems useful (in theory; cannot think of an exmaple now)
+        ² sequences indexes are always int so they can be used as keys for the intermal
+        representation, but CAUTION: the language allows user-defined types where an index
+        might be anything that the usee deems useful (in theory; cannot think of an exmaple now)
 
-    ³ by definition these are symbols, hence strings (str)
+        ³ by definition these are symbols, hence strings (str)
 
-"""
-
-    objDataAsChild: bool = dataclasses.field(default = False)
-    r"""Used for arrays, to indicate they are to be shown in a table widget and not introspected
-"""
+    """
 
     children: tuple = dataclasses.field(default_factory = tuple)
     r"""Symbols or indexes of the 'children' of the object.
-A child is an attribute, a key/value pair (for mappings) or an element (for sequences)
-This is always 0 for PODs, not introspectables and for objects where
-objectDataAsChild is True.
-"""
+    A child is an attribute, a key/value pair (for mappings) or an element (for sequences)
+    This is always 0 for PODs, not introspectables and for objects where
+    objectDataAsChild is True.
+    """
+
+    objDataAsChild: bool = dataclasses.field(default = False)
+    r"""Used for arrays, to indicate they are to be shown in a table widget and not introspected
+    """
+
     containerChild: str = dataclasses.field(default_factory=str)
     r"""Name of container attribute (if any) where children are inspected.
-For the special case of objects where only a child container is introspected
-"""
+    For the special case of objects where only a child container is introspected
+    """
 
     objInfo: str = dataclasses.field(default_factory=str)
     r"""A very short description string. Goes into the 3rd column"""
 
     memberAccess: tuple[str] = dataclasses.field(default_factory=tuple)
     r"""Describes the syntax for acccessing this object's members.
-This is either:
+    This is either:
 
-* empty for objects with no access to their members,
-* the tuple ('[',']') for item access in mappings or 1D indexing in sequences, e.g. ``A[x]``
-* the tuple ('.',) for attribute access i.e., ``A.x``
-"""
+    * empty for objects with no access to their members,
+    * the tuple ('[',']') for item access in mappings or 1D indexing in sequences, e.g. ``A[x]``
+    * the tuple ('.',) for attribute access i.e., ``A.x``
+    """
 
     accessType: str | None = None
     r"""Type of access:
 
-* None for object that forbid access to their contents
-* "attribute" for attribute style access (see above)
-* "index" for item or index style access
+    * None for object that forbid access to their contents
+    * "attribute" for attribute style access (see above)
+    * "index" for item or index style access
 
-"""
+    """
+
     # accessPath: tuple = dataclasses.field(default_factory = tuple)
     # r"""tuple of member access from the root of the hierarchy through the parentsm down to this object"""
 
@@ -238,6 +323,8 @@ This is either:
     readOnly: bool = True
     readOnlyChildren: bool = True
     objId: int | None = None
+    objSummary: ObjectSummary = dataclasses.field(default_factory = ObjectSummary)
+    # objSummary: dict = dataclasses.field(default_factory = dict)
     referenceInfo: typing.Self | None = None
 
     # NOTE: 2026-09-16 10:22:19 fileystem-like stuff:
@@ -401,19 +488,7 @@ class ObjectNode(Node):
             tree.add_node(childNode, parent=self)
 
             result.append(childNode)
-            # self._visited_.add(childNode.identifier)
         return result
-
-    # @property
-    # def originalData(self):
-    #     return self._originalData_
-
-    # @originalData.setter
-    # def originalData(self, value):
-    #     self._originalData_ = value
-    #     super().data = value
-    #     self.objectInfo =
-
 
 # @timefunc
 def findObjectNodes(tree: Tree, **kwargs):
@@ -695,7 +770,6 @@ def createNode(obj, objName: str, /,
     else:
         return ObjectNode(tag=nodeName, objInfo = objectInfo)
 
-
 @singledispatch
 def parseObject(obj: object,
                 objName: str, /,
@@ -708,7 +782,8 @@ def parseObject(obj: object,
                 readOnly: bool = False,
                 readOnlyChildren: bool = False,
                 objKey: str | None = None,
-                objKeyType: type | None = None
+                objKeyType: type | None = None,
+                namespace: str | None = None,
                 ) -> ObjectInfo:
     r""" TODO Documentation
     """
@@ -724,55 +799,114 @@ def parseObject(obj: object,
     # readOnlyChildren = False
     children = ()
 
+    module_name = obj.__module__ if isinstance(obj, type) else objtype.__module__
+    module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
+    fqual = f"module: {module_name}\nlibrary: {module_library}"
+
+    objectSummary = ObjectSummary()
+    objectSummary.Name.display = f"{objName}"
+    objectSummary.Name.tooltip = f"{objType.__name__} object\nType definition in {fqual}"
+
+    objectSummary.Type.display = objType.__name__
+    objectSummary.Type.tooltip = objType.__name__
+
+    objectSummary.Icon =  getIcon("code-variable", "object-group")
+
     choices = check_obj_choices(objType, choices)
 
+    size=""
+    shp=""
+    info=""
+    # icon = getIcon("code-variable", "object-group")
+
     if isDataclass(obj):
+        # NOTE: 2026-12-26 14:53:17
+        # inludes more than just the fields of the dataclass, see NOTE: 2026-12-26 14:52:26
         children = introspectObject(obj, predicate = predicate,
                   includePrivate = includePrivate,
                   includeCallables = includeCallables,
                   includeTypeMembers = includeTypeMembers)
+
         indirect = True
 
-        # if includePrivate:
-        #     readOnlyChildren = True
-
         n = len(children)
-        info = f"{n} {strutils.pluralize('member', n)}"
+
+        # NOTE: 2026-12-26 14:52:26
+        # do NOT confuse with number of fields; this here report the number of ALL
+        # children (which depends whether this is introspected or not, see NOTE: 2026-12-26 14:53:17)
+        info = f"Dataclass object with {n} {strutils.pluralize('member', n)}" #
         tip = f"{type(obj).__name__} (dataclass)"
         objDataAsChild = False
         memberAccess = (".",) # access to obj members!
         accessType = "attribute"
-        # readOnly = False
 
-    elif (
-        HAVE_METAARRAY
-        and hasattr(obj, "implements")
-        and obj.implements("MetaArray")
-        ):
-        if introspect:
-            children = introspectObject(obj, predicate = predicate,
-                    includePrivate = includePrivate,
-                    includeCallables = includeCallables,
-                    includeTypeMembers = includeTypeMembers)
+        size = len(dataclasses.fields(obj))
+        objectSummary.Size.display = f"{size}"
+        objectSummary.Size.tooltip = f"{size} {strutils.pluralize('field', size)}"
+        objectSummary.Type.tooltip += f"{objType.__name__} (dataclass) object\nType definition in {fqual}"
+        objectSummary.Icon = getIcon("object", "object-group")
 
-        indirect = True
-        objDataAsChild = False
-        info = ""
-        memberAccess = ("[", "]")
-        accessType = "index"
+    # elif HAVE_METAARRAY and isinstance (obj, ma.MetaArray):
+    #     if introspect:
+    #         children = introspectObject(obj, predicate = predicate,
+    #                 includePrivate = includePrivate,
+    #                 includeCallables = includeCallables,
+    #                 includeTypeMembers = includeTypeMembers)
+    #
+    #     indirect = True
+    #     objDataAsChild = False
+    #     memberAccess = ("[", "]")
+    #     accessType = "index"
+    #
+    #     shape = obj.shape
+    #     size = obj.asarray.size
+    #
+    #     # sz = f"{size}"
+    #
+    #     shp = " × ".join([f"{x}" for x in shape])
+    #
+    #     info = f"{size} {strutils.pluralize('point', size)} ({shp})"
+    #
+    #     objectSummary.Size.display = f"{size}"
+    #     objectSummary.Size.tooltip = info
+    #
+    #     objectSummary.Shape.display = shp
+    #     objectSummary.Shape.tooltip = info
+    #
+    #     objectSummary.Min.display = f"{obj.asarray.min()}"
+    #     objectSummary.Max.display = f"{obj.asarray.max()}"
+    #
+    #     axesNames = obj.listColumns()
+    #     axes = ", ".join(axesNames)
+    #     if len(axes) < 5:
+    #         objectSummary.Axes.display = axes[:5] + "…"
+    #         if len(axesNames) <= 3:
+    #             objectSummary.Axes.tooltip += f":\n{axes}"
+    #         else:
+    #             objectSummary.Axes.tooltip += f":\n{'\n'.join(axesNames)}"
+    #     else:
+    #         objectSummary.Axes.display = axes
+    #
+    #     objectSummary.Icon = getIcon("table")
 
-    elif HAS_MESHIO and isinstance(obj, meshio.Mesh):
-        # pData = obj
-        indirect=False,
-        s = " × ".join(list(map(lambda x: f"{x}", obj.points.shape))) # noqa
-        info = f"{obj.points.size} {strutils.pluralize('point', n)} ({s})"
-        tip = type(obj).__name__
-        objDataAsChild = False
-        memberAccess = ()
-        accessType = None
-        readOnly = True
-        readOnlyChildren = True
-        children = ()
+
+    # elif HAS_MESHIO and isinstance(obj, meshio.Mesh):
+    #     # pData = obj
+    #     indirect=False,
+    #     # s = " × ".join(list(map(lambda x: f"{x}", obj.points.shape))) # noqa
+    #     shape = obj.points.shape
+    #     shp = " × ".join([f"{x}" for x in shape])
+    #     size = obj.points.size
+    #     info = f"{size} {strutils.pluralize('point', n)} ({shp})"
+    #     tip = type(obj).__name__
+    #     objDataAsChild = False
+    #     memberAccess = ()
+    #     accessType = None
+    #     readOnly = True
+    #     readOnlyChildren = True
+    #     children = ()
+    #
+    #     icon = getIcon("table")
 
     elif isinstance(obj, Tree) and not introspect:
         indirect = True
@@ -786,6 +920,8 @@ def parseObject(obj: object,
         children = tuple(obj[nid].tag for nid in obj.nodes)
         readOnly = True
         readOnlyChildren = True
+
+        icon = getIcon("table")
 
     elif isinstance(obj, Node) and not introspect:
         # NOTE: cannot determine successors without a tree that contains
@@ -857,6 +993,29 @@ def parseObject(obj: object,
         memberAccess = ()
         accessType = None
 
+
+    objectSummary.name.display = objName
+    objectSummary.name.tooltip = "\nb".join([info, f"Namespace: {namespace}"])
+
+    objectSummary.workspace.display = namespace
+    objectSummary.workspace.tooltip = f"{namespace} kernel namespace"
+
+    objectSummary.object_type.display = tip
+    objectSummary.object_type.tooltip = "\n".join([tip, fqual])
+
+    objectSummary.size.display = f"{size}"
+
+    objectSummary.shape.display = f"{shp}"
+    objectSummary.shape.tooltip = f"{shp}"
+
+    objectSummary.objId.display = f"{objId}"
+    objectSummary.objId.tooltip = "object id"
+
+
+    objetSummary.icon = icon
+
+
+
     infoDict = {
         "name": objName,
         "indirect": indirect,
@@ -872,11 +1031,264 @@ def parseObject(obj: object,
         "readOnlyChildren": readOnlyChildren,
         "objId": objId,
         "objKey": objKey,
-        "objKeyType": objKeyType
+        "objKeyType": objKeyType,
+        "objSummary": objectSummary,
         }
 
     return ObjectInfo(**infoDict)
     # return pData, objectInfo
+
+if HAVE_METAARRAY:
+    @parseObject.register(ma.MetaArray)
+    def _parseObject_(obj: ma.MetaArray,
+                objName: str, /,
+                introspect: bool = False,
+                predicate = None,
+                includePrivate: bool = False,
+                includeCallables : bool = False,
+                includeTypeMembers: bool = False,
+                choices: dict | None = None,
+                readOnly: bool = False,
+                readOnlyChildren: bool = False,
+                objKey: str | None = None,
+                objKeyType: type | None = None,
+                namespace: str | None = None,
+                ):
+
+        objType = type(obj)
+        objId = id(obj)
+
+        readOnly = False
+        readOnlyChildren = False
+
+        children = ()
+
+        module_name = obj.__module__ if isinstance(obj, type) else objtype.__module__
+        module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
+        fqual = f"module: {module_name}\nlibrary: {module_library}"
+
+        objectSummary = ObjectSummary()
+        objectSummary.Name.display = f"{objName}"
+        objectSummary.Name.tooltip = f"{objType.__name__} object\nType definition in {fqual}"
+
+        objectSummary.Type.display = objType.__name__
+        objectSummary.Type.tooltip = objType.__name__
+
+        if introspect:
+            children = introspectObject(obj, predicate = predicate,
+                    includePrivate = includePrivate,
+                    includeCallables = includeCallables,
+                    includeTypeMembers = includeTypeMembers)
+
+        indirect = True
+        tip = type(obj).__name__
+        objDataAsChild = False
+        memberAccess = ("[", "]")
+        accessType = "index"
+
+        shape = obj.shape
+        size = obj.asarray.size
+
+        # sz = f"{size}"
+
+        shp = " × ".join([f"{x}" for x in shape])
+
+        info = f"{size} {strutils.pluralize('point', size)} ({shp})"
+
+        objectSummary.Size.display = f"{size}"
+        objectSummary.Size.tooltip = info
+
+        objectSummary.Shape.display = shp
+        objectSummary.Shape.tooltip = info
+
+        objectSummary.Min.display = f"{obj.asarray.min()}"
+        objectSummary.Max.display = f"{obj.asarray.max()}"
+
+        axesNames = obj.listColumns()
+        axes = ", ".join(axesNames)
+
+        if len(axes) < 5:
+            objectSummary.Axes.display = axes[:5] + "…"
+            if len(axesNames) <= 3:
+                objectSummary.Axes.tooltip += f":\n{axes}"
+            else:
+                objectSummary.Axes.tooltip += f":\n{'\n'.join(axesNames)}"
+        else:
+            objectSummary.Axes.display = axes
+
+        objectSummary.Icon = getIcon("table")
+
+        infoDict = {
+            "name": objName,
+            "indirect": indirect,
+            "children": children,
+            "objDataAsChild": objDataAsChild,
+            "objInfo": info,
+            "memberAccess": memberAccess,
+            "accessType": accessType,
+            "objTip": tip,
+            "objType": objType,
+            "choices": choices,
+            "readOnly": readOnly,
+            "readOnlyChildren": readOnlyChildren,
+            "objId": objId,
+            "objKey": objKey,
+            "objKeyType": objKeyType,
+            "objSummary": objectSummary,
+            }
+
+        return ObjectInfo(**infoDict)
+
+if HAS_MESHIO:
+    @parseObject.register(meshio.Mesh)
+    def _parseObject_(obj: meshio.Mesh,
+                objName: str, /,
+                introspect: bool = False,
+                predicate = None,
+                includePrivate: bool = False,
+                includeCallables : bool = False,
+                includeTypeMembers: bool = False,
+                choices: dict | None = None,
+                readOnly: bool = False,
+                readOnlyChildren: bool = False,
+                objKey: str | None = None,
+                objKeyType: type | None = None,
+                namespace: str | None = None,
+                ):
+        objType = type(obj)
+        objId = id(obj)
+        # readOnly = False
+        # readOnlyChildren = False
+        children = ()
+
+        module_name = obj.__module__ if isinstance(obj, type) else objtype.__module__
+        module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
+        fqual = f"module: {module_name}\nlibrary: {module_library}"
+
+
+        choices = check_obj_choices(objType, choices)
+
+        indirect=False,
+        # s = " × ".join(list(map(lambda x: f"{x}", obj.points.shape))) # noqa
+        shape = obj.points.shape
+        shp = " × ".join([f"{x}" for x in shape])
+        size = obj.points.size
+        info = f"{size} {strutils.pluralize('point', n)} ({shp})"
+        tip = type(obj).__name__
+        objDataAsChild = False
+        memberAccess = ()
+        accessType = None
+        readOnly = True
+        readOnlyChildren = True
+        children = ()
+
+        objectSummary = ObjectSummary()
+        objectSummary.Name.display = f"{objName}"
+        objectSummary.Name.tooltip = f"{objType.__name__} object\nType definition in {fqual}"
+
+        objectSummary.Type.display = objType.__name__
+        objectSummary.Type.tooltip = objType.__name__
+
+        objectSummary.Size.display = f"{size}"
+        objectSummary.Size.tooltip = info
+
+        objectSummary.Shape.display = shp
+        objectSummary.Shape.tooltip = info
+
+        objectSummary.Icon =  getIcon("grid-rectangular")
+
+        infoDict = {
+            "name": objName,
+            "indirect": indirect,
+            "children": children,
+            "objDataAsChild": objDataAsChild,
+            "objInfo": info,
+            "memberAccess": memberAccess,
+            "accessType": accessType,
+            "objTip": tip,
+            "objType": objType,
+            "choices": choices,
+            "readOnly": readOnly,
+            "readOnlyChildren": readOnlyChildren,
+            "objId": objId,
+            "objKey": objKey,
+            "objKeyType": objKeyType,
+            "objSummary": objectSummary,
+            }
+
+        return ObjectInfo(**infoDict)
+
+@parseObject.register(Tree)
+def _parseObject_(obj: Tree,
+                objName: str, /,
+                introspect: bool = False,
+                predicate = None,
+                includePrivate: bool = False,
+                includeCallables : bool = False,
+                includeTypeMembers: bool = False,
+                choices: dict | None = None,
+                readOnly: bool = False,
+                readOnlyChildren: bool = False,
+                objKey: str | None = None,
+                objKeyType: type | None = None,
+                namespace: str | None = None,
+                ):
+    indirect = True
+    objDataAsChild: bool = False
+    objType = type(obj)
+    objId = id(obj)
+    tip = type(obj).__name__
+    n = len(obj)
+    d = obj.depth()
+    info = f"{n} {strutils.pluralize('node', n)} and depth {d}"
+    objDataAsChild = False
+    memberAccess = ("[","]")
+    accessType = "index"
+    children = tuple(obj[nid].tag for nid in obj.nodes)
+    readOnly = True
+    readOnlyChildren = True
+    module_name = obj.__module__ if isinstance(obj, type) else objtype.__module__
+    module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
+    fqual = f"module: {module_name}\nlibrary: {module_library}"
+    choices = check_obj_choices(objType, choices)
+
+
+    objectSummary = ObjectSummary()
+    objectSummary.Name.display = f"{objName}"
+    objectSummary.Name.tooltip = f"{objType.__name__} object\nType definition in {fqual}"
+
+    objectSummary.Type.display = objType.__name__
+    objectSummary.Type.tooltip = objType.__name__
+
+    objectSummary.Size.display = f"{n}"
+    objectSummary.Size.tooltip = info
+
+    objectSummary.Shape.display = d
+    objectSummary.Shape.tooltip = info
+
+    objectSummary.Icon =  getIcon("view-list-tree")
+
+    infoDict = {
+        "name": objName,
+        "indirect": indirect,
+        "children": children,
+        "objDataAsChild": objDataAsChild,
+        "objInfo": info,
+        "memberAccess": memberAccess,
+        "accessType": accessType,
+        "objTip": tip,
+        "objType": objType,
+        "choices": choices,
+        "readOnly": readOnly,
+        "readOnlyChildren": readOnlyChildren,
+        "objId": objId,
+        "objKey": objKey,
+        "objKeyType": objKeyType,
+        "objSummary": objectSummary,
+        }
+
+    return ObjectInfo(**infoDict)
+
 
 @parseObject.register(types.NoneType)
 @parseObject.register(type(MISSING))
@@ -1780,6 +2192,9 @@ def _parseObject_(obj: types.ModuleType, # noqa: F811
     else:
         children = ()
         indirect = False
+
+    objectSummary = {k: {"display": "", "tooltip": ""} for k in STANDARD_OBJ_SUMMARY_HEADERS}
+    objectSummary["Icon"] = getIcon("code-variable", "object-group")
 
     infoDict = {
         "name": objName,
@@ -2932,3 +3347,14 @@ def check_obj_choices(objType, choices: dict| None = None) -> dict:
 
     return choices
 
+def summarizeObjectGeneric(obj) -> dict:
+    objtype = type(obj)
+    typename = objtype.__name__
+    objcls = obj.__class__
+    clsname = objcls.__name__
+    module_name = obj.__module__ if isinstance(obj, type) else objtype.__module__
+    module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
+
+    tt = abbreviated_type_names.get(typename, typename)
+
+    return typename, tt, module_name, module_library, objcls, clsname

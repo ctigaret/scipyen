@@ -17,46 +17,31 @@ event handlers preExecute() and post_execute().
 # TODO bring here the code for finding variables by name, link to the variable name
 # filter/finder in workspace viewer
 #
-import gc  # noqa: I001
-# import contextlib
-# import itertools
-# import seaborn as sb
-import numpy as np
-# import matplotlib as mpl
-# import matplotlib.mlab as mlb
-# import matplotlib.pyplot as plt
-# from matplotlib._pylab_helpers import Gcf as Gcf
+import gc  # noqa: I001,F401
+from functools import (partial, partialmethod, reduce, singledispatch) # noqa: I001,F401
 import traceback
 import typing
 import inspect
 import os
-import collections
-# import asyncio
-import warnings
-# from copy import deepcopy
-from functools import partial
+import collections  # noqa: F401
 from collections import deque
+import warnings
 import json
+import builtins, enum  # noqa: I001,F401
+import numpy as np
+# import contextlib
+# import itertools
+# import seaborn as sb
+# import matplotlib as mpl
+# import matplotlib.mlab as mlb
+# import matplotlib.pyplot as plt
+# from matplotlib._pylab_helpers import Gcf as Gcf
+# import asyncio
+# from copy import deepcopy
+
 
 from traitlets import Bunch
 
-from gui.guiutils import (get_text_width, get_elided_text, getIcon)
-# from gui import pictgui as pgui
-from core.traitcontainers import DataBag
-from core.utilities import (summarize_object_properties,
-                            standard_obj_summary_headers,
-                            # safe_identity_test,
-                            reverse_mapping_lookup,
-                            )
-from core.strutils import (is_cached_output_varname, is_cached_input_varname)
-
-from core.prog import (safewrapper, timefunc, timemethod, # noqa: F401
-                       processtimefunc, timeblock, print_styled)
-from core.typeenum import TypeEnum
-from core import qtutils
-# from jupyter_core.paths import jupyter_runtime_dir
-
-# import qtpy
 from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, ) # noqa: F401
 from qtpy.QtCore import (Signal, Slot, Property,) # noqa: F401
 __has_PySide6__ = False
@@ -82,6 +67,28 @@ else:
     QShortcut = QtWidgets.QShortcut
     # __has_sip__ = True
 
+from core.traitcontainers import DataBag  # noqa: I001
+from core.utilities import (summarize_object_properties,
+                            standard_obj_summary_headers,
+                            # safe_identity_test,
+                            reverse_mapping_lookup,
+                            )
+from core.datatypes import (abbreviated_type_names, dict_types, dict_typenames,  # noqa: F401
+                            ndarray_type, neo_containernames,
+                            sequence_types, sequence_typenames,
+                            set_types, set_typenames, signal_types, is_namedtuple,
+                            UnitTypes, )
+from core.strutils import (is_cached_output_varname, is_cached_input_varname)
+
+from core.prog import (safewrapper, timefunc, timemethod, # noqa: F401
+                       processtimefunc, timeblock, print_styled)
+from core.typeenum import TypeEnum
+from core import qtutils
+# from jupyter_core.paths import jupyter_runtime_dir
+# from gui import pictgui as pgui
+from gui.guiutils import (get_text_width, get_elided_text, getIcon)  # noqa: I001
+
+# import qtpy
 
 class WorkspaceVarChange(TypeEnum):
     New = 1
@@ -968,7 +975,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         # ) if not item[0].startswith("_") and self.isDisplayable(item[0], item[1])])
 
         self.cached_vars = dict([item for item in self.shell.user_ns.items() if self.isDisplayable(self.shell.user_ns, *item)])
-#
+
         # print(f"{print_styled(f'\nIn {self.__class__.__name__}.preExecute:', color='magenta')}")
         # print(f"{print_styled(f'\t{len(self.cached_vars)} cached_vars', color='magenta')}")
 

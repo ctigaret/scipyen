@@ -227,5 +227,13 @@ from gui.cursors import DataCursor
 
 from measurements.helpers import itemGetterDComp, ItemGetterDComp
 from measurements.sig_locators import dataCursorGeneratorFn, dataCursorDComp
+from measurements.BasicSignalMeasurementWidget_ui import Ui_BasicSignalMeasurementWidget
+
+
+class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget):
+    def __init__(self, parent: QtWidgets.QWidget | None = None, /,
+                 signalViewer = None,
+                 ):
+        super().__init__(parent=parent)
 
 

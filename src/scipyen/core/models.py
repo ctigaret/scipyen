@@ -129,14 +129,14 @@ def check_independent_variable(x:typing.Union[Real, np.ndarray], ndim:typing.Opt
     return x
 
 @decorator
-def modelfunction(f:typing.Callable, /,
-                  nvars:int=1,
-                  title:typing.Optional[str] = None , # noqa
-                  coefficients:typing.Optional[typing.Sequence[str]] = None, # noqa
-                  coefficient_units:typing.Optional[dict] = None, # noqa
-                  expression:typing.Optional[typing.Union[sympy.Basic, str]] = None, # noqa
+def modelfunction(f: typing.Callable, /,
+                  nvars: int = 1,
+                  title: str | None = None ,
+                  coefficients: typing.Sequence[str] | None = None,
+                  coefficient_units: dict | None = None,
+                  expression: sympy.Basic | str = None,
                   fitting: FittingCoefficientsDict | None = None,
-                  displaySVG:bool = False,
+                  displaySVG: bool = False,
                   domainUnits: pq.Quantity | None = None,
                   units: pq.Quantity | None = None,
                   **kwargs):
@@ -2659,22 +2659,6 @@ p: the parameters in the specific order: (x₀, y₀, x₁, y₁)
     y[ndx] = α * xx0[ndx]
 
     return y
-
-# def model_parameter_names(func) -> list[str]:
-#     r"""WARNING: on its way to become DEPRECATED
-#     Model functions should be defined using the @modelfunction decorator
-#     (see function modelfunction(…) in this module)
-#     """
-#     sig_dict = signature_as_dict(func)
-#     names = list()
-#     if len(sig_dict["positional"]) > 1:
-#         names.extend(list(sig_dict["positional"].keys())[1:])
-#
-#     if len(sig_dict["named"]):
-#         names.extend(list(sig_dict["named"]))
-#
-#     return names
-
 
 def isModelFunction(func:typing.Callable):
     if not isinstance(func, typing.Callable):

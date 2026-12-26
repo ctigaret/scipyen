@@ -11,6 +11,7 @@ import traceback, re, itertools, functools, time, typing, types, warnings # noqa
 import operator, inspect, random, math, pprint, datetime, pathlib, sys, os
 import dis
 import enum
+import builtins
 import collections, collections.abc, dataclasses
 import numbers
 from numbers import Number # noqa
@@ -85,19 +86,7 @@ else:
     QShortcut = QtWidgets.QShortcut
     __has_sip__ = True
 
-# if __has_PySide6__:
-#     from gui.resources.pyside6 import breeze_icons_rc # noqa: I001
-#     from gui.resources.pyside6 import breeze_dark_icons_rc
-#     from gui.resources.pyside6 import extra_icons_rc
-#     from gui.resources.pyside6 import images_rc
-# else:
-#     from gui.resources.pyqt6 import breeze_icons_rc # noqa: I001
-#     from gui.resources.pyqt6 import breeze_dark_icons_rc
-#     from gui.resources.pyqt6 import extra_icons_rc
-#     from gui.resources.pyqt6 import images_rc
-
-
-from core import prog
+from core import prog  # noqa: I001
 from core import qtutils
 from .prog import safewrapper, deprecation, with_doc, is_hashable, scipywarn # noqa
 
@@ -127,7 +116,7 @@ random.seed()
 HASHRANDSEED = random.randrange(4294967295)
 
 # NOTE: 2021-08-19 09:47:18
-# moved FROM copre.workspacefunctions:
+# moved FROM core.workspacefunctions:
 # total_size
 
 standard_obj_summary_headers = ["Name","Workspace",
@@ -226,10 +215,10 @@ class SafeComparator:
             #print("y:", y)
             return False
 
-def __check_isclose_args__(rtol:typing.Optional[numbers.Number]=None,
-                           atol:typing.Optional[numbers.Number]=None,
-                           use_math:bool=True, equal_nan:bool=True,
-                           equal_na:bool=True) -> bool:
+def __check_isclose_args__(rtol: numbers.Number | None = None,
+                           atol: numbers.Number | None = None,
+                           use_math: bool = True, equal_nan: bool = True,
+                           equal_na: bool = True) -> bool:
     # TODO:2024-12-19 17:17:28
     # implement equal_na
     if not isinstance(rtol, numbers.Number):
@@ -242,7 +231,7 @@ def __check_isclose_args__(rtol:typing.Optional[numbers.Number]=None,
 
     return f_isclose, rtol, atol
 
-def is_NA(x:object)-> bool:
+def is_NA(x: object)-> bool:
     if isinstance(x, (pd.DataFrame, pd.Series, pd.Index)):
         return np.all(x.isna)
     elif isinstance(x, np.ndarray):
@@ -251,8 +240,8 @@ def is_NA(x:object)-> bool:
     return pd.isna(x)
 
 @singledispatch
-def is_same_as(x, y, rtol:typing.Optional[numbers.Number]=None, atol:typing.Optional[numbers.Number]=None,
-               use_math:bool=True, equal_nan:bool=False, comparator = operator.eq) -> bool:
+def is_same_as(x, y, rtol: numbers.Number | None = None, atol: numbers.Number | None = None,
+               use_math: bool = True, equal_nan: bool = False, comparator = operator.eq) -> bool:
     r"""Compares two objects.
 
     Parameters:
@@ -389,7 +378,10 @@ def ideq(x,y) -> bool:
     return id(x) == id(y)
 
 @singledispatch
-def isclose(x:typing.Union[numbers.Number, np.ndarray], y:typing.Union[numbers.Number, np.ndarray, pq.Quantity], rtol:typing.Optional[numbers.Number]=None, atol:typing.Optional[numbers.Number]=None, use_math:bool=True, equal_nan:bool=False):
+def isclose(x: numbers.Number | np.ndarray, y: numbers.Number | np.ndarray | pq.Quantity,
+            rtol: numbers.Number | None = None,
+            atol: numbers.Number | None = None,
+            use_math: bool=True, equal_nan: bool = False):
     r"""Generalized isclose.
 
     Parameters:
@@ -455,14 +447,14 @@ def isclose(x:typing.Union[numbers.Number, np.ndarray], y:typing.Union[numbers.N
     raise NotImplementedError(f"{type(x).__name__} objects are not supported")
 
 @isclose.register(type(None))
-def _(x,y, rtol:typing.Optional[numbers.Number]=None, atol:typing.Optional[numbers.Number]=None,
-      use_math:bool=True, equal_nan:bool=False) -> bool:
+def _(x,y, rtol: numbers.Number | None = None, atol: numbers.Number | None = None,
+      use_math: bool = True, equal_nan: bool = False) -> bool:
     if any(v is None for v in (x,y)):
         return x is None and y is None
 
 @isclose.register(str)
-def _(x,y, rtol:typing.Optional[numbers.Number]=None, atol:typing.Optional[numbers.Number]=None,
-      use_math:bool=True, equal_nan:bool=False) -> bool:
+def _(x,y, rtol: numbers.Number | None = None, atol: numbers.Number | None = None,
+      use_math: bool = True, equal_nan: bool = False) -> bool:
     # TODO/FIXME: 2023-03-24 15:51:03
     # use difflib.SequenceMatcher
     from difflib import SequenceMatcher
@@ -478,8 +470,8 @@ def _(x,y, rtol:typing.Optional[numbers.Number]=None, atol:typing.Optional[numbe
     # return x.lower() == y.lower()
 
 @isclose.register(np.ndarray)
-def _(x,y, rtol:typing.Optional[numbers.Number]=None, atol:typing.Optional[numbers.Number]=None,
-      use_math:bool=True, equal_nan:bool=False) -> bool:
+def _(x,y, rtol: numbers.Number | None = None, atol: numbers.Number | None = None,
+      use_math: bool = True, equal_nan: bool = False) -> bool:
 
     if any(v.size > 1 for v in (x,y)):
         use_math = False
@@ -500,8 +492,8 @@ def _(x,y, rtol:typing.Optional[numbers.Number]=None, atol:typing.Optional[numbe
     return f_isclose(x,y)
 
 @isclose.register(pq.Quantity)
-def _(x,y, rtol:typing.Optional[numbers.Number]=None, atol:typing.Optional[numbers.Number]=None,
-      use_math:bool=True, equal_nan:bool=False) -> bool:
+def _(x,y, rtol: numbers.Number | None = None, atol: numbers.Number | None = None,
+      use_math: bool = True, equal_nan: bool = False) -> bool:
 
     if any(v.size > 1 for v in (x,y)):
         # use math only on scalars
@@ -531,16 +523,16 @@ def _(x,y, rtol:typing.Optional[numbers.Number]=None, atol:typing.Optional[numbe
     return f_isclose(x,y)
 
 @isclose.register(numbers.Number)
-def _(x,y, rtol:typing.Optional[numbers.Number]=None, atol:typing.Optional[numbers.Number]=None,
-      use_math:bool=True, equal_nan:bool=False) -> bool:
+def _(x,y, rtol: numbers.Number | None = None, atol: numbers.Number | None = None,
+      use_math: bool = True, equal_nan: bool = False) -> bool:
 
     f_isclose, rtol, atol = __check_isclose_args__(rtol, atol, use_math)
 
     return f_isclose(x,y)
 
 @isclose.register(complex)
-def _(x,y, rtol:typing.Optional[numbers.Number]=None, atol:typing.Optional[numbers.Number]=None,
-      use_math:bool=True, equal_nan:bool=False) -> bool:
+def _(x,y, rtol: numbers.Number | None = None, atol: numbers.Number | None = None,
+      use_math: bool = True, equal_nan: bool = False) -> bool:
 
     f_isclose, rtol, atol = __check_isclose_args__(rtol, atol, use_math)
 
@@ -3287,7 +3279,7 @@ def reverse_dict(x:dict) -> dict:
     A dict mapping values to keys ('inverse' projection of 'x')
 
     """
-    from .traitcontainers import (DataBag, Bunch, )
+    from .traitcontainers import (DataBag, Bunch, )  # noqa: I001
     from collections import OrderedDict
     if isinstance(x, DataBag):
         ret = DataBag((v,i) for i,v in x.items())
@@ -3408,12 +3400,14 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
     the Scipyen main window.
 
     """
-    import builtins, enum  # noqa: I001
-    from core.datatypes import (abbreviated_type_names, dict_types, dict_typenames,
+    # import builtins, enum  # noqa: I001
+    from core.datatypes import (abbreviated_type_names, dict_types, dict_typenames, # noqa: I001
                                 ndarray_type, neo_containernames,
                                 sequence_types, sequence_typenames,
                                 set_types, set_typenames, signal_types, is_namedtuple,
                                 UnitTypes, )
+
+    # from core.prog import library_for_module
 
     from gui.guiutils import getIcon
 
@@ -3447,9 +3441,8 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
     objcls = obj.__class__
     clsname = objcls.__name__
 
-    # fqual = ".".join([objcls.__module__, clsname])
     fqual = f"module: {module_name}\nlibrary: {module_library}"
-    # ttip = ".".join([module_name, typename])
+
     ttip = f"{typename}"
 
     if (isinstance(obj, (typing.Sequence, typing.Mapping, collections.deque, NeoContainer))
@@ -3549,7 +3542,6 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
     if ismemberdescriptor(obj):
         ttip += " (member descriptor)"
 
-    # ttip += f"\n({fqual})"
     ttip += f"\n{fqual}"
     # result["Object Type"] = {"display": tt, "tooltip": "type: %s" % ttip}
     result["Object Type"] = {"display": tt, "tooltip": ttip}
@@ -3591,10 +3583,12 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
                     # NOTE: 2023-01-31 17:36:53
                     # to avoid NEURON error: TypeError Most HocObject have no len()
                     sz = len(obj)
+
                 except:  # noqa: E722
                     sz = ""
             else:
                 sz = ""
+
             sizetip = "length:"
             memsz    = str(getsizeof(obj))
             memsztip = "memory size: "
@@ -3703,10 +3697,6 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
                 icon = getIcon("kdenlive-insert-unicode")
 
             else:
-                # icon = getIcon("view-list-text", "edittext")
-                # icon = getIcon("draw-text")
-                # icon = getIcon("font")
-                # icon = getIcon("yast-fonts")
                 icon = getIcon("preferences-desktop-font")
 
             # print(f"for {obj}: {type(obj)} -> {icon}")
@@ -3807,7 +3797,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
                 and obj.size > 0):
                 try:
                     datamin = str(np.nan) if np.all(np.isnan(obj.flatten())) else str(np.nanmin(obj))
-                except:
+                except: # noqa: E722
                     traceback.print_exc()
                     # pass
 
@@ -3827,6 +3817,9 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
 
             ndims = str(obj.ndim)
             dimtip = "dimensions: "
+
+            icon = getIcon("table")
+
 
             shp = str(obj.shape)
             shapetip = "shape: "
@@ -5569,5 +5562,140 @@ def _repr_val_(val: np.ndarray, # noqa
 def _repr_val_(val, _ = None, __ = False): # noqa
     return "NA"
 
+def objectSummary(obj, name:str, namespace:str = "Internal") -> dict:
+    r"""Dictionary with object properties (keys ↦ {"display" ↦ str, "tooltip" ↦ str}):
+'Name',
+'Workspace',
+'Object Type',
+'Data Type (DType)',
+'Minimum',
+'Maximum',
+'Size',
+'Dimensions',
+'Shape',
+'Axes',
+'Array Order',
+'Memory Size',
+'ID',
+'Icon'
+
+"""
+    from core.datatypes import (abbreviated_type_names, dict_types, dict_typenames, # noqa: I001, F401
+                                    ndarray_type, neo_containernames,
+                                    sequence_types, sequence_typenames,
+                                    set_types, set_typenames, signal_types, is_namedtuple,
+                                    UnitTypes, )
+
+    wspace_name = f"Namespace: {namespace}"
+    props = parseObject(obj)
+    ttip = toolTipForObject(obj)
+    objtype = type(obj)
+    typename = objtype.__name__
+    module_name = obj.__module__ if isinstance(obj, type) else objtype.__module__
+    module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
+
+    objcls = obj.__class__
+    clsname = objcls.__name__
+    tt = abbreviated_type_names.get(typename, typename)
+    fqual = f"module: {module_name}\nlibrary: {module_library}"
+    # ttip = f"{typename}"
+
+    ret = {'Name' : {"display": name, "tooltip": "\n".join([ttip, wspace_name])},}
+    ret.update(props)
+    return ret
+
+    return {
+        'Name' : {"display": name, "tooltip": "\n".join([ttip, wspace_name])},
+        'Workspace': {"display": f"{namespace}", "tooltip": f"Location: {namespace} kernel namespace"},
+        'Object Type': {"display": ttip, "tooltip": ttip},
+        'Data Type (DType)' : {"display": dtypestr, "tooltip" : dtypetip},
+        'Minimum': {"display": datamin,      "tooltip" : f"{mintip}{datamin}"},
+        'Maximum': {"display": datamax,      "tooltip" : f"{maxtip}{datamax}"},
+        'Size': {"display": sz,           "tooltip" : f"{sizetip}{sz}"},
+        'Dimensions': {"display": ndims,        "tooltip" : f"{dimtip}{ndims}"},
+        'Shape': {"display": shp,          "tooltip" : f"{shapetip}{shp}"},
+        'Axes': {"display": axes,         "tooltip" : f"{axestip}{axes}"},
+        'Array Order': {"display": arrayorder,   "tooltip" : f"{ordertip}{arrayorder}"},
+        'Memory Size': {"display": memsz,        "tooltip" : f"{memsztip}{memsz}"},
+        'ID': {"display": hexaddress,   "tooltip" : f"Memory address in hex (decimal):\n{hexaddress} ({address})"},
+        'Icon': icon
+        }
+
+def genericObjProps(obj) -> dict:
+    from core.datatypes import abbreviated_type_names
+    objtype = type(obj)
+    typename = objtype.__name__
+    objcls = obj.__class__
+    clsname = objcls.__name__
+    module_name = obj.__module__ if isinstance(obj, type) else objtype.__module__
+    module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
+
+    objcls = obj.__class__
+    clsname = objcls.__name__
+    tt = abbreviated_type_names.get(typename, typename)
+
+    return typename, tt, module_name, module_library, objcls, clsname
+
+@singledispatch
+def parseObject(obj) -> dict:
+    typename, tt, module_name, module_library, objcls, clsname = genericObjProps(obj)
+    ttip = toolTipForObject(obj)
+
+    return{
+        'Icon': getIcon("code-variable", "object-group"),
+        'Object Type': {"display": tt, "tooltip": ttip},
+        }
+
+@parseObject.register(QtWidgets.QMainWindow)
+@parseObject.register(mpl.figure.Figure)
+def _parseObject_(obj):
+    return{
+        "Icon": getIcon("window")
+        }
+
+@parseObject.register(QtWidgets.QWidget)
+def _parseObject_(obj):
+    return{
+        "Icon": getIcon("text-field-framed", "window")
+        }
+
+@parseObject.register(tuple)
+@parseObject.register(list)
+@parseObject.register(collections.deque)
+@parseObject.register(dict)
+@parseObject.register(set)
+@parseObject.register(NeoContainer)
+def _parseObject_(obj):
+    return {
+        "Icon": getIcon("object", "object-group")
+        }
+
+def moduleForObjectType(obj) -> str:
+    obj.__module__ if isinstance(obj, type) else type(obj).__module__
+
+@singledispatch
+def toolTipForObject(obj) -> str:
+    from core.datatypes import abbreviated_type_names
+    typename = type(obj).__name__
+    return abbreviated_type_names.get(typename, typename)
+
+@toolTipForObject.register(QtWidgets.QWidget)
+def _toolTipForObject_(obj):
+    if qtutils.isQObjectAlive(obj):
+        return "\n".join([f"{obj.windowTitle()}", type(obj).__name__])
+
+    return "Deleted Qt (C++) object"
+
+@toolTipForObject.register(pq.UnitQuantity)
+def _toolTipForObject_(obj):
+    from core.datatypes import abbreviated_type_names
+    typename = type(obj).__name__
+    return abbreviated_type_names.get(typename, typename)
+
+@toolTipForObject.register(pq.Quantity)
+def _toolTipForObject_(obj):
+    from core.datatypes import abbreviated_type_names
+    typename = type(obj).__name__
+    return abbreviated_type_names.get(typename, typename) + f" ({obj.dimensionality})"
 
 

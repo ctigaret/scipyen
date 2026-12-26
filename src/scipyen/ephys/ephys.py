@@ -228,7 +228,7 @@ import psygnal
 #### BEGIN pict.core modules
 from core.basescipyen import BaseScipyenData
 # from core.traitcontainers import DataBag
-from core.prog import (safewrapper, with_doc, get_func_param_types, scipywarn, timefunc)
+from core.prog import (safewrapper, with_doc, get_func_param_types, scipywarn, timefunc, decorator)
 from core.datasignal import (DataSignal, IrregularlySampledDataSignal)
 from core.datazone import (DataZone, Interval)
 from core.triggerevent import (DataMark, MarkType, TriggerEvent, TriggerEventType, )
@@ -366,6 +366,53 @@ class Analysis(BaseScipyenData): # TODO 2026-05-31 21:15:19
     def __init__(self, *args, **kwargs):
         super().__init__(**kwargs)
 
+@decorator
+def signalmeasurement(f: typing.Callable, title: str):
+    r"""Decorator to tag a function as a 1D signal measurement function.
+    The `title` parameter is **mandatory**
+"""
+    def wrapper(f):
+        setattr(f, "SignalMeasurement", True)
+        setattr(f, "title", title)
+
+        return f
+
+    assert isinstance(title, str) and len(title.strip()) > 0
+
+    return wrapper(f)
+
+@decorator
+def domainmeasurement(f: typing.Callable, title: str):
+    r"""Decorator to tag a function as a measurement function applied to a signal's domain.
+    The `title` parameter is **mandatory**
+"""
+    def wrapper(f):
+        setattr(f, "DomainMeasurement", True)
+        setattr(f, "title", title)
+
+        return f
+
+    assert isinstance(title, str) and len(title.strip()) > 0
+
+    return wrapper(f)
+
+@decorator
+def signalprocessor(f: typing.Callable, title: str):
+    r"""Decorator to tag a function as a signal processing function.
+
+A signal processing function takes a signal argument and returns a signal argument
+(e.g.: slicing,  filtering, signal transform in orthogonal bases, etc).
+    The `title` parameter is **mandatory**
+"""
+    def wrapper(f):
+        setattr(f, "SignalProcessor", True)
+        setattr(f, "title", title)
+
+        return f
+
+    assert isinstance(title, str) and len(title.strip()) > 0
+
+    return wrapper(f)
 
 def detectClampMode(signal: neo.AnalogSignal | DataSignal,
                     command: neo.AnalogSignal | DataSignal | pq.Quantity) -> ClampMode:
@@ -702,7 +749,6 @@ def _mid_point_(loc: typing.Sequence[numbers.Number] | typing.Sequence[pq.Quanti
         else:
             mp = lambda xx: xx[0] + (xx[1]-xx[0])/2
             return [mp(sorted(l)) for l in loc]
-            # return list(map(lambda l: mp(sorted(l)), loc))
 
     else:
         raise ValueError("'loc' must be a sequence of two scalars or a sequence of scalar pairs")
@@ -725,16 +771,8 @@ def _mid_point_(loc: neo.Epoch | DataZone | Interval, outer: bool = True): # noq
             )
             for k in range(loc.size)
         ]
-        # intervals = list(map(lambda k: (
-        #                                 loc[k] if isinstance(loc, Interval)
-        #                                 else (loc[k].times, loc[k].times+loc[k].durations)
-        #                                 ),
-        #                      range(loc.size)
-        #                     )
-        #                 )
 
         return [mid_point(i, True) for i in intervals]
-        # return list(map(lambda i: mid_point(i, True), intervals))
 
 @mid_point.register(DataCursor)
 @mid_point.register(SignalCursor)
@@ -1381,27 +1419,28 @@ def _signal_reduce_(loc: typing.Union[DataCursor, SignalCursor], # noqa
 
     return signal_reduce([t0,t1], func, signal, channel) #, relative)
 
+@signalmeasurement("Maximum")
 def signal_max(loc, signal, /, channel = None): #, relative = True):
     return signal_reduce(loc, np.max, signal, channel) #, relative) # * signal.units
 
+@domainmeasurement("MaximumSampleLocator")
 def signal_argmax(loc, signal, /, channel = None): #, relative = True):
     loc_bounds = get_location_boundary(loc, True, True)
     starts = signal.time_index(loc_bounds)
     ext = signal_reduce(loc, np.argmax, signal, channel) #, relative)
     return starts + ext
 
+@domainmeasurement("MaximumLocator")
 def signal_domain_max(loc, signal, /, channel = None): #, relative = True):
     # print(f"\n***\nsignal_domain_max: signal length: {signal.shape[0]}, t_start: {signal.t_start}, t_stop: {signal.t_stop}")
     ndx = signal_argmax(loc, signal, channel) #, relative)
-    # print(f"\n\tsignal_domain_max -> ndx = {ndx}\n***\n")
     return signal.times[ndx]
 
+@signalmeasurement("Minimum")
 def signal_min(loc, signal, /, channel = None): #, relative = True):
     return signal_reduce(loc, np.min, signal, channel)# , relative) # * signal.units
-    # if not isinstance(ret, pq.Quantity):
-    #     ret *= signal.units
-    # return ret
 
+@domainmeasurement("MinimumSampleLocator")
 def signal_argmin(loc, signal, /, channel = None): #, relative = True):
     loc_bounds = get_location_boundary(loc, True, True)
     starts = signal.time_index(loc_bounds)# - signal.time_index(signal.t_start)
@@ -1409,19 +1448,18 @@ def signal_argmin(loc, signal, /, channel = None): #, relative = True):
     # print(f"\n\text -> {ext}") # this is the time index in the signal AFTER having been sliced by loc!
     return starts + ext
 
+@domainmeasurement("MinimumLocator")
 def signal_domain_min(loc, signal, /, channel = None): # , relative = True):
     # print(f"\nsignal_domain_min: signal length: {signal.shape[0]}, t_start: {signal.t_start}, t_stop: {signal.t_stop}")
     ndx = signal_argmin(loc, signal, channel)# , relative)
     # print(f"\n\tsignal_domain_min -> ndx = {ndx}")
     return signal.times[ndx]
 
+@signalmeasurement("MaxMin")
 def signal_maxmin(loc, signal, /, channel =  None):# , relative = True):
     return signal_reduce(loc, sigp.maxmin, signal, channel) * signal.units
-    # return signal_reduce(loc, sigp.maxmin, signal, channel, relative) * signal.units
-    # if not isinstance(ret, pq.Quantity): # BUG 2026-05-11 01:02:33 FIXME
-    #     ret *= signal.units
-    # return ret
 
+@domainmeasurement("MaxMinSampleLocator")
 def signal_argmaxmin(loc, signal, /, channel = None):# , relative = True):
     loc_bounds = get_location_boundary(loc, True, True)
     # if relative:
@@ -1429,10 +1467,12 @@ def signal_argmaxmin(loc, signal, /, channel = None):# , relative = True):
     starts = signal.time_index(loc_bounds)
     return starts + signal_reduce(loc, sigp.maxmin, signal, channel)# , relative)
 
+@domainmeasurement("MaxMinLocator")
 def signal_domain_maxmin(loc, signal, /, channel = None): #, relative = True):
     ndx = signal_argmaxmin(loc, signal, channel)# , relative)
     return signal.times[ndx]
 
+@signalmeasurement("MinMax")
 def signal_minmax(loc, signal, /, channel = None): #, relative = True):
     return signal_reduce(loc, sigp.minmax, signal, channel) * signal.units
     # return signal_reduce(loc, sigp.minmax, signal, channel, relative) * signal.units
@@ -1440,21 +1480,25 @@ def signal_minmax(loc, signal, /, channel = None): #, relative = True):
     #     ret *= signal.units
     # return ret
 
+@domainmeasurement("MinMaxSampleLocator")
 def signal_argminmax(loc, signal, /, channel = None): #, relative = True):
     loc_bounds = get_location_boundary(loc, True, True)
     starts = signal.time_index(loc_bounds)
     return starts + signal_reduce(loc, sigp.maxmin, signal, channel) #, relative)
 
+@domainmeasurement("MinMaxLocator")
 def signal_domain_minmax(loc, signal, /, channel = None): # , relative = True):
     ndx = signal_argminmax(loc, signal, channel) #, relative)
     return signal.times[ndx]
 
+@signalmeasurement("Average")
 def signal_average(loc, signal, /, channel = None):# , relative = True):
     ret = signal_reduce(loc, np.nanmean, signal, channel)# , relative)
     if not isinstance(ret, pq.Quantity):
         ret *= signal.units
     return ret
 
+@signalprocessor("Slice")
 @singledispatch
 def signal_slice(loc, signal, /, channel = None,
                  outer: bool = True) -> neo.AnalogSignal | DataSignal:
@@ -1554,8 +1598,9 @@ def _signal_slice_(loc: neo.Epoch | DataZone | Interval | DataCursor | SignalCur
 
     return signal_slice((t0, t1), signal, channel, outer) # , relative)
 
+@signalmeasurement("ChordSlope")
 def signal_chord_slope(loc, signal, /, channel = None, outer: bool = True): #, relative = True):
-    r"""Calculates the signal chord slope between two time points t0 and t1.
+    r"""Calculates the signal chord slope between the boundaries (t0, t1) of ``loc``.
 
 .. |nbsp| unicode:: 0xA0
    :trim:
@@ -1565,11 +1610,21 @@ def signal_chord_slope(loc, signal, /, channel = None, outer: bool = True): #, r
 
 where t0, t1 are the boundaries of the location 'loc'.
 
-When 'loc' defines several *sub-intervals* the value of 'outer' determines if |nbsp|
-a single slope is calculated on the outer boundaries (when True) or a slope is |nbsp|
-calculated for every sub-interval.
+Parameters:
+===========
 
-See signal_chord_slope2() for a verison taking two locations.
+:loc: neo.EPoch, DataZone, Interval, DataCursor, SignalCursor, or a tuple of domain coordinates (e.g. time points)
+
+:channel: index of signal channel where slope is calulatyed; when ``None`` (default) slope is calculated for all signal channels
+
+:outer: Specifies how to choose the boundaries in case when ``loc`` defiunes multiple sub-intervals (e.g. it is a DataZone, neo.Epoch or Interval)
+
+    When ``True`` a single slope is calculated on the outer boundaries
+
+    When ``False```a slope is calculated for every sub-interval.
+
+
+See signal_chord_slope2() for a version that takes taking two locations.
 
 """
     t0 = get_location_boundary(loc, True, outer)
@@ -1594,15 +1649,7 @@ See signal_chord_slope2() for a verison taking two locations.
         if relative:
             t0, t1 = zip(*[adjust_time_relative_to_signal(signal, *xx) for xx in zip(t0,t1)])
 
-            # t0, t1 = zip(*list(map(lambda xx: adjust_time_relative_to_signal(signal, *xx),
-            #                       zip(t0, t1))))
-
         eqtimes = [x for x in enumerate(zip(t0, t1)) if x[1][0] == x[1][1]]
-
-        # eqtimes = list(filter(lambda x: x[1][0] == x[1][1],
-        #                       enumerate(zip(t0, t1))
-        #                       )
-        #               )
 
         if len(eqtimes):
             raise ValueError(f"The following coordinate pairs would result in zero-length arrays: {[x[1] for x in eqtimes]}")
@@ -1610,25 +1657,12 @@ See signal_chord_slope2() for a verison taking two locations.
 
         v0, v1 = zip(*[((neoutils.get_sample_at_domain_value(signal, x) for x in xx) for xx in zip(t0,t1))])
 
-        # v0, v1 = zip(
-        #                 *list(
-        #                         map(lambda xx: tuple(
-        #                                                 map(
-        #                                                         lambda x: neoutils.get_sample_at_domain_value(signal, x),
-        #                                                         xx
-        #                                                     )
-        #                                              ),
-        #                             zip(t0, t1))
-        #                       )
-        #              )
-
         if isinstance(channel, int):
             return [slope(*x).simplified[:,channel] for x in zip(t0, t1, v0, v1)]
-            # return list(map(lambda x: slope(*x).simplified[:,channel], zip(t0, t1, v0, v1)))
         else:
             return [slope(*x).simplified for x in zip(t0, t1, v0, v1)]
-            # return list(map(lambda x: slope(*x).simplified, zip(t0, t1, v0, v1)))
 
+@signalmeasurement("ChordSlope2")
 def signal_chord_slope2(loc0, loc1, signal, /, channel = None): #, relative = True):
     r"""Calculates signal chord slope between the mid-points of two locations.
 
@@ -1753,12 +1787,8 @@ def epoch_reduce(func:types.FunctionType,
     # make sure sub-intervals are monotonically increasing
     if isinstance(epoch, (neo.Epoch, DataZone)):
         intervals = sorted((epoch[k] for k in range(epoch.size)), key = lambda i: i.times)
-        # intervals = list(sorted(list(map(lambda k: epoch[k], range(epoch.size))),
-        #                         key = lambda i: i.times))
     else:
         intervals = sorted((epoch[k] for k in range(epoch.size)), key = lambda i: i.t0)
-        # intervals = list(sorted(list(map(lambda k: epoch[k], range(epoch.size))),
-        #                         key = lambda i: i.t0))
 
     result = []
 

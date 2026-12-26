@@ -2765,7 +2765,7 @@ def __check_array_attribute__(rt, param) -> None:
 #     return False
 
 def decorator(func):
-    ''' Allow to use decorator either with arguments or not.
+    ''' Allow to use decorator with additional optional arguments.
     Taken from https://wiki.python.org/moin/PythonDecoratorLibrary#Creating_decorator_with_optional_arguments
 '''
 
@@ -3893,3 +3893,4 @@ def walk_packages(path:typing.Optional[typing.Union[str, pathlib.Path,typing.Seq
             path = [(pathlib.Path(info.module_finder.path)/info.name).as_posix()]
             path = [p for p in path if not seen(p)]
             yield from walk_packages(path, info.name+".")
+

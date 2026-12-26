@@ -1286,9 +1286,6 @@ coordinates are NOT restricted to time units.
 
         return tuple(map(lambda k: signal.time_slice(*domain_slices[k,:]), range(domain_slices.shape[0])))
 
-    def reduceSignal(self, fun, signal, index): # TODO 2025-04-27 23:40:01 see ephys.interval_reduce
-        pass
-
     def toSignalCursors(self,
                         signalViewer = None,
                         axis: typing.Optional[typing.Union[pg.PlotItem, pg.GraphicsScene, type(dataclasses.MISSING), int, str]]=None,
