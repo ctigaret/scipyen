@@ -758,27 +758,32 @@ class ObjectSummary:
 
         elif isinstance(obj, neo.Epoch):
             n = len(obj)
-            desc = strutils.pluralize('subepoch', n)
+            desc = strutils.pluralize('element', n)
             self.Name.tooltip += f" with {n} {desc}"
             self.Icon = getIcon("timeline-use-zone-on")
 
         elif isinstance(obj, DataZone):
             n = len(obj)
-            desc = strutils.pluralize('subzone', n)
+            desc = strutils.pluralize('element', n)
             self.Name.tooltip += f" with {n} {desc}"
             self.Icon = getIcon("timeline-use-zone-on")
 
         elif isinstance(obj, Interval):
             n = len(obj)
-            desc = strutils.pluralize('subinterval', n)
+            desc = strutils.pluralize('element', n)
             self.Name.tooltip += f" with {n} {desc}"
             self.Icon = getIcon("timeline-use-zone-on")
 
         elif isinstance(obj, (neo.Event, TriggerEvent, DataMark)):
+            n = len(obj)
+            desc = strutils.pluralize('element', n)
+            self.Name.tooltip += f" with {n} {desc}"
             self.Icon = getIcon("mark-location")
 
         else:
-            self.Icon = getIcon("table")
+            self.Icon = getIcon("speedometer") # these are quantities !
+            # self.Icon = getIcon("labplot-matrix")
+            # self.Icon = getIcon("table")
 
     @_summarizeObject_.register(SignalCursor)
     @_summarizeObject_.register(DataCursor)
