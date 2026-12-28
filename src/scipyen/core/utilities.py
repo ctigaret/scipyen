@@ -3384,548 +3384,520 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
     summary = ObjectSummary(obj, objname, namespace)
     return summary.asDict()
 
-def summarize_object_properties_old(objname:str, obj:typing.Any, namespace="Internal") -> dict:
-    r"""Summary of object properties to be displayed in Scipyen workspace view.
-
-    Parameters:
-
-
-
-    Returns a dict (key ↦ value mapping) with the following keys:
-        "Data Type (DType)", "Workspace", "Minimum", "Maximum", "Size",
-        "Dimensions", "Shape", "Axes", "Array Order", "Memory Size",
-        "ID", "Icon"
-
-    and the values are nested key ↦ str where the keys define the "role" of the
-        str value in the workspace view:
-
-    "display" : str with the display string of the property (display role for the
-                corresponding item)
-    "tooltip" : str with the tooltip contents (for the tooltip role in the
-                workspace table)
-
-    The contents of the dict will be used to generate a row in the Workspace Model
-    with the items being displayed in the corresponding Workspace Table view in
-    the Scipyen main window.
-
-    """
-    # DEPRECATED
-    # import builtins, enum  # noqa: I001
-    from core.datatypes import (abbreviated_type_names, dict_types, # noqa: I001
-                                sequence_types,
-                                set_types, signal_types, is_namedtuple,
-                                )
-
-    # from core.prog import library_for_module
-
-    from gui.guiutils import getIcon
-
-    # NOTE: 2021-07-19 10:41:55
-    # FIXME for the above 2021-07-19 10:01:35:
-    # eliding is now created in gui.WorkspaceModel._get_item_for_object
-
-    # NOTE: memory size is reported as follows:
-        # result of obj.nbytes, for object types derived from numpy ndarray
-        # result of total_size(obj) for python containers
-            # by default, and as currently implemented, this is limited
-            # to python container classes (tuple, list, deque, dict, set and frozenset)
-
-        # result of sys.getsizeof(obj) for any other python object
-
-    # NOTE: 2026-12-27 09:07:02 reverting to getsizeof(…) for containers too,
-    # because total_size(…) is too slow for large containers
-
-
-    # icon = QtGui.QIcon.fromTheme("object")
-    # icon = getIcon("object", "object-group")
-    icon = getIcon("code-variable", "object-group")
-
-    result = {x: {"display":"", "tooltip":""} for x in standard_obj_summary_headers}
-    # result = dict(map(lambda x: (x, {"display":"", "tooltip":""}), standard_obj_summary_headers))
-
-    objtype = type(obj)
-    typename = objtype.__name__
-    module_name = obj.__module__ if isinstance(obj, type) else objtype.__module__
-    module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
-
-    objcls = obj.__class__
-    clsname = objcls.__name__
-
-    fqual = f"module: {module_name}\nlibrary: {module_library}"
-
-    ttip = f"{typename}"
-
-    if (isinstance(obj, (typing.Sequence, typing.Mapping, collections.deque, NeoContainer))
-        and not isinstance(obj, (str, bytes, bytearray, np.ndarray))
-        ) or dataclasses.is_dataclass(obj):
-        icon = getIcon("object", "object-group")
-
-    elif isinstance(obj, (QtWidgets.QWidget, mpl.figure.Figure)):
-        if isinstance(obj, (QtWidgets.QMainWindow, mpl.figure.Figure)):
-            icon = getIcon("window")
-        else:
-            icon = getIcon("text-field-framed", "window")
-
-        if isinstance(obj, QtWidgets.QWidget):
-            if qtutils.isQObjectAlive(obj):
-                ttip = "\n".join([f"{obj.windowTitle()}", ttip])
-            else:
-                ttip = "Deleted Qt (C++) object"
-
-    # if typename == "module":
-    #     icon = QtGui.QIcon.fromTheme("class-or-package")
-
-    wspace_name = f"Namespace: {namespace}"
-
-    result["Name"] = {"display": f"{objname}", "tooltip": f"{ttip}\n{wspace_name}"}
-
-    tt = abbreviated_type_names.get(typename, typename)
-
-
-    if tt in signal_types and hasattr(obj, "dimensionality"):
-        tt += f" ({obj.dimensionality})"
-
-    if tt == "instance":
-        tt = abbreviated_type_names.get(clsname, clsname)
-        icon = getIcon("class")
-        # icon = QtGui.QIcon.fromTheme("class")
-
-    if tt == "function" or "function" in tt or "method" in tt:
-        icon = getIcon("code-function")
-        # icon = QtGui.QIcon.fromTheme("code-function")
-
-    if tt == "module":
-        icon = getIcon("class-or-package")
-        # icon = QtGui.QIcon.fromTheme("class-or-package")
-
-    if tt.lower() == "macro":
-        icon = getIcon("component")
-        # icon = QtGui.QIcon.fromTheme("component")
-
-    if objtype is type or type in inspect.getmro(objtype):
-        tt += f" <{obj.__name__}>"
-        icon = getIcon("datatype") if obj.__name__ in builtins.__dict__ else getIcon("class")
-        # icon = QtGui.QIcon.fromTheme("datatype") if obj.__name__ in builtins.__dict__ else QtGui.QIcon.fromTheme("class")
-
-    ttip = tt
-
-    if is_namedtuple(obj):
-        ttip += " (namedtuple)"
-
-    if isabstract(obj):
-        ttip += " (abstract base class)"
-
-    if isframe(obj):
-        ttip += " (execution stack frame)"
-
-    if istraceback(obj):
-        ttip += " (execution stack traceback)"
-
-    if isbuiltin(obj):
-        ttip = " (builtin)"
-
-    if isgeneratorfunction(obj):
-        ttip += " (generator function)"
-
-    if iscoroutinefunction(obj):
-        ttip += " (coroutine function)"
-
-    if isasyncgenfunction(obj):
-        ttip += " (asynchronous generator function)"
-
-    # Not sure if these below are needed
-    if isasyncgen(obj):
-        ttip += " (asynchronous generator)"
-
-    if isawaitable(obj):
-        ttip += " (awaitable)"
-
-    if isdatadescriptor(obj):
-        ttip += " (data descriptor)"
-
-    if isgetsetdescriptor(obj):
-        ttip += " (getset descriptor)"
-
-    if ismethoddescriptor(obj):
-        ttip += " (method descriptor)"
-
-    if ismemberdescriptor(obj):
-        ttip += " (member descriptor)"
-
-    ttip += f"\n{fqual}"
-    # result["Object Type"] = {"display": tt, "tooltip": "type: %s" % ttip}
-    result["Object Type"] = {"display": tt, "tooltip": ttip}
-
-    # these get assigned values below
-    dtypestr = ""
-    dtypetip = ""
-    datamin = ""
-    mintip = ""
-    datamax = ""
-    maxtip = ""
-    sz = ""
-    sizetip = ""
-    ndims = ""
-    dimtip = ""
-    shp = ""
-    shapetip = ""
-    axes = ""
-    axestip = ""
-    arrayorder = ""
-    ordertip= ""
-    memsz = ""
-    memsztip = ""
-    obj_address = id(obj)
-    address = f"{obj_address}"
-    hexaddress = f"{hex(obj_address)}"
-
-    try:
-        if isinstance(obj, type):
-            icon = getIcon("datatype")
-            # pass
-
-        elif isinstance(obj, enum.Enum):
-            icon = getIcon("object")
-
-        elif hasattr(obj, "__iter__"):
-            if hasattr(obj, "__len__"):
-                try:
-                    # NOTE: 2023-01-31 17:36:53
-                    # to avoid NEURON error: TypeError Most HocObject have no len()
-                    sz = len(obj)
-
-                except:  # noqa: E722
-                    sz = ""
-            else:
-                sz = ""
-
-            sizetip = "length:"
-            memsz    = str(getsizeof(obj))
-            memsztip = "memory size: "
-
-        elif hasattr(obj, "__len__"):
-            try:
-                sz = len(obj)
-            except:  # noqa: E722
-                sz = ""
-
-        elif isinstance(obj, vigra.AxisTags):
-            axes = repr(obj)
-            axestip = "axis tags: "
-
-        elif isinstance(obj, sequence_types):
-            if len(obj) and all(isinstance(v, numbers.Number) for v in obj):
-                datamin = str(min(obj))
-                mintip = "min: "
-                datamax = str(max(obj))
-                maxtip = "max: "
-
-            sz = str(len(obj))
-            sizetip = "length: "
-
-            #memsz    = str(total_size(obj)) # too slow for large collections
-            memsz    = str(getsizeof(obj))
-            memsztip = "memory size: "
-
-        elif isinstance(obj, set_types):
-            if len(obj) and all(isinstance(v, numbers.Number) for v in obj):
-                datamin = str(min([v for v in obj]))
-                mintip = "min: "
-                datamax = str(max([v for v in obj]))
-                maxtip = "max: "
-
-            sz = str(len(obj))
-            sizetip = "length: "
-
-            memsz    = str(getsizeof(obj))
-            #memsz    = str(total_size(obj)) # too slow for large collections
-            memsztip = "memory size: "
-
-        elif isinstance(obj, dict_types):
-            sz = str(len(obj))
-            sizetip = "length: "
-
-            #memsz    = str(total_size(obj)) # too slow for large collections
-            memsz    = str(getsizeof(obj))
-            memsztip = "memory size: "
-            icon = getIcon("view-list-tree")
-
-        elif isinstance(obj, types.SimpleNamespace):
-            sz = str(len(obj.__dict__))
-            sizetip = "length: "
-            memsz    = str(getsizeof(obj))
-            memsztip = "memory size: "
-
-        elif isinstance(obj, NeoContainer):
-            try:
-                sz = pprint.pformat(obj.size)
-            except:  # noqa: E722
-                traceback.print_exc()
-                sz = ""
-            sizetip = "size: "
-
-            memsz = str(getsizeof(obj))
-            memsztip = "memory size: "
-
-        elif isinstance(obj, NeoObjectList):
-            sz = str(len(obj))
-            sizetip = "length: "
-            memsz    = str(getsizeof(obj))
-            memsztip = "memory size: "
-
-        elif isinstance(obj, (bytes, bytearray)):
-            icon = getIcon("code-block")
-
-        elif isinstance(obj, str):
-            sz = str(len(obj))
-            sizetip = "size: "
-
-            ndims = "1"
-            dimtip = "dimensions "
-
-            shp = '('+str(len(obj))+',)'
-            shapetip = "shape: "
-
-            memsz = str(getsizeof(obj))
-            memsztip = "memory size: "
-
-            icon = getIcon("draw-text")
-
-            if is_latex(obj):
-                icon = getIcon("format-text-symbol")
-
-            elif is_svg(obj):
-                icon = getIcon("graphics")
-
-            elif is_xml(obj):
-                icon = getIcon("dialog-xml-editor")
-
-            elif is_html(obj):
-                icon = getIcon("view-html")
-
-            else:
-                icon = getIcon("typewriter")
-
-            # print(f"for {obj}: {type(obj)} -> {icon}")
-
-        elif isinstance(obj, bool):
-            icon = getIcon("checkmark")
-
-        elif isinstance(obj, (types.CodeType, dis.Bytecode)):
-            icon = getIcon("code-block")
-
-        elif isinstance(obj, (inspect.FrameInfo, inspect.Traceback)):
-            icon = getIcon("debug-step-over")
-
-        elif isinstance(obj, pathlib.Path):
-            icon = getIcon("edit-copy-path")
-
-        elif isinstance(obj, numbers.Number):
-            dtypestr = tt
-            datamin = str(obj)
-            mintip = "min: "
-            datamax = str(obj)
-            maxtip = "max: "
-            sz = "1"
-            sizetip = "size: "
-
-            ndims = "1"
-            dimtip = "dimensions: "
-
-            shp = '(1,)'
-            shapetip = "shape: "
-
-            memsz = str(getsizeof(obj))
-            memsztip = "memory size: "
-
-            icon = getIcon("draw-number")
-
-        elif isinstance(obj, pd.Series):
-            dtype = obj.dtype
-            dtypestr = f"{obj.dtype}"
-            dtypetip = f"{type(dtype).__module__}.{type(dtype).__name__}"
-            # dtypetip = ""
-            # dtypetip = "dtype: "
-
-            sz = f"{obj.size}"
-            sizetip = "size: "
-
-            ndims = f"{obj.ndim}"
-            dimtip = "dimensions: "
-
-            shp = str(obj.shape)
-            shapetip = "shape: "
-
-            memsz = str(getsizeof(obj))
-            memsztip = "memory size: "
-
-            icon = getIcon("table")
-
-        elif isinstance(obj, pd.DataFrame):
-            sz = f"{obj.size}"
-            sizetip = "size: "
-
-            ndims = f"{obj.ndim}"
-            dimtip = "dimensions: "
-
-            shp = str(obj.shape)
-            shapetip = "shape: "
-
-            memsz = str(getsizeof(obj))
-            memsztip = "memory size: "
-
-            icon = getIcon("table")
-
-        elif isinstance(obj, PILImage):
-            sz = str(obj.size)
-            sizetip = "size: "
-            shp = f"({obj.width}, {obj.height})"
-            shapetip = "shape: "
-            icon = getIcon("viewimage")
-
-        elif isinstance(obj, (QtGui.QPixmap, QtGui.QImage)):
-            shp = f"{obj.width()} × {obj.height()}"
-            shapetip = "shape: "
-            icon = getIcon("viewimage")
-
-        elif isinstance(obj, QtGui.QBitmap):
-            shp = f"{obj.width()} × {obj.height()}"
-            shapetip = "shape: "
-            icon = getIcon("selection-make-bitmap-copy")
-
-        elif isinstance(obj, np.ndarray):
-            dtype = obj.dtype
-            dtypestr = str(obj.dtype)
-            dtypetip = f"{type(dtype).__module__}.{type(dtype).__name__}"
-
-            if (not isinstance(obj, pq.UnitQuantity)
-                and dtype != np.dtype(object)
-                and dtype.char != "U"
-                and obj.size > 0):
-                try:
-                    datamin = str(np.nan) if np.all(np.isnan(obj.flatten())) else str(np.nanmin(obj))
-                except: # noqa: E722
-                    traceback.print_exc()
-                    # pass
-
-                mintip = "min: "
-
-                try:
-                    datamax = str(np.nan) if np.all(np.isnan(obj.flatten())) else str(np.nanmax(obj))
-
-                except:  # noqa: E722
-                    traceback.print_exc()
-                    # pass
-
-                maxtip = "max: "
-
-            sz = str(obj.size)
-            sizetip = "size: "
-
-            ndims = str(obj.ndim)
-            dimtip = "dimensions: "
-
-            icon = getIcon("table")
-
-
-            shp = str(obj.shape)
-            shapetip = "shape: "
-
-            memsz    = str(obj.nbytes)
-            memsztip = "memory size (bytes): "
-
-            if isinstance(obj, vigra.VigraArray) and hasattr(obj, "axistags"):
-                axes    = repr(obj.axistags)
-                axestip = "axes: "
-
-                arrayorder    = str(obj.order)
-                ordertip = "array order: "
-                icon = getIcon("viewimage")
-
-            elif isinstance(obj, NeoDataObject):
-                icon = getIcon("waveform") if isinstance(obj, neo.core.basesignal.BaseSignal) else getIcon("table")
-
-            else:
-                icon = getIcon("table")
-
-        elif isinstance(obj, vigra.AxisInfo):
-            axes = obj.key
-            axestip = "axis key: "
-
-        else:
-            #vmemsize = QtGui.QStandardItem(str(getsizeof(obj)))
-            memsz = str(getsizeof(obj))
-            memsztip = "memory size: "
-
-        # print(f"strutils.summarize... icon for {obj}: {type(obj)} -> {icon}")
-
-        result["Data Type (DType)"]     = {"display": dtypestr,     "tooltip" : dtypetip}
-        result["Workspace"]             = {"display": namespace,    "tooltip" : f"Location: {namespace} kernel namespace"}
-        result["Minimum"]               = {"display": datamin,      "tooltip" : f"{mintip}{datamin}"}
-        result["Maximum"]               = {"display": datamax,      "tooltip" : f"{maxtip}{datamax}"}
-        result["Size"]                  = {"display": sz,           "tooltip" : f"{sizetip}{sz}"}
-        result["Dimensions"]            = {"display": ndims,        "tooltip" : f"{dimtip}{ndims}"}
-        result["Shape"]                 = {"display": shp,          "tooltip" : f"{shapetip}{shp}"}
-        result["Axes"]                  = {"display": axes,         "tooltip" : f"{axestip}{axes}"}
-        result["Array Order"]           = {"display": arrayorder,   "tooltip" : f"{ordertip}{arrayorder}"}
-        result["Memory Size"]           = {"display": memsz,        "tooltip" : f"{memsztip}{memsz}"}
-        result["ID"]                    = {"display": hexaddress,   "tooltip" : f"Memory address in hex (decimal):\n{hexaddress} ({address})"}
-        result["Icon"]                  = icon
-
-        # NOTE: 2021-06-12 12:22:38
-        # append namespace name to the tooltip at the entries other than Name, as well
-        for key, value in result.items():
-            if key not in ("Name", "Icon"):
-                value["tooltip"] = "\n".join([value["tooltip"], wspace_name])
-
-    except Exception as e:    # noqa: BLE001,F841
-        traceback.print_exc()
-
-    # print(f"Icon -> {result.get('Icon', None)}")
-
-    return result
+# def summarize_object_properties_old(objname:str, obj:typing.Any, namespace="Internal") -> dict:
+#     r"""Summary of object properties to be displayed in Scipyen workspace view.
+#
+#     Parameters:
+#
+#
+#
+#     Returns a dict (key ↦ value mapping) with the following keys:
+#         "Data Type (DType)", "Workspace", "Minimum", "Maximum", "Size",
+#         "Dimensions", "Shape", "Axes", "Array Order", "Memory Size",
+#         "ID", "Icon"
+#
+#     and the values are nested key ↦ str where the keys define the "role" of the
+#         str value in the workspace view:
+#
+#     "display" : str with the display string of the property (display role for the
+#                 corresponding item)
+#     "tooltip" : str with the tooltip contents (for the tooltip role in the
+#                 workspace table)
+#
+#     The contents of the dict will be used to generate a row in the Workspace Model
+#     with the items being displayed in the corresponding Workspace Table view in
+#     the Scipyen main window.
+#
+#     """
+#     # DEPRECATED
+#     # import builtins, enum  # noqa: I001
+#     from core.datatypes import (abbreviated_type_names, dict_types, # noqa: I001
+#                                 sequence_types,
+#                                 set_types, signal_types, is_namedtuple,
+#                                 )
+#
+#     # from core.prog import library_for_module
+#
+#     from gui.guiutils import getIcon
+#
+#     # NOTE: 2021-07-19 10:41:55
+#     # FIXME for the above 2021-07-19 10:01:35:
+#     # eliding is now created in gui.WorkspaceModel._get_item_for_object
+#
+#     # NOTE: memory size is reported as follows:
+#         # result of obj.nbytes, for object types derived from numpy ndarray
+#         # result of total_size(obj) for python containers
+#             # by default, and as currently implemented, this is limited
+#             # to python container classes (tuple, list, deque, dict, set and frozenset)
+#
+#         # result of sys.getsizeof(obj) for any other python object
+#
+#     # NOTE: 2026-12-27 09:07:02 reverting to getsizeof(…) for containers too,
+#     # because total_size(…) is too slow for large containers
+#
+#
+#     # icon = QtGui.QIcon.fromTheme("object")
+#     # icon = getIcon("object", "object-group")
+#     icon = getIcon("code-variable", "object-group")
+#
+#     result = {x: {"display":"", "tooltip":""} for x in standard_obj_summary_headers}
+#     # result = dict(map(lambda x: (x, {"display":"", "tooltip":""}), standard_obj_summary_headers))
+#
+#     objtype = type(obj)
+#     typename = objtype.__name__
+#     module_name = obj.__module__ if isinstance(obj, type) else objtype.__module__
+#     module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
+#
+#     objcls = obj.__class__
+#     clsname = objcls.__name__
+#
+#     fqual = f"module: {module_name}\nlibrary: {module_library}"
+#
+#     ttip = f"{typename}"
+#
+#     if (isinstance(obj, (typing.Sequence, typing.Mapping, collections.deque, NeoContainer))
+#         and not isinstance(obj, (str, bytes, bytearray, np.ndarray))
+#         ) or dataclasses.is_dataclass(obj):
+#         icon = getIcon("object", "object-group")
+#
+#     elif isinstance(obj, (QtWidgets.QWidget, mpl.figure.Figure)):
+#         if isinstance(obj, (QtWidgets.QMainWindow, mpl.figure.Figure)):
+#             icon = getIcon("window")
+#         else:
+#             icon = getIcon("text-field-framed", "window")
+#
+#         if isinstance(obj, QtWidgets.QWidget):
+#             if qtutils.isQObjectAlive(obj):
+#                 ttip = "\n".join([f"{obj.windowTitle()}", ttip])
+#             else:
+#                 ttip = "Deleted Qt (C++) object"
+#
+#     # if typename == "module":
+#     #     icon = QtGui.QIcon.fromTheme("class-or-package")
+#
+#     wspace_name = f"Namespace: {namespace}"
+#
+#     result["Name"] = {"display": f"{objname}", "tooltip": f"{ttip}\n{wspace_name}"}
+#
+#     tt = abbreviated_type_names.get(typename, typename)
+#
+#
+#     if tt in signal_types and hasattr(obj, "dimensionality"):
+#         tt += f" ({obj.dimensionality})"
+#
+#     if tt == "instance":
+#         tt = abbreviated_type_names.get(clsname, clsname)
+#         icon = getIcon("class")
+#         # icon = QtGui.QIcon.fromTheme("class")
+#
+#     if tt == "function" or "function" in tt or "method" in tt:
+#         icon = getIcon("code-function")
+#         # icon = QtGui.QIcon.fromTheme("code-function")
+#
+#     if tt == "module":
+#         icon = getIcon("class-or-package")
+#         # icon = QtGui.QIcon.fromTheme("class-or-package")
+#
+#     if tt.lower() == "macro":
+#         icon = getIcon("component")
+#         # icon = QtGui.QIcon.fromTheme("component")
+#
+#     if objtype is type or type in inspect.getmro(objtype):
+#         tt += f" <{obj.__name__}>"
+#         icon = getIcon("datatype") if obj.__name__ in builtins.__dict__ else getIcon("class")
+#         # icon = QtGui.QIcon.fromTheme("datatype") if obj.__name__ in builtins.__dict__ else QtGui.QIcon.fromTheme("class")
+#
+#     ttip = tt
+#
+#     if is_namedtuple(obj):
+#         ttip += " (namedtuple)"
+#
+#     if isabstract(obj):
+#         ttip += " (abstract base class)"
+#
+#     if isframe(obj):
+#         ttip += " (execution stack frame)"
+#
+#     if istraceback(obj):
+#         ttip += " (execution stack traceback)"
+#
+#     if isbuiltin(obj):
+#         ttip = " (builtin)"
+#
+#     if isgeneratorfunction(obj):
+#         ttip += " (generator function)"
+#
+#     if iscoroutinefunction(obj):
+#         ttip += " (coroutine function)"
+#
+#     if isasyncgenfunction(obj):
+#         ttip += " (asynchronous generator function)"
+#
+#     # Not sure if these below are needed
+#     if isasyncgen(obj):
+#         ttip += " (asynchronous generator)"
+#
+#     if isawaitable(obj):
+#         ttip += " (awaitable)"
+#
+#     if isdatadescriptor(obj):
+#         ttip += " (data descriptor)"
+#
+#     if isgetsetdescriptor(obj):
+#         ttip += " (getset descriptor)"
+#
+#     if ismethoddescriptor(obj):
+#         ttip += " (method descriptor)"
+#
+#     if ismemberdescriptor(obj):
+#         ttip += " (member descriptor)"
+#
+#     ttip += f"\n{fqual}"
+#     # result["Object Type"] = {"display": tt, "tooltip": "type: %s" % ttip}
+#     result["Object Type"] = {"display": tt, "tooltip": ttip}
+#
+#     # these get assigned values below
+#     dtypestr = ""
+#     dtypetip = ""
+#     datamin = ""
+#     mintip = ""
+#     datamax = ""
+#     maxtip = ""
+#     sz = ""
+#     sizetip = ""
+#     ndims = ""
+#     dimtip = ""
+#     shp = ""
+#     shapetip = ""
+#     axes = ""
+#     axestip = ""
+#     arrayorder = ""
+#     ordertip= ""
+#     memsz = ""
+#     memsztip = ""
+#     obj_address = id(obj)
+#     address = f"{obj_address}"
+#     hexaddress = f"{hex(obj_address)}"
+#
+#     try:
+#         if isinstance(obj, type):
+#             icon = getIcon("datatype")
+#             # pass
+#
+#         elif isinstance(obj, enum.Enum):
+#             icon = getIcon("object")
+#
+#         elif hasattr(obj, "__iter__"):
+#             if hasattr(obj, "__len__"):
+#                 try:
+#                     # NOTE: 2023-01-31 17:36:53
+#                     # to avoid NEURON error: TypeError Most HocObject have no len()
+#                     sz = len(obj)
+#
+#                 except:  # noqa: E722
+#                     sz = ""
+#             else:
+#                 sz = ""
+#
+#             sizetip = "length:"
+#             memsz    = str(getsizeof(obj))
+#             memsztip = "memory size: "
+#
+#         elif hasattr(obj, "__len__"):
+#             try:
+#                 sz = len(obj)
+#             except:  # noqa: E722
+#                 sz = ""
+#
+#         elif isinstance(obj, vigra.AxisTags):
+#             axes = repr(obj)
+#             axestip = "axis tags: "
+#
+#         elif isinstance(obj, sequence_types):
+#             if len(obj) and all(isinstance(v, numbers.Number) for v in obj):
+#                 datamin = str(min(obj))
+#                 mintip = "min: "
+#                 datamax = str(max(obj))
+#                 maxtip = "max: "
+#
+#             sz = str(len(obj))
+#             sizetip = "length: "
+#
+#             #memsz    = str(total_size(obj)) # too slow for large collections
+#             memsz    = str(getsizeof(obj))
+#             memsztip = "memory size: "
+#
+#         elif isinstance(obj, set_types):
+#             if len(obj) and all(isinstance(v, numbers.Number) for v in obj):
+#                 datamin = str(min([v for v in obj]))
+#                 mintip = "min: "
+#                 datamax = str(max([v for v in obj]))
+#                 maxtip = "max: "
+#
+#             sz = str(len(obj))
+#             sizetip = "length: "
+#
+#             memsz    = str(getsizeof(obj))
+#             #memsz    = str(total_size(obj)) # too slow for large collections
+#             memsztip = "memory size: "
+#
+#         elif isinstance(obj, dict_types):
+#             sz = str(len(obj))
+#             sizetip = "length: "
+#
+#             #memsz    = str(total_size(obj)) # too slow for large collections
+#             memsz    = str(getsizeof(obj))
+#             memsztip = "memory size: "
+#             icon = getIcon("view-list-tree")
+#
+#         elif isinstance(obj, types.SimpleNamespace):
+#             sz = str(len(obj.__dict__))
+#             sizetip = "length: "
+#             memsz    = str(getsizeof(obj))
+#             memsztip = "memory size: "
+#
+#         elif isinstance(obj, NeoContainer):
+#             try:
+#                 sz = pprint.pformat(obj.size)
+#             except:  # noqa: E722
+#                 traceback.print_exc()
+#                 sz = ""
+#             sizetip = "size: "
+#
+#             memsz = str(getsizeof(obj))
+#             memsztip = "memory size: "
+#
+#         elif isinstance(obj, NeoObjectList):
+#             sz = str(len(obj))
+#             sizetip = "length: "
+#             memsz    = str(getsizeof(obj))
+#             memsztip = "memory size: "
+#
+#         elif isinstance(obj, (bytes, bytearray)):
+#             icon = getIcon("code-block")
+#
+#         elif isinstance(obj, str):
+#             sz = str(len(obj))
+#             sizetip = "size: "
+#
+#             ndims = "1"
+#             dimtip = "dimensions "
+#
+#             shp = '('+str(len(obj))+',)'
+#             shapetip = "shape: "
+#
+#             memsz = str(getsizeof(obj))
+#             memsztip = "memory size: "
+#
+#             icon = getIcon("draw-text")
+#
+#             if is_latex(obj):
+#                 icon = getIcon("format-text-symbol")
+#
+#             elif is_svg(obj):
+#                 icon = getIcon("graphics")
+#
+#             elif is_xml(obj):
+#                 icon = getIcon("dialog-xml-editor")
+#
+#             elif is_html(obj):
+#                 icon = getIcon("view-html")
+#
+#             else:
+#                 icon = getIcon("typewriter")
+#
+#             # print(f"for {obj}: {type(obj)} -> {icon}")
+#
+#         elif isinstance(obj, bool):
+#             icon = getIcon("checkmark")
+#
+#         elif isinstance(obj, (types.CodeType, dis.Bytecode)):
+#             icon = getIcon("code-block")
+#
+#         elif isinstance(obj, (inspect.FrameInfo, inspect.Traceback)):
+#             icon = getIcon("debug-step-over")
+#
+#         elif isinstance(obj, pathlib.Path):
+#             icon = getIcon("edit-copy-path")
+#
+#         elif isinstance(obj, numbers.Number):
+#             dtypestr = tt
+#             datamin = str(obj)
+#             mintip = "min: "
+#             datamax = str(obj)
+#             maxtip = "max: "
+#             sz = "1"
+#             sizetip = "size: "
+#
+#             ndims = "1"
+#             dimtip = "dimensions: "
+#
+#             shp = '(1,)'
+#             shapetip = "shape: "
+#
+#             memsz = str(getsizeof(obj))
+#             memsztip = "memory size: "
+#
+#             icon = getIcon("draw-number")
+#
+#         elif isinstance(obj, pd.Series):
+#             dtype = obj.dtype
+#             dtypestr = f"{obj.dtype}"
+#             dtypetip = f"{type(dtype).__module__}.{type(dtype).__name__}"
+#             # dtypetip = ""
+#             # dtypetip = "dtype: "
+#
+#             sz = f"{obj.size}"
+#             sizetip = "size: "
+#
+#             ndims = f"{obj.ndim}"
+#             dimtip = "dimensions: "
+#
+#             shp = str(obj.shape)
+#             shapetip = "shape: "
+#
+#             memsz = str(getsizeof(obj))
+#             memsztip = "memory size: "
+#
+#             icon = getIcon("table")
+#
+#         elif isinstance(obj, pd.DataFrame):
+#             sz = f"{obj.size}"
+#             sizetip = "size: "
+#
+#             ndims = f"{obj.ndim}"
+#             dimtip = "dimensions: "
+#
+#             shp = str(obj.shape)
+#             shapetip = "shape: "
+#
+#             memsz = str(getsizeof(obj))
+#             memsztip = "memory size: "
+#
+#             icon = getIcon("table")
+#
+#         elif isinstance(obj, PILImage):
+#             sz = str(obj.size)
+#             sizetip = "size: "
+#             shp = f"({obj.width}, {obj.height})"
+#             shapetip = "shape: "
+#             icon = getIcon("viewimage")
+#
+#         elif isinstance(obj, (QtGui.QPixmap, QtGui.QImage)):
+#             shp = f"{obj.width()} × {obj.height()}"
+#             shapetip = "shape: "
+#             icon = getIcon("viewimage")
+#
+#         elif isinstance(obj, QtGui.QBitmap):
+#             shp = f"{obj.width()} × {obj.height()}"
+#             shapetip = "shape: "
+#             icon = getIcon("selection-make-bitmap-copy")
+#
+#         elif isinstance(obj, np.ndarray):
+#             dtype = obj.dtype
+#             dtypestr = str(obj.dtype)
+#             dtypetip = f"{type(dtype).__module__}.{type(dtype).__name__}"
+#
+#             if (not isinstance(obj, pq.UnitQuantity)
+#                 and dtype != np.dtype(object)
+#                 and dtype.char != "U"
+#                 and obj.size > 0):
+#                 try:
+#                     datamin = str(np.nan) if np.all(np.isnan(obj.flatten())) else str(np.nanmin(obj))
+#                 except: # noqa: E722
+#                     traceback.print_exc()
+#                     # pass
+#
+#                 mintip = "min: "
+#
+#                 try:
+#                     datamax = str(np.nan) if np.all(np.isnan(obj.flatten())) else str(np.nanmax(obj))
+#
+#                 except:  # noqa: E722
+#                     traceback.print_exc()
+#                     # pass
+#
+#                 maxtip = "max: "
+#
+#             sz = str(obj.size)
+#             sizetip = "size: "
+#
+#             ndims = str(obj.ndim)
+#             dimtip = "dimensions: "
+#
+#             icon = getIcon("table")
+#
+#
+#             shp = str(obj.shape)
+#             shapetip = "shape: "
+#
+#             memsz    = str(obj.nbytes)
+#             memsztip = "memory size (bytes): "
+#
+#             if isinstance(obj, vigra.VigraArray) and hasattr(obj, "axistags"):
+#                 axes    = repr(obj.axistags)
+#                 axestip = "axes: "
+#
+#                 arrayorder    = str(obj.order)
+#                 ordertip = "array order: "
+#                 icon = getIcon("viewimage")
+#
+#             elif isinstance(obj, NeoDataObject):
+#                 icon = getIcon("waveform") if isinstance(obj, neo.core.basesignal.BaseSignal) else getIcon("table")
+#
+#             else:
+#                 icon = getIcon("table")
+#
+#         elif isinstance(obj, vigra.AxisInfo):
+#             axes = obj.key
+#             axestip = "axis key: "
+#
+#         else:
+#             #vmemsize = QtGui.QStandardItem(str(getsizeof(obj)))
+#             memsz = str(getsizeof(obj))
+#             memsztip = "memory size: "
+#
+#         # print(f"strutils.summarize... icon for {obj}: {type(obj)} -> {icon}")
+#
+#         result["Data Type (DType)"]     = {"display": dtypestr,     "tooltip" : dtypetip}
+#         result["Workspace"]             = {"display": namespace,    "tooltip" : f"Location: {namespace} kernel namespace"}
+#         result["Minimum"]               = {"display": datamin,      "tooltip" : f"{mintip}{datamin}"}
+#         result["Maximum"]               = {"display": datamax,      "tooltip" : f"{maxtip}{datamax}"}
+#         result["Size"]                  = {"display": sz,           "tooltip" : f"{sizetip}{sz}"}
+#         result["Dimensions"]            = {"display": ndims,        "tooltip" : f"{dimtip}{ndims}"}
+#         result["Shape"]                 = {"display": shp,          "tooltip" : f"{shapetip}{shp}"}
+#         result["Axes"]                  = {"display": axes,         "tooltip" : f"{axestip}{axes}"}
+#         result["Array Order"]           = {"display": arrayorder,   "tooltip" : f"{ordertip}{arrayorder}"}
+#         result["Memory Size"]           = {"display": memsz,        "tooltip" : f"{memsztip}{memsz}"}
+#         result["ID"]                    = {"display": hexaddress,   "tooltip" : f"Memory address in hex (decimal):\n{hexaddress} ({address})"}
+#         result["Icon"]                  = icon
+#
+#         # NOTE: 2021-06-12 12:22:38
+#         # append namespace name to the tooltip at the entries other than Name, as well
+#         for key, value in result.items():
+#             if key not in ("Name", "Icon"):
+#                 value["tooltip"] = "\n".join([value["tooltip"], wspace_name])
+#
+#     except Exception as e:    # noqa: BLE001,F841
+#         traceback.print_exc()
+#
+#     # print(f"Icon -> {result.get('Icon', None)}")
+#
+#     return result
 
 def augment_obj_prop_dict(prop_dict):
     r"""Adds/modifies 'Icon' entry in the properties dictionary for variable listing.
     Only useful for objects in the namespace of an external kernel.
     See summarize_object_properties for what a properties dict looks like
     """
-    import builtins  # noqa: I001
+    # import builtins  # noqa: I001
     from gui.guiutils import getIcon
+
     if 'Icon' not in prop_dict: # don't overwrite what summarize_object_properties did
-        tt = prop_dict["Object Type"]["display"]
+        prop_dict["Icon"] = getIcon("object")
 
-        icon = getIcon("object", "object-group")
-        # icon = QtGui.QIcon.fromTheme("object")
-
-        if "<" in tt and ">" in tt:
-            tt, dundername = tt.split(" ")
-            icon = getIcon("datatype") if dundername in builtins.__dict__ else getIcon("class")
-            # icon = QtGui.QIcon.fromTheme("datatype") if dundername in builtins.__dict__ else QtGui.QIcon.fromTheme("class")
-
-
-        elif tt == "type":
-            icon = getIcon("class")
-            # icon = QtGui.QIcon.fromTheme("class")
-
-        if "instance" in tt == "instance":
-            tt = abbreviated_type_names.get(clsname, clsname)
-            icon = getIcon("class")
-            # icon = QtGui.QIcon.fromTheme("class")
-
-        if tt == "function" or "function" in tt or "method" in tt:
-            icon = getIcon("code-function")
-            # icon = QtGui.QIcon.fromTheme("code-function")
-
-        if tt == "module":
-            icon = getIcon("class-or-package")
-            # icon = QtGui.QIcon.fromTheme("class-or-package")
-
-        if tt.lower() == "macro":
-            icon = getIcon("component")
-            # icon = QtGui.QIcon.fromTheme("component")
-
-        prop_dict["Icon"] = icon
+    elif isinstance(prop_dict["Icon"], str):
+        prop_dict["Icon"] = getIcon(prop_dict["Icon"])
 
     return prop_dict
 

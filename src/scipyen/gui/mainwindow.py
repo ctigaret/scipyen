@@ -6553,7 +6553,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         self.menuConsoles.addAction(self.actionConsole)
 
         # ### BEGIN TODO 2026-11-08 15:26:02 BUG FIXME
-        # External kernel keeps crashing - disable this for now
+        # External kernel keeps crashing
 
         # if not self._pyinstaller_bundled_:
         #     self.actionExternalIPython = QAction(guiutils.getIcon("scriptnew", "dialog-scripts"), "External IPython", self)
@@ -6596,6 +6596,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         #
         # ### END   TODO 2026-11-08 15:26:02 BUG FIXME
+
         self.menuConsoles.addAction(self.actionOpen_System_Terminal)
 
         self.actionHelp_On_Console.triggered.connect(self._slot_helpOnConsole_)
@@ -9948,7 +9949,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         connection = connections[0]
         connection_file = connection[0]
-        msg_connection_file = msg.get('connection_file', None)
+
+        # msg_connection_file = msg.get('connection_file', None)
         # print(f"\tconnection_file\n\t\tfrom console: {connection_file}\n\t\tfrom message: {msg_connection_file}\n\tidentical: {connection_file == msg_connection_file}")
 
         # print(f"\t{msg['msg_type']}: {msg['content']['status']}")
@@ -9964,11 +9966,9 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
             if len(vardict):
                 # dict with properties of variables in external kernel namespace
-                prop_dicts = dict(
-                    [(key, val) for key, val in vardict.items() if key.startswith("properties_of_")])
+                prop_dicts = {key: val for key, val in vardict.items() if key.startswith("properties_of_")}
 
-                ns_hidden_listing = dict(
-                    [(key, val) for key, val in vardict.items() if key.startswith("hidden_ns_listing_of_")])
+                ns_hidden_listing = {key: val for key, val in vardict.items() if key.startswith("hidden_ns_listing_of_")}
 
                 if len(ns_hidden_listing):
                     user_ns_hidden_vars = ns_hidden_listing[f"hidden_ns_listing_of_{ns_name}"]
@@ -9978,19 +9978,17 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                     self.workspaceModel.updateForeignNamespace(ns_name, connection_file, {'user_ns':dict()}, hidden=True)
 
                 # dict with listing of contents of the external kernel namespace
-                ns_listings = dict(
-                    [(key, val) for key, val in vardict.items() if key.startswith("ns_listing_of_")])
+                ns_listings = {key:val for key, val in vardict.items() if key.startswith("ns_listing_of_")}
 
                 if len(ns_listings):
                     for key, val in ns_listings.items():
                         ns_name = key.replace("ns_listing_of_", "")
-                        if ns_name == msg["workspace_name"]: # is this check really necessary? FIXME 2024-09-21 17:31:14
-                            if isinstance(val, dict):
-                                self.workspaceModel.updateForeignNamespace(ns_name, msg["connection_file"], val, hidden=False)
-                                for varname in self.workspaceModel.getForeignNamespaceSymbols(ns_name, "current"):
-                                    self.external_console.execute(cmds_get_foreign_data_props(varname,
-                                                                                                namespace=msg["workspace_name"]),
-                                                                    where=msg["parent_header"]["session"])
+                        if ns_name == msg["workspace_name"] and isinstance(val, dict):
+                            self.workspaceModel.updateForeignNamespace(ns_name, msg["connection_file"], val, hidden=False)
+                            for varname in self.workspaceModel.getForeignNamespaceSymbols(ns_name, "current"):
+                                self.external_console.execute(cmds_get_foreign_data_props(varname,
+                                                                                            namespace=msg["workspace_name"]),
+                                                                where=msg["parent_header"]["session"])
 
 
                 if len(prop_dicts):
@@ -10001,7 +9999,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                                                   "tooltip": f"Location: namespace of {ns_name}"}
 
                         # NOTE: 2024-09-21 14:28:31
-                        # Icon objects cannot be shuttled so we need to insert them here
+                        # Icon objects cannot be shuttled because they cannot be serialized
+                        # therefore I need to insert them here
                         # (on the client side we removed the Icon property)
                         value = augment_obj_prop_dict(value)
 

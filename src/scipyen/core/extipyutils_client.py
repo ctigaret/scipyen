@@ -454,10 +454,18 @@ def define_foreign_data_props_getter_fun_str(dataname:str, namespace:str="Intern
     "def f(objname, obj):",                           # use regular function wrapped in a context manager
     "    from core.utilities import summarize_object_properties",
     f"    ret = summarize_object_properties(objname, obj, namespace='{namespace}')",
-    "    ret.pop('Icon', None)",
+    "    ret['Icon'] = ret['Icon'].name()", # replace the icon with its name; to reconstruct in the host
     "    return ret"
     "", # ensure NEWLINE
     ])
+    # return "\n".join(["@hostutils.ContextExecutor()", # core.extipyutils_host is imported remotely as hostutils
+    # "def f(objname, obj):",                           # use regular function wrapped in a context manager
+    # "    from core.utilities import summarize_object_properties",
+    # f"    ret = summarize_object_properties(objname, obj, namespace='{namespace}')",
+    # "    ret.pop('Icon', None)",
+    # "    return ret"
+    # "", # ensure NEWLINE
+    # ])
     # return "\n".join(["@hostutils.ContextExecutor()", # core.extipyutils_host is imported remotely as hostutils
     # "def f(objname, obj):",                           # use regular function wrapped in a context manager
     # "    from core.utilities import summarize_object_properties",

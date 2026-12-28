@@ -100,7 +100,7 @@ except:   # noqa: E722
 # try:
 #     import neuron
 #     HAS_NEURON = True
-# except:   # noqa: E722
+# except:
 #     HAS_NEURON = False
 
 
@@ -204,7 +204,8 @@ class ObjectDisplay:
 
 # @dataclasses.dataclass
 class ObjectSummary:
-    def __init__(self, obj = None, objName: str | None = None, namespace: str | None = None):
+    def __init__(self, obj = None, objName: str | None = None, namespace: str | None = None,
+                 iconAsString:bool = False):
         objType = type(obj)
         module_name = obj.__module__ if isinstance(obj, type) else objType.__module__
         module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
@@ -823,6 +824,10 @@ class ObjectSummary:
         self.Shape.display = f"{obj.width()} × {obj.height()}"
         self.Size.display = f"{obj.width() * obj.height()}"
         self.Icon = getIcon("selection-make-bitmap-copy")
+
+    @_summarizeObject_.register(QtGui.QIcon)
+    def __summarizeObject__(self, obj: QtGui.QIcon):  # noqa: F811
+        self.Icon = getIcon("graphics")
 
     @_summarizeObject_.register(Signal)
     def __summarizeObject__(self, obj: Signal):  # noqa: F811
