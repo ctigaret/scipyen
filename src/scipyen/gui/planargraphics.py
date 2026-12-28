@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2024 Cezar M. Tigaret <cezar.tigaret@gmail.com>
+# SPDX-FileCopyrightText: 2021 Cezar M. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
@@ -208,6 +208,7 @@ from core.prog import (safewrapper, deprecated,
                        timefunc, processtimefunc,filter_type)
 #from core.utilities import (unique, index_of,)
 from core.workspacefunctions import debug_scipyen
+from core import qtutils
 #### END core modules
 
 #### BEGIN other gui stuff
@@ -2386,48 +2387,36 @@ class PlanarGraphics():
         object in a QGraphicsScene -- in other words, its "visible" counterpart.
         
         """
-        #print("updateFrontends START: ", type(self), self.type, self.name)
-        #traceback.print_stack()
-        
-        #if len(self._frontends_):
-            #print("PlanarGraphics.updateFrontends() backend: ", self.name)
-            
-        #print("PlanarGraphics.updateFrontends for %s, frontends:" % self.name, self._frontends_)
-        
-        #sigBlock = [QtCore.QSignalBlocker(f) for f in self._frontends_]
-        
-        #print("%s to update its frontends" % self.name)
-        
         for f in self._frontends_:
             if f:
-                sigBlock = QtCore.QSignalBlocker(f)
-                if f.name != self.name: # check to avoid recurrence
-                    old_name = f.name
-                    f.name = self.name
-                    viewer = None
-                    
-                    if type(f.parentwidget).__name__ == "ImageViewer":
-                        viewer = f.parentwidget.viewerWidget
-                        
-                    elif type(f.parentwidget).__name__ == "GraphicsImageViewerWidget":
-                        viewer = f.parentwidget
-                        
-                    if viewer is not None and hasattr(viewer, "_graphicsObjects"):
-                        objDict = viewer._graphicsObjects[f.objectType]
-                        old_f = objDict.pop(old_name, None)
-                        objDict[self.name] = f
-                    
-                f.currentFrame = self.currentFrame
-                
-                x = self.x
-                y = self.y
-                
-                if x is not None and y is not None:
-                    super(GraphicsObject, f).setPos(x, y)
+                with qtutils.SignalBlocker(f):
+                    if f.name != self.name: # check to avoid recurrence
+                        old_name = f.name
+                        f.name = self.name
+                        viewer = None
 
-                f.setVisible(self.hasStateForFrame(f._currentframe_))
-                
-                f.redraw()
+                        if type(f.parentwidget).__name__ == "ImageViewer":
+                            viewer = f.parentwidget.viewerWidget
+
+                        elif type(f.parentwidget).__name__ == "GraphicsImageViewerWidget":
+                            viewer = f.parentwidget
+
+                        if viewer is not None and hasattr(viewer, "_graphicsObjects"):
+                            objDict = viewer._graphicsObjects[f.objectType]
+                            old_f = objDict.pop(old_name, None)
+                            objDict[self.name] = f
+
+                    f.currentFrame = self.currentFrame
+
+                    x = self.x
+                    y = self.y
+
+                    if x is not None and y is not None:
+                        super(GraphicsObject, f).setPos(x, y)
+
+                    f.setVisible(self.hasStateForFrame(f._currentframe_))
+
+                    f.redraw()
                 
     def updateFrontend(self, f):
         r"""To be called after manual changes to this objects' descriptors.

@@ -1331,8 +1331,8 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     @editCursorUponCreation.setter
     def editCursorUponCreation(self, value: bool):
         self._editCursorOnCreation_ = value == True
-        sigBlocker = QtCore.QSignalBlocker(self.actionShow_Cursor_Edit_Dialog_When_Created)
-        self.actionShow_Cursor_Edit_Dialog_When_Created.setChecked(self._editCursorOnCreation_)
+        with qtutils.SignalBlocker(self.actionShow_Cursor_Edit_Dialog_When_Created):
+            self.actionShow_Cursor_Edit_Dialog_When_Created.setChecked(self._editCursorOnCreation_)
 
     @property
     def visibleDocks(self):
@@ -1355,9 +1355,9 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     @showsLegends.setter
     def showsLegends(self, value:bool):
         self._show_legends_ = True
-        sigBlock = QtCore.QSignalBlocker(self.actionShow_Legends)
-        self.actionShow_Legends.setChecked(value)
-        self.showLegends(self._show_legends_)
+        with qtutils.SignalBlocker(self.actionShow_Legends):
+            self.actionShow_Legends.setChecked(value)
+            self.showLegends(self._show_legends_)
 
     @Slot(bool)
     def _slot_showLegends(self, value):
@@ -1378,8 +1378,8 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     @ignoreEmptySpikeTrains.setter
     def ignoreEmptySpikeTrains(self, value):
         self._ignore_empty_spiketrains_ = value
-        sigBlock = QtCore.QSignalBlocker(self.actionIgnore_empty_spike_trains)
-        self.actionIgnore_empty_spike_trains.setChecked(self._ignore_empty_spiketrains_)
+        with qtutils.SignalBlocker(self.actionIgnore_empty_spike_trains):
+            self.actionIgnore_empty_spike_trains.setChecked(self._ignore_empty_spiketrains_)
 
     @property
     def _leftAxisLabelWrapCfg_(self) -> str:
@@ -1443,13 +1443,13 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     @xGrid.setter
     def xGrid(self, value:bool):
         self._xGridOn_ = value
-        signalBlocker = QtCore.QSignalBlocker(self.actionShow_X_grid)
-        self.actionShow_X_grid.setChecked(self._xGridOn_)
+        with qtutils.SignalBlocker(self.actionShow_X_grid):
+            self.actionShow_X_grid.setChecked(self._xGridOn_)
 
-        if isinstance(getattr(self, "configurable_traits", None), DataBag):
-            self.configurable_traits["XGrid"] = self._xGridOn_
+            if isinstance(getattr(self, "configurable_traits", None), DataBag):
+                self.configurable_traits["XGrid"] = self._xGridOn_
 
-        self._showXGrid(self._xGridOn_)
+            self._showXGrid(self._xGridOn_)
 
     @property
     def yGrid(self) -> bool:
@@ -1459,8 +1459,8 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     @xGrid.setter
     def yGrid(self, value:bool):
         self._yGridOn_ = value
-        signalBlocker = QtCore.QSignalBlocker(self.actionShow_Y_grid)
-        self.actionShow_Y_grid.setChecked(self._yGridOn_)
+        with qtutils.SignalBlocker(self.actionShow_Y_grid):
+            self.actionShow_Y_grid.setChecked(self._yGridOn_)
 
         if isinstance(getattr(self, "configurable_traits", None), DataBag):
             self.configurable_traits["YGrid"] = self._yGridOn_
@@ -1476,15 +1476,14 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     def annotationsDockWidgetEnabled(self, val:bool):
         self._annotationsDockWidget_enabled_ = val
 
-        sigBlocker = [QtCore.QSignalBlocker(w) for w in (self.showAnnotationsDockWidgetAction,
-                                                            self.annotationsDockWidget)]
+        with qtutils.SignalBlocker((self.showAnnotationsDockWidgetAction,
+                                    self.annotationsDockWidget)):
+            if self._annotationsDockWidget_enabled_:
+                self.annotationsDockWidget.show()
+            else:
+                self.annotationsDockWidget.hide()
 
-        if self._annotationsDockWidget_enabled_:
-            self.annotationsDockWidget.show()
-        else:
-            self.annotationsDockWidget.hide()
-
-        self.showAnnotationsDockWidgetAction.setChecked(self._annotationsDockWidget_enabled_)
+            self.showAnnotationsDockWidgetAction.setChecked(self._annotationsDockWidget_enabled_)
 
     @property
     def cursorsDockWidgetEnabled(self) -> bool:
@@ -1495,15 +1494,14 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     def cursorsDockWidgetEnabled(self, val:bool):
         self._cursorsDockWidget_enabled_ = val==True
 
-        sigBlocker = [QtCore.QSignalBlocker(w) for w in (self.showCursorsDockWidgetAction,
-                                                            self.cursorsDockWidget)]
+        with qtutils.SignalBlocker((self.showCursorsDockWidgetAction,
+                                    self.cursorsDockWidget)):
+            if self._cursorsDockWidget_enabled_:
+                self.cursorsDockWidget.show()
+            else:
+                self.cursorsDockWidget.hide()
 
-        if self._cursorsDockWidget_enabled_:
-            self.cursorsDockWidget.show()
-        else:
-            self.cursorsDockWidget.hide()
-
-        self.showCursorsDockWidgetAction.setChecked(self._cursorsDockWidget_enabled_)
+            self.showCursorsDockWidgetAction.setChecked(self._cursorsDockWidget_enabled_)
 
     @property
     def enableAutoRangeAllAxesByDefault(self) -> bool:

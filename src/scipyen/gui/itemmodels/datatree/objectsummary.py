@@ -559,14 +559,21 @@ class ObjectSummary:
 
     @_summarizeObject_.register(list)
     @_summarizeObject_.register(deque)
+    def __summarizeObject__(self, obj: list | deque):  # noqa: F811
+        self.Size.display = f"{len(obj)}"
+        self.Icon = getIcon("format-list-ordered", "object-group")
+        if len(obj) and all(isinstance(v, (numbers.Number, np.integer, np.floating, np.complexfloating)) for v in obj):
+            self.Minimum.display = f"{min(obj)}"
+            self.Maximum.display = f"{max(obj)}"
+
     @_summarizeObject_.register(set)
     @_summarizeObject_.register(frozenset)
-    def __summarizeObject__(self, obj: list | collections.deque | set | frozenset):  # noqa: F811
+    def __summarizeObject__(self, obj: set | frozenset):  # noqa: F811
         self.Size.display = f"{len(obj)}"
-        self.Icon = getIcon("object", "object-group")
+        self.Icon = getIcon("format-list-unordered", "object-group")
         if all(isinstance(v, (numbers.Number, np.integer, np.floating, np.complexfloating)) for v in obj):
-            self.Minimum = f"{min(obj)}"
-            self.Maximum = f"{max(obj)}"
+            self.Minimum.display = f"{min(obj)}"
+            self.Maximum.display = f"{max(obj)}"
 
     @_summarizeObject_.register(dict)
     @_summarizeObject_.register(types.MappingProxyType)
@@ -748,14 +755,14 @@ class ObjectSummary:
         elif isinstance(obj, neo.SpikeTrain):
             selg.Icon = getIcon("tool-measure")
 
-        elif isinstance(obj, neo.Epoch, DataZone):
+        elif isinstance(obj, (neo.Epoch, DataZone)):
             self.Icon = getIcon("timeline-use-zone-on")
 
         elif isinstance(obj, Interval):
             desc = strutils.pluralize('subinterval', len(obj))
             self.Name.tooltip += f" with {desc}"
 
-        elif isinstance(obj, neo.Event, TriggerEvent, DataMark):
+        elif isinstance(obj, (neo.Event, TriggerEvent, DataMark)):
             self.Icon = getIcon("mark-location")
 
         else:

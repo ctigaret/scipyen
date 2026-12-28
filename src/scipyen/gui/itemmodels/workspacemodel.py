@@ -1419,11 +1419,11 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         # NOTE: 2023-09-16 18:31:13
         # block self from emitting itemChanged (triggered whenever some item has
         # changed), to prevent symbol mangling in the workspace
-        signalBlocker = QtCore.QSignalBlocker(self) # noqa
+        with qtutils.SignalBlocker(self):
+            item.setToolTip(ttip)
+            item.setStatusTip(tooltip)
+            item.setWhatsThis(tooltip)
 
-        item.setToolTip(ttip)
-        item.setStatusTip(tooltip)
-        item.setWhatsThis(tooltip)
 
     def _generateModelItemForObject_(self, propdict: dict,
                                      # icon: QtGui.QIcon | None = None,

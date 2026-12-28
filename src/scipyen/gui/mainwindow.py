@@ -1683,7 +1683,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         self._navigateToRecentFileDir_ = val is True
 
         with qtutils.SignalBlocker(self.actionOpeningARecentFileNavigatesToItsDirectory):
-            # sigBlock = QtCore.QSignalBlocker(self.actionOpeningARecentFileNavigatesToItsDirectory)
             self.actionOpeningARecentFileNavigatesToItsDirectory.setChecked(self._navigateToRecentFileDir_ is True)
 
         if self._navigateToRecentFileDir_:
@@ -1701,7 +1700,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     def navigateToDroppedFileDirectory(self, val: bool):
         self._navigateToDroppedFileDir_ = val is True
         with qtutils.SignalBlocker(self.actionSynchronize_working_directory_when_opening_a_dropped_file):
-            # sigBlock = QtCore.QSignalBlocker(self.actionSynchronize_working_directory_when_opening_a_dropped_file)
             self.actionSynchronize_working_directory_when_opening_a_dropped_file.setChecked(self._navigateToDroppedFileDir_ is True)
 
     @property
@@ -1716,7 +1714,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             self.console.shellAutomagic = self._shell_automagics
 
         with qtutils.SignalBlocker(self.actionUseShellAutomagic):
-            # signalBlock = QtCore.QSignalBlocker(self.actionUseShellAutomagic)
             self.actionUseShellAutomagic.setChecked(self.console.shellAutomagic)
 
     @Slot(bool)
@@ -1734,7 +1731,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         self.fileSystemModel.setNameFilterDisables(not self._fileNamesFiltersHides_)
 
         with qtutils.SignalBlocker((self.actionHide_Filtered_out_File_Names, self.hideFilteredOutnamesToolButton)):
-            # sigBlock = [QtCore.QSignalBlocker(w) for w in (self.actionHide_Filtered_out_File_Names, self.hideFilteredOutnamesToolButton)]
             self.actionHide_Filtered_out_File_Names.setChecked(self._fileNamesFiltersHides_)
             self.hideFilteredOutnamesToolButton.setChecked(self._fileNamesFiltersHides_)
 
@@ -1753,7 +1749,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         self.navigator.newLook = self._newNavigatorLook_
 
         with qtutils.SignalBlocker(self.actionUse_New_Navigator_Look):
-            # signalBlocker = QtCore.QSignalBlocker(self.actionUse_New_Navigator_Look)
             self.actionUse_New_Navigator_Look.setChecked(self.navigator.newLook)
 
     @Slot(bool)
@@ -2044,7 +2039,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
     @Slot(QAction)
     def _slot_setToolBarIconSize(self, val:QAction):
-        # signalBlocker = QtCore.QSignalBlocker(self.toolBarIconSizeActionGroup)
         if val == self.defaultToolBarIconSizeAction:
             self.toolBarIconSize = self._defaultTbIconSize
         elif val == self.smallToolBarIconSizeAction:
@@ -5940,64 +5934,61 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         item_text = item.text()
         item_column = item.column()
         # print(f"{print_styled(f'{self.__class__.__name__}.slot_variableItemNameChanged(item: {item_data} with text: \'{item_text}\' in column {item_column})', color='green')}")
-        signalBlockers = [QtCore.QSignalBlocker(self.workspaceView),
-                          QtCore.QSignalBlocker(self.workspaceModel),
-                          QtCore.QSignalBlocker(self.workspaceView.selectionModel())]
+        with qtutils.SignalBlocker((self.workspaceView, self.workspaceModel, self.workspaceView.selectionModel())):
+            if item.column() > 0:
+                # only accept changes in the first (0th) column which contains
+                # the variable name
+                return
 
-        if item.column() > 0:
-            # only accept changes in the first (0th) column which contains
-            # the variable name
-            return
+            originalVarName = self.getCurrentVarName()
+            newVarName = item_text # item.text()
 
-        originalVarName = self.getCurrentVarName()
-        newVarName = item_text # item.text()
+            # print(f"{print_styled(f'\n\toriginalVarname: {originalVarName}\n\tnewVarName: {newVarName}', color='green')}")
+            # this is the new text (i.e. AFTER name change)
+            if originalVarName is None:
+                return
 
-        # print(f"{print_styled(f'\n\toriginalVarname: {originalVarName}\n\tnewVarName: {newVarName}', color='green')}")
-        # this is the new text (i.e. AFTER name change)
-        if originalVarName is None:
-            return
+            if len(originalVarName.strip()) == 0:
+                return
 
-        if len(originalVarName.strip()) == 0:
-            return
+            if originalVarName == newVarName:
+                return
 
-        if originalVarName == newVarName:
-            return
+            obj = self.workspace[originalVarName]
 
-        obj = self.workspace[originalVarName]
+            varType = type(obj)
 
-        varType = type(obj)
+            if isinstance(varType, (scipyenviewer.ScipyenViewer, QtWidgets.QWidget)):
+                start_counter = 0
+            else:
+                start_counter = 1
 
-        if isinstance(varType, (scipyenviewer.ScipyenViewer, QtWidgets.QWidget)):
-            start_counter = 0
-        else:
-            start_counter = 1
+            varNames = list(self.workspace.keys())
 
-        varNames = list(self.workspace.keys())
+            if newVarName in self.workspace:
+                obj_ = self.workspace[newVarName] # what for ?!?
 
-        if newVarName in self.workspace:
-            obj_ = self.workspace[newVarName] # what for ?!?
-
-        if len(newVarName.strip()) == 0:  # prevent accidental deletion
-            self.workspaceModel.itemChanged.disconnect(self.slot_variableItemNameChanged)
-            item.setText(originalVarName)
-            self.currentVarItem = item
-            self.currentVarItemName = originalVarName
-            self.workspaceModel.itemChanged.connect(self.slot_variableItemNameChanged)
-            return
-
-        if newVarName != originalVarName:
-            if any(s in self.workspace for s in (originalVarName, newVarName)):
-                data = self.workspace.pop(originalVarName, None)
-                newVarName, ctr = validate_varname(
-                    newVarName, self.workspace, start_counter=1)
-                self.workspace[newVarName] = obj
-                if isinstance(obj, (scipyenviewer.ScipyenViewer, QtWidgets.QWidget)):
-                    obj.winTitle = newVarName
-                item.setText(newVarName)
-                self.workspaceModel.update()
+            if len(newVarName.strip()) == 0:  # prevent accidental deletion
+                self.workspaceModel.itemChanged.disconnect(self.slot_variableItemNameChanged)
+                item.setText(originalVarName)
                 self.currentVarItem = item
-                self.currentVarItemName = newVarName
-                self.workspaceView.sortByColumn(0, QtCore.Qt.AscendingOrder)
+                self.currentVarItemName = originalVarName
+                self.workspaceModel.itemChanged.connect(self.slot_variableItemNameChanged)
+                return
+
+            if newVarName != originalVarName:
+                if any(s in self.workspace for s in (originalVarName, newVarName)):
+                    data = self.workspace.pop(originalVarName, None)
+                    newVarName, ctr = validate_varname(
+                        newVarName, self.workspace, start_counter=1)
+                    self.workspace[newVarName] = obj
+                    if isinstance(obj, (scipyenviewer.ScipyenViewer, QtWidgets.QWidget)):
+                        obj.winTitle = newVarName
+                    item.setText(newVarName)
+                    self.workspaceModel.update()
+                    self.currentVarItem = item
+                    self.currentVarItemName = newVarName
+                    self.workspaceView.sortByColumn(0, QtCore.Qt.AscendingOrder)
 
     @Slot()
     @safewrapper
@@ -8321,46 +8312,26 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         self.commandHistoryFinderComboBox.removeItem(currentNdx)
         self.commandHistoryFinderComboBox.lineEdit().setClearButtonEnabled(True)
 
-    # @Slot()
-    # @safewrapper
-    # def slot_removeDirFromHistory(self):
-    #     signalBlocker = QtCore.QSignalBlocker(self.navigator)
-    #     currentNdx = self.navigator.currentIndex()
-    #     dirTxt = self.navigator.itemText(currentNdx)
-    #     if dirTxt in self.recentDirectories:
-    #         self.recentDirectories.remove(dirTxt)
-    #
-    #     self.navigator.removeItem(currentNdx)
-    #     self.navigator.lineEdit().setClearButtonEnabled(True)
-
-    # @Slot()
-    # @safewrapper
-    # def slot_clearRecentDirList(self):
-    #     signalBlocker = QtCore.QSignalBlocker(self.navigator)
-    #     self._clearRecentDirectories_()
-    #     self.navigator.clear()
-
     @Slot()
     @safewrapper
     def slot_removeFileFilterFromHistory(self):
         currentNdx = self.fileSystemFilter.currentIndex()
         filterTxt = self.fileSystemFilter.itemText(currentNdx)
 
-        signalBlocker = QtCore.QSignalBlocker(self.fileSystemFilter)
+        with qtutils.SignalBlocker(self.fileSystemFilter):
+            if filterTxt in self.fileSystemFilterHistory:
+                self.fileSystemFilterHistory.remove(filterTxt)
 
-        if filterTxt in self.fileSystemFilterHistory:
-            self.fileSystemFilterHistory.remove(filterTxt)
-
-        self.fileSystemFilter.removeItem(currentNdx)
-        self.fileSystemFilter.lineEdit().setClearButtonEnabled(True)
+            self.fileSystemFilter.removeItem(currentNdx)
+            self.fileSystemFilter.lineEdit().setClearButtonEnabled(True)
 
     @Slot()
     @safewrapper
     def slot_clearFileFilterHistory(self):
-        signalBlocker = QtCore.QSignalBlocker(self.fileSystemFilter)
-        self.fileSystemFilterHistory.clear()
-        self.fileSystemFilter.clear()
-        self.fileSystemFilter.lineEdit().setClearButtonEnabled(True)
+        with qtutils.SignalBlocker(self.fileSystemFilter):
+            self.fileSystemFilterHistory.clear()
+            self.fileSystemFilter.clear()
+            self.fileSystemFilter.lineEdit().setClearButtonEnabled(True)
 
     @Slot(str)
     @safewrapper
@@ -10056,9 +10027,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     def _slot_ext_krn_disconnected(self, cdict):
         # print("mainWindow: _slot_ext_krn_disconnected %s" % cdict)
         with qtutils.SignalBlocker(self.external_console.window):
-            self.workspaceModel.removeForeignNamespace(conndict)
-        # signalBlocker = QtCore.QSignalBlocker(self.external_console.window)
-        # self.workspaceModel.removeForeignNamespace(cdict)
+            self.workspaceModel.removeForeignNamespace(cdict)
 
     @Slot(dict)
     @safewrapper
@@ -10066,7 +10035,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         print("mainWindow: _slot_ext_krn_stop %s" % conndict)
         with qtutils.SignalBlocker(self.external_console.window):
             self.workspaceModel.removeForeignNamespace(conndict)
-            # signalBlocker = QtCore.QSignalBlocker(self.external_console.window)
 
     @Slot(dict)
     @safewrapper
@@ -10076,10 +10044,9 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         ns_name = conndict["name"]
 
-        signalBlocker = QtCore.QSignalBlocker(self.external_console.window)
-
-        self.external_console.execute(
-            cmd_foreign_shell_ns_listing(namespace=ns_name))
+        with qtutils.SignalBlocker(self.external_console.window):
+            self.external_console.execute(
+                cmd_foreign_shell_ns_listing(namespace=ns_name))
 
     @safewrapper
     def _import_python_module_file_(self, fileName):

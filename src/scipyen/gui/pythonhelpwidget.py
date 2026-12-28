@@ -82,6 +82,7 @@ from core import prog, qtutils
 from core.prog import safewrapper, safeguiwrapper, scipywarn
 from core.sysutils import adapt_ui_path
 from core import strutils
+from core import qtutils
 from helpsystem import helputils
 from gui.workspacegui import WorkspaceGuiMixin
 from gui import guiutils
@@ -365,27 +366,27 @@ class PythonHelpWidget(QtWidgets.QWidget, Ui_PythonHelpWidget, WorkspaceGuiMixin
     def _slot_removeCurrentQuery(self):
         index = self.queryComboBox.currentIndex()
         query = self.queryComboBox.itemText(index)
-        signalBlocker = QtCore.QSignalBlocker(self.queryComboBox)
-        self.queryComboBox.removeItem(index)
-        self._lastQuery_ = None
-        cquery = self._cache_.pop(query, None)
-        if isinstance(cquery, dict) and isinstance(cquery.get("imgdir", None), TemporaryDirectory):
-            cquery["imgdir"].cleanup()
-        if self.queryComboBox.count() > 0:
-            self._slot_processQueryNdx(self.queryComboBox.currentIndex())
+        with qtutils.SignalBlocker(self.queryComboBox):
+            self.queryComboBox.removeItem(index)
+            self._lastQuery_ = None
+            cquery = self._cache_.pop(query, None)
+            if isinstance(cquery, dict) and isinstance(cquery.get("imgdir", None), TemporaryDirectory):
+                cquery["imgdir"].cleanup()
+            if self.queryComboBox.count() > 0:
+                self._slot_processQueryNdx(self.queryComboBox.currentIndex())
         
     @Slot()
     def _slot_clearQueryHistory(self):
-        signalBlocker = QtCore.QSignalBlocker(self.queryComboBox)
-        self.queryComboBox.clear()
-        self._lastQuery_ = None
-        for q in self._cache_:
-            if (isinstance(q, dict)
-                and isinstance(q.get("imgdir", None),
-                               TemporaryDirectory)):
-                q["imgdir"].cleanup()
-                
-        self._cache_.clear()
+        with qtutils.SignalBlocker(self.queryComboBox):
+            self.queryComboBox.clear()
+            self._lastQuery_ = None
+            for q in self._cache_:
+                if (isinstance(q, dict)
+                    and isinstance(q.get("imgdir", None),
+                                TemporaryDirectory)):
+                    q["imgdir"].cleanup()
+
+            self._cache_.clear()
         
     @Slot(str)
     def _slot_displayMessage(self, txt:str):

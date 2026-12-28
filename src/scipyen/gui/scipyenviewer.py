@@ -1360,9 +1360,7 @@ class ScipyenFrameViewer(ScipyenViewer):
             blocked_signal_emitters.append(self._frames_spinBoxSlider_)
 
         if len(blocked_signal_emitters):
-            with SignalBlocker((w for w in blocked_signal_emitters)):
-            # signalBlockers = [QtCore.QSignalBlocker(w) for w in blocked_signal_emitters] # noqa
-
+            with SignalBlocker(w for w in blocked_signal_emitters):
                 if isinstance(self._frames_slider_, QtWidgets.QSlider):
                     self._frames_slider_.setValue(value)
 

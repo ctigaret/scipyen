@@ -1071,9 +1071,6 @@ class GraphicsImageViewerWidget(QtWidgets.QWidget, Ui_GraphicsImageViewerWidget)
     def slot_newROIConstructed(self, roiType, roiName):
         sender = self.sender()
         
-        # see NOTE: 2018-09-25 23:06:55
-        #sigBlock = QtCore.QSignalBlocker(sender)
-        
         if roiType & pgui.PlanarGraphicsType.point:
             rTypeStr = "p"
             

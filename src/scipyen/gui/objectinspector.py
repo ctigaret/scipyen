@@ -620,26 +620,6 @@ class ObjectInspector(ScipyenViewer):
     def slot_refreshDataDisplay(self):
         self._populateTreeView_()
         self._slot_update_title()
-        # worker = WorkerThread(self, self._populateTreeView_)
-        # worker.signals.signal_Finished.connect(self._slot_treeViewPopulated)
-        # worker.run()
-
-
-    # @property
-    # def alwaysSortRows(self) -> bool:
-    #     return self._alwaysSortRows_
-    #
-    # @markConfigurable("AlwaysSortRows", trait_notifier = True)
-    # @alwaysSortRows.setter
-    # def alwaysSortRows(self, val: bool):
-    #     if self._alwaysSortRows_ != val:
-    #         self._alwaysSortRows_ = val is True
-    #         sigBlock = QtCore.QSignalBlocker(self.alwaysSortAction)
-    #         self.alwaysSortAction.setChecked(self._alwaysSortRows_)
-    #         if self._alwaysSortRows_ != self.model.sortedRows:
-    #             self.model.sortedRows = self._alwaysSortRows_
-            # if self.model.modelData is not None:
-            #     self.slot_refreshDataDisplay()
 
     @property
     def showInlineTables(self) -> bool:

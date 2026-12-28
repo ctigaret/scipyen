@@ -907,7 +907,6 @@ class SignalCursor(QtCore.QObject):
     @Slot(tuple)
     @safewrapper
     def slot_linkedPositionChanged(self, pos):
-        # signalBlockers = [QtCore.QSignalBlocker(c) for c in self._linked_cursors_]
         with qtutils.SignalBlocker(tuple(self._linked_cursors_)):
             self.x = pos[0]
             self.y = pos[1]

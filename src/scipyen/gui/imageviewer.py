@@ -461,18 +461,6 @@ class AxesCalibrationDialog(QtWidgets.QDialog, Ui_AxesCalibrationDialog):
         else:
             self.axisInfoLabel.setText("Axis key: %s, type: %s, length: %d" % (self.selectedAxisInfo.key, axisTypeName(self.selectedAxisInfo), self.arrayshape[self.selectedAxisIndex]))
             
-        # sigBlock = list(map(lambda w: QtCore.QSignalBlocker(w), (self.axisUnitSelectionWidget,
-        #                                                          self.axisOriginSpinBox,
-        #                                                          self.axisResolutionSpinBox,
-        #                                                          self.axisSampleDistanceSpinBox,
-        #                                                          self.axisCalibratedDistanceSpinBox,
-        #                                                          self.axisResolutionRadioButton,
-        #                                                          self.axisSampleDistanceRadioButton,
-        #                                                          self.axisCalibratedDistanceRadioButton,
-        #                                                          self.axisDescriptionEdit.
-        #                                                          self.channelUnitSelectionWidget,
-        #                                                          self.channelOriginSpinBox,
-        #                                                          self.channelCalibrationFunctionTextEdit)))
         with qtutils.SignalBlocker((self.axisUnitSelectionWidget,
                                     self.axisOriginSpinBox,
                                     self.axisResolutionSpinBox,
@@ -534,7 +522,6 @@ class AxesCalibrationDialog(QtWidgets.QDialog, Ui_AxesCalibrationDialog):
         self.selectedAxisIndex = value
         self.selectedAxisInfo = self.axistags[self.selectedAxisIndex]
         if self.selectedAxisInfo.typeFlags & vigra.AxisType.Channels and "c" in self.calibration:
-            # sigBlock = QtCore.QSignalBlocker(self.channelIndexSpinBox)
             with qtutils.SignalBlocker(self.channelIndexSpinBox):
                 self.channelIndexSpinBox.setMaximum(len(self.calibration["c"].channels)-1)
                 self.channelIndexSpinBox.setEnabled(True)
@@ -1070,9 +1057,6 @@ class ImageViewer(ScipyenFrameViewer, Ui_ImageViewerWindow):
         # cleaner than manually docinenctign and re-connecting
         # and also exception-safe
         
-        # signalBlockers = [QtCore.QSignalBlocker(widget) for widget in \
-        #     (self.framesQSpinBox, self.framesQSlider)]
-
         with qtutils.SignalBlocker((self.framesQSpinBox, self.framesQSlider)):
             self.framesQSpinBox.setValue(val)
             self.framesQSlider.setValue(val)
@@ -3380,9 +3364,8 @@ class ImageViewer(ScipyenFrameViewer, Ui_ImageViewerWindow):
                 raise ValueError("channel_index must be in the semi-open interval [0, %d); got %s instead" % (self._data_.channels, channel_index))
             
         # see NOTE: 2018-09-25 23:06:55
-        sigBlock = QtCore.QSignalBlocker(self.showAllChannelsAction)
-        
-        self.showAllChannelsAction.setChecked(False)
+        with qtutils.SignalBlocker(self.showAllChannelsAction):
+            self.showAllChannelsAction.setChecked(False)
         
         self.displayFrame(channel_index)
         self._displayedChannel_ = channel_index
@@ -3396,8 +3379,6 @@ class ImageViewer(ScipyenFrameViewer, Ui_ImageViewerWindow):
         return self._displayedChannel_
         
     def displayAllChannels(self):
-        # see NOTE: 2018-09-25 23:06:55
-        # signalBlockers = [QtCore.QSignalBlocker(widget) for widget in self.displayIndividualChannelActions]
         with qtutils.SignalBlocker(tuple(self.displayIndividualChannelActions)):
             for action in self.displayIndividualChannelActions:
                 action.setChecked(False)
@@ -3620,10 +3601,8 @@ class ImageViewer(ScipyenFrameViewer, Ui_ImageViewerWindow):
         self._yScaleBarTextItem_         = None
         
         # see NOTE: 2018-09-25 23:06:55
-        sigBlock = QtCore.QSignalBlocker(self.displayScaleBarAction)
-        #self.displayScaleBarAction.toggled[bool].disconnect(self.slot_displayScaleBar)
-        self.displayScaleBarAction.setChecked(False)
-        #self.displayScaleBarAction.toggled[bool].connect(self.slot_displayScaleBar)
+        with qtutils.SignalBlocker(self.displayScaleBarAction):
+            self.displayScaleBarAction.setChecked(False)
         
         if self._colorBar is not None:
             self.viewerWidget.scene.removeItem(self._colorBar)

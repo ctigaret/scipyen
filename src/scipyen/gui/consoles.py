@@ -4291,13 +4291,12 @@ class ScipyenConsole(QtWidgets.QMainWindow, WorkspaceGuiMixin):
     @markConfigurable("UseInlineMatplotlib")
     @mpl_inline.setter
     def mpl_inline(self, val:bool):
-        sigBlock = QtCore.QSignalBlocker(self.set_useInlineMatplotlibAction)
         if val == True:
             mpl.use("inline")
         else:
             mpl.use("qtagg")
-
-        self.set_useInlineMatplotlibAction.setChecked(mpl.get_backend() == "inline")
+        with qtutils.SignalBlocker(self.set_useInlineMatplotlibAction):
+            self.set_useInlineMatplotlibAction.setChecked(mpl.get_backend() == "inline")
 
     @property
     def stdout(self):
@@ -4311,8 +4310,8 @@ class ScipyenConsole(QtWidgets.QMainWindow, WorkspaceGuiMixin):
     @shellAutomagic.setter
     def shellAutomagic(self, val:bool):
         self.shell.magics_manager.auto_magic = val == True
-        signalBlockers = [QtCore.QSignalBlocker(self.set_useAutomagicAction)]
-        self.set_useAutomagicAction.setChecked(self.shell.magics_manager.auto_magic)
+        with qtutils.SignalBlocker((self.set_useAutomagicAction):
+            self.set_useAutomagicAction.setChecked(self.shell.magics_manager.auto_magic)
         if self.scipyenWindow:
             if self.scipyenWindow.shellAutomagic != self.shell.magics_manager.auto_magic:
                 self.scipyenWindow.shellAutomagic = self.shell.magics_manager.auto_magic

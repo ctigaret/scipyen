@@ -69,7 +69,7 @@ else:
     
 from core.prog import safewrapper
 from core.utilities import reverse_mapping_lookup
-from core.qtutils import qVariant #, QVariantType, fromQVariant)
+                from core.qtutils import (qVariant, SignalBlocker) #, QVariantType, fromQVariant)
 
 from gui.painting_shared import (standardPalette, standardPaletteDict, svgPalette,
                               getPalette, paletteQColor, qcolor,
@@ -185,8 +185,8 @@ class ColorPushButton(QtWidgets.QPushButton):
     @Slot(QtGui.QColor)
     def slot_setColor(self, value):
         if isinstance(value, QtGui.QColor) and value.isValid():
-            sigblock = QtCore.QSignalBlocker(self)
-            self.color = value
+            with SignalBlocker(self):
+                self.color = value
     
     @safewrapper
     def paintEvent(self, ev:QtGui.QPaintEvent):
@@ -593,9 +593,9 @@ class ColorComboBox(QtWidgets.QComboBox):
     @Slot(QtGui.QColor)
     def slot_setColor(self, value:QtGui.QColor):
         if isinstance(value, QtGui.QColor) and value.isValid():
-            sigblock = QtCore.QSignalBlocker(self)
-            self._setCustomColor(value)
-            self.update()
+            with SignalBlocker(self):
+                self._setCustomColor(value)
+                self.update()
     
     @Slot(int)
     @safewrapper
@@ -818,9 +818,9 @@ class ColorSelectionWidget(QtWidgets.QWidget):
             
         # NOTE: required when self._color is None
         if not self._color:
-            sigblock = QtCore.QSignalBlocker(self._colorPushButton)
-            self._colorPushButton.color = self._colorComboBox.color
-            self._color = self._colorComboBox.color
+            with Signalblocker(self._colorPushButton):
+                self._colorPushButton.color = self._colorComboBox.color
+                self._color = self._colorComboBox.color
 
         self._colorComboBox.activated.connect(self.slot_setColor)
         self._colorPushButton.changedColor.connect(self.slot_setColor)
@@ -840,12 +840,12 @@ class ColorSelectionWidget(QtWidgets.QWidget):
             self._color = color
             n,c = get_name_color(self._color)
             #print(f"ColorSelectionWidget color.setter {n}, {c}")
-            sigblock = QtCore.QSignalBlocker(self._colorPushButton)
-            if self.sender() is self._colorComboBox:
-                self._colorPushButton.color = color
-            else:
-                self._colorComboBox._setCustomColor(color)
-            self.colorChanged.emit(self._color)
+            with SignalBlocker(self._colorPushButton):
+                if self.sender() is self._colorComboBox:
+                    self._colorPushButton.color = color
+                else:
+                    self._colorComboBox._setCustomColor(color)
+                self.colorChanged.emit(self._color)
             
     @property
     def palette(self):
