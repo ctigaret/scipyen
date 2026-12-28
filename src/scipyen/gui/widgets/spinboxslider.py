@@ -190,7 +190,7 @@ class SpinBoxSlider(QtWidgets.QWidget, Ui_SpinBoxSlider):
             raise TypeError(f"Expecting a range; instead, got {type(value).__name__}")
         self._range_ = value
         # avoid ∞ recursion
-        with qtutils.Signalblocker((self, self.framesQSpinBox, self.framesQSlider)):
+        with qtutils.SignalBlocker((self, self.framesQSpinBox, self.framesQSlider)):
             if len(self._range_):
                 mn = min(self._range_)
                 mx = max(self._range_)
