@@ -476,26 +476,41 @@
    <addaction name="actionRemove_All_Epochs"/>
   </widget>
   <action name="actionClose">
+   <property name="icon">
+    <iconset theme="dialog-close"/>
+   </property>
    <property name="text">
     <string>&amp;Close</string>
    </property>
   </action>
   <action name="actionColorMap">
+   <property name="icon">
+    <iconset theme="adjustrgb"/>
+   </property>
    <property name="text">
     <string>&amp;Color Map</string>
    </property>
   </action>
   <action name="actionImageScale">
+   <property name="icon">
+    <iconset theme="transform-scale"/>
+   </property>
    <property name="text">
     <string>&amp;Image Scale</string>
    </property>
   </action>
   <action name="actionImageGamma">
+   <property name="icon">
+    <iconset theme="configure"/>
+   </property>
    <property name="text">
     <string>Image &amp;Gamma</string>
    </property>
   </action>
   <action name="actionOpen">
+   <property name="icon">
+    <iconset theme="document-open"/>
+   </property>
    <property name="text">
     <string>&amp;Open</string>
    </property>
@@ -545,16 +560,25 @@
    </property>
   </action>
   <action name="actionSVG">
+   <property name="icon">
+    <iconset theme="document-export"/>
+   </property>
    <property name="text">
     <string>&amp;SVG</string>
    </property>
   </action>
   <action name="actionTIFF">
+   <property name="icon">
+    <iconset theme="document-export"/>
+   </property>
    <property name="text">
     <string>&amp;TIFF</string>
    </property>
   </action>
   <action name="actionPNG">
+   <property name="icon">
+    <iconset theme="document-export"/>
+   </property>
    <property name="text">
     <string>&amp;PNG</string>
    </property>
@@ -582,6 +606,9 @@
    </property>
   </action>
   <action name="actionData_to_workspace">
+   <property name="icon">
+    <iconset theme="document-export"/>
+   </property>
    <property name="text">
     <string>Data to workspace</string>
    </property>
@@ -631,96 +658,153 @@
    </property>
   </action>
   <action name="addVerticalCursorAction">
+   <property name="icon">
+    <iconset theme="escape-direction-vertical"/>
+   </property>
    <property name="text">
     <string>Vertical</string>
    </property>
   </action>
   <action name="addHorizontalCursorAction">
+   <property name="icon">
+    <iconset theme="escape-direction-horizontal"/>
+   </property>
    <property name="text">
     <string>Horizontal</string>
    </property>
   </action>
   <action name="addMultiAxisVCursorAction">
+   <property name="icon">
+    <iconset theme="escape-direction-vertical"/>
+   </property>
    <property name="text">
     <string>Vertical</string>
    </property>
   </action>
   <action name="addMultiAxisCCursorAction">
+   <property name="icon">
+    <iconset theme="escape-direction-all"/>
+   </property>
    <property name="text">
     <string>Crosshair</string>
    </property>
   </action>
   <action name="addDynamicMultiAxisVCursorAction">
+   <property name="icon">
+    <iconset theme="escape-direction-vertical"/>
+   </property>
    <property name="text">
     <string>Dynamic Vertical</string>
    </property>
   </action>
   <action name="addDynamicMultiAxisCCursorAction">
+   <property name="icon">
+    <iconset theme="escape-direction-all"/>
+   </property>
    <property name="text">
     <string>Dynamic Crosshair</string>
    </property>
   </action>
   <action name="addCrosshairCursorAction">
+   <property name="icon">
+    <iconset theme="escape-direction-all"/>
+   </property>
    <property name="text">
     <string>Crosshair</string>
    </property>
   </action>
   <action name="addDynamicVerticalCursorAction">
+   <property name="icon">
+    <iconset theme="escape-direction-vertical"/>
+   </property>
    <property name="text">
     <string>Dynamic Vertical</string>
    </property>
   </action>
   <action name="addDynamicHorizontalCursorAction">
+   <property name="icon">
+    <iconset theme="escape-direction-horizontal"/>
+   </property>
    <property name="text">
     <string>Dynamic Horizontal</string>
    </property>
   </action>
   <action name="addDynamicCrosshairCursorAction">
+   <property name="icon">
+    <iconset theme="escape-direction-all"/>
+   </property>
    <property name="text">
     <string>Dynamic Crosshair</string>
    </property>
   </action>
   <action name="editAnyCursorAction">
+   <property name="icon">
+    <iconset theme="composition"/>
+   </property>
    <property name="text">
     <string>Choose...</string>
    </property>
   </action>
   <action name="editCursorAction">
+   <property name="icon">
+    <iconset theme="composition"/>
+   </property>
    <property name="text">
     <string>Selected...</string>
    </property>
   </action>
   <action name="removeCursorAction">
+   <property name="icon">
+    <iconset theme="remove"/>
+   </property>
    <property name="text">
     <string>Remove A Cursor...</string>
    </property>
   </action>
   <action name="removeSelectedCursorAction">
+   <property name="icon">
+    <iconset theme="remove"/>
+   </property>
    <property name="text">
     <string>Remove Selected Cursor</string>
    </property>
   </action>
   <action name="removeAllCursorsAction">
+   <property name="icon">
+    <iconset theme="remove"/>
+   </property>
    <property name="text">
     <string>Remove All Cursors</string>
    </property>
   </action>
   <action name="verticalCursorColorsAction">
+   <property name="icon">
+    <iconset theme="adjustrgb"/>
+   </property>
    <property name="text">
     <string>Vertical  Cursor Colors</string>
    </property>
   </action>
   <action name="horizontalCursorColorsAction">
+   <property name="icon">
+    <iconset theme="adjustrgb"/>
+   </property>
    <property name="text">
     <string>Horizontal Cursor Colors</string>
    </property>
   </action>
   <action name="crosshairCursorColorsAction">
+   <property name="icon">
+    <iconset theme="adjustrgb"/>
+   </property>
    <property name="text">
     <string>Crosshair Cursor Colors</string>
    </property>
   </action>
   <action name="cursorHoverColorAction">
+   <property name="icon">
+    <iconset theme="adjustrgb"/>
+   </property>
    <property name="text">
     <string>Cursor Hover Color</string>
    </property>
@@ -845,6 +929,9 @@
    <property name="enabled">
     <bool>true</bool>
    </property>
+   <property name="icon">
+    <iconset theme="object-width"/>
+   </property>
    <property name="text">
     <string>Multi-axes...</string>
    </property>
@@ -893,6 +980,9 @@
    <property name="checked">
     <bool>true</bool>
    </property>
+   <property name="icon">
+    <iconset theme="tools"/>
+   </property>
    <property name="text">
     <string>Main Toolbar</string>
    </property>
@@ -903,6 +993,9 @@
    </property>
    <property name="checked">
     <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset theme="compass"/>
    </property>
    <property name="text">
     <string>Frame Navigator</string>
@@ -915,11 +1008,17 @@
    <property name="checked">
     <bool>true</bool>
    </property>
+   <property name="icon">
+    <iconset theme="view-list-details"/>
+   </property>
    <property name="text">
     <string>Signal Selectors</string>
    </property>
   </action>
   <action name="actionVertical_cursor_series">
+   <property name="icon">
+    <iconset theme="guides"/>
+   </property>
    <property name="text">
     <string>Vertical cursor series</string>
    </property>
@@ -933,16 +1032,25 @@
    </property>
   </action>
   <action name="actionExportVerticalCursorData">
+   <property name="icon">
+    <iconset theme="document-export"/>
+   </property>
    <property name="text">
     <string>Vertical</string>
    </property>
   </action>
   <action name="actionExportHorizontalCursorData">
+   <property name="icon">
+    <iconset theme="document-export"/>
+   </property>
    <property name="text">
     <string>Horizontal</string>
    </property>
   </action>
   <action name="actionExportCrosshairCursorData">
+   <property name="icon">
+    <iconset theme="document-export"/>
+   </property>
    <property name="text">
     <string>Crosshair</string>
    </property>
@@ -951,6 +1059,9 @@
    <property name="checkable">
     <bool>true</bool>
    </property>
+   <property name="icon">
+    <iconset theme="tools"/>
+   </property>
    <property name="text">
     <string>Cursors Toolbar</string>
    </property>
@@ -958,6 +1069,9 @@
   <action name="actionViewTriggers_Toolbar">
    <property name="checkable">
     <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset theme="tools"/>
    </property>
    <property name="text">
     <string>Triggers Toolbar</string>
@@ -993,6 +1107,9 @@
   <action name="actionViewEpochs_Toolbar">
    <property name="checkable">
     <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset theme="timeline-use-zone-on"/>
    </property>
    <property name="text">
     <string>Epochs Toolbar</string>

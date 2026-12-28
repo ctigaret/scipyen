@@ -6,8 +6,8 @@
 # from __future__ import print_function
 
 # import warnings
-import builtins # noqa: I001
-import collections
+# import builtins
+import collections  # noqa: I001
 import collections.abc
 import contextlib
 import dataclasses
@@ -16,25 +16,25 @@ import decimal
 import dis
 import enum
 import fractions
-import functools
+# import functools
 import inspect
-import itertools
+# import itertools
 import numbers
 import math # noqa
-import operator
-import os # noqa
+# import operator
+import os
 import pathlib
 import pkgutil
 import pprint
 import traceback
 import types
 import typing
-from functools import (singledispatch, singledispatchmethod)
+from functools import singledispatchmethod
 from collections import deque, UserDict, OrderedDict
 from dataclasses import MISSING
-from inspect import (getmro, ismodule, isclass, isbuiltin, isfunction, # noqa: I001
-                     isgeneratorfunction, iscoroutinefunction,
-                     iscoroutine, isawaitable, isasyncgenfunction, # noqa: I001
+from inspect import (getmro, ismodule, isclass, isbuiltin, isfunction, # noqa: F401
+                     isgenerator, isgeneratorfunction, iscoroutinefunction,
+                     iscoroutine, isawaitable, isasyncgenfunction,
                      isasyncgen, istraceback, isframe,
                      isabstract, ismethoddescriptor, isdatadescriptor,
                      isgetsetdescriptor, ismemberdescriptor,
@@ -75,7 +75,7 @@ try:
     import MetaArray as ma
     HAS_METAARRAY = True
 
-except: # noqa: E722,S110
+except: # noqa: E722
     HAS_METAARRAY = False
 
 HAS_MESHIO = False
@@ -84,7 +84,7 @@ try:
     import meshio
     HAS_MESHIO = True
 
-except: # noqa: E722,S110
+except: # noqa: E722
     HAS_MESHIO = False
 
 HAS_GRAPHVIZ: bool = False
@@ -96,39 +96,46 @@ try:
 except:   # noqa: E722
     GraphSource: typing.TypeAlias = types.NoneType
 
+# HAS_NEURON: bool = False
+# try:
+#     import neuron
+#     HAS_NEURON = True
+# except:   # noqa: E722
+#     HAS_NEURON = False
 
-import matplotlib as mpl  # noqa: I001,F401
+
+import matplotlib as mpl  # noqa: I001
 import neo
 if neo.__version__ >= '0.13.0':
     from neo.core.objectlist import ObjectList as NeoObjectList
 else:
     NeoObjectList = list # alias for backward compatibility :(
 
-from neo.core.container import Container as NeoContainer  # noqa: I001,F401
-from neo.core.dataobject import DataObject as NeoDataObject  # noqa: F401
+from neo.core.container import Container as NeoContainer  # noqa: I001
+from neo.core.dataobject import DataObject as NeoDataObject
 import numpy as np
 import pandas as pd
 import PIL  # noqa: F401
-from PIL.Image import Image as PILImage  # noqa: F401
+from PIL.Image import Image as PILImage
 import pyqtgraph as pg  # for their own eq operator  # noqa: F401
 import quantities as pq
-import scipy
-import sympy  # noqa: F401
+# import scipy
+import sympy
 # import vigra # imported below, from vigra_patches
 # import meshio # imported above
 from treelib import (Tree, Node)
-from tribool import Tribool  # noqa: F401
+from tribool import Tribool
 import IPython
-from IPython.display import Image as IPImage  # noqa: F401
+from IPython.display import Image as IPImage
 # ### END 3rd party modules
 
 # from core.qtutils import qVariant #, QVariantType #, qVariants, fromQVariant, isQObjectAlive)
 import core.datatypes as datatypes # noqa
-from core.datatypes import (is_namedtuple, TypeEnum, abbreviated_type_names,
+from core.datatypes import (is_namedtuple, TypeEnum, abbreviated_type_names,  # noqa: F401
                             dict_types, dict_typenames,
                             ndarray_type, neo_containernames,
                             sequence_types, sequence_typenames,
-                            set_types, set_typenames, signal_types, is_namedtuple,
+                            set_types, set_typenames, signal_types,
                             UnitTypes, )
 
 from core.prog import (scipywarn, timefunc, processtimefunc, is_hashable)  # noqa
@@ -141,19 +148,19 @@ from core.datasignal import (DataSignal, IrregularlySampledDataSignal) # noqa
 import core.datazone as datazone # noqa
 from core.datazone import (DataZone, Interval)
 from core import xmlutils, strutils # noqa
-from core import scipyen_quantities as scq
+# from core import scipyen_quantities as scq
 from core.utilities import (unique, library_for_module, total_size)  # noqa: F401
 from core.prog import (safewrapper, safeguiwrapper, print_styled, # noqa
                        is_hashable)
 from core.traitcontainers import (DataBag, DataBagTraitsObserver,) # noqa
 from core import scipyendataclasses
-from core.scipyendataclasses import (isDataclass, getField, getFieldOrProperty)
-from core.datatypes import PODS
+from core.scipyendataclasses import isDataclass
+# from core.datatypes import PODS
 from core.vigra_patches import vigra
 from core.strutils import get_int_sfx, is_svg, is_xml, is_html, is_latex, has_unicode # noqa
 
 from ephys import ephys_protocol
-from ephys import ephys_pathways
+# from ephys import ephys_pathways
 
 # print(f"has brain globe: {bgbridge.hasBrainGlobe}")
 
@@ -246,18 +253,27 @@ class ObjectSummary:
 
     @singledispatchmethod
     def _summarizeObject_(self, obj):
-        module_name = obj.__module__ if isinstance(obj, type) else objtype.__module__
+        module_name = obj.__module__ if isinstance(obj, type) else type(obj).__module__
         module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
         fqual = f"module: {module_name}\nlibrary: {module_library}"
 
         if isDataclass(obj):
-            nFields = len(dataclasses.fields(obj))
+            fields = dataclasses.fields(obj)
+            nFields = len(fields)
             fieldsStr = f"{strutils.pluralize('field', nFields)}"
-            info = f"Dataclass object with {nFields} {fieldsStr}"
+            if nFields <= 3:
+                fieldNames = ", ".join([f.name for f in fields])
+            else:
+                if nFields > 5:
+                    fieldNames = "\n".join([f.name for f in fields[:3]] + ["⋮"] + [f.name for f in fields[-2:]])
+                else:
+                    fieldNames = "\n".join([f.name for f in fields])
+            info = f"Dataclass object with {nFields} {fieldsStr}\nFields:\n{fieldNames}"
             tip = f"{type(obj).__name__} (dataclass)"
             self.Type.tooltip = f"Object type: {tip}\n{fqual}"
             self.Size.display = f"{nFields}"
             self.Size.tooltip = f"{nFields} {fieldsStr}"
+            self.Name.tooltip += f"\n{info}"
             self.Icon = getIcon("object", "object-group")
 
         elif "instance" in type(obj).__name__:
@@ -289,8 +305,7 @@ class ObjectSummary:
 
         else:
             info = f"{obj}"
-
-        self.Name.tooltip = f"{info}"
+            self.Name.tooltip = f"\n{info}"
 
     if HAS_METAARRAY:
         @_summarizeObject_.register(ma.MetaArray)
@@ -336,7 +351,7 @@ class ObjectSummary:
 
     if HAS_MESHIO:
         @_summarizeObject_.register(meshio.Mesh)
-        def __summarizeObject__(self, obj: meshio.Mesh):  # noqa: F811
+        def __summarizeObject__(self, obj: meshio.Mesh):
             shape = obj.points.shape
             shp = " × ".join([f"{x}" for x in shape])
             size = obj.points.size
@@ -350,7 +365,7 @@ class ObjectSummary:
             self.Icon =  getIcon("grid-rectangular")
 
     @_summarizeObject_.register(Tree)
-    def __summarizeObject__(self, obj: Tree):  # noqa: F811
+    def __summarizeObject__(self, obj: Tree):
         n = len(obj)
         d = obj.depth()
         info = f"{n} {strutils.pluralize('node', n)} and depth {d}"
@@ -466,12 +481,8 @@ class ObjectSummary:
 
     @_summarizeObject_.register(types.ModuleType)
     def __summarizeObject__(self, obj: types.ModuleType):  # noqa: F811
-        if obj.__name__ != self.Name.display:
-            self.Icon = getIcon("link")
-            self.Name.tooltip = f"Module alias to {obj.__name__}"
-        else:
-            self.Icon = getIcon("class-or-package")
-            self.Name.tooltip = f"Module {obj.__name__}"
+        self.Icon = getIcon("class-or-package")
+        self.Name.tooltip = f"Module {obj.__name__}"
 
     @_summarizeObject_.register(IPython.core.macro.Macro)
     def __summarizeObject__(self, obj: IPython.core.macro.Macro):  # noqa: F811
@@ -492,7 +503,7 @@ class ObjectSummary:
             self.Icon = getIcon("format-text-code")
 
         else:
-            self.Icon = getIcon("typewritter")
+            self.Icon = getIcon("typewriter")
             # self.Icon = getIcon("draw-text")
 
     @_summarizeObject_.register(int)
@@ -501,7 +512,8 @@ class ObjectSummary:
     @_summarizeObject_.register(np.integer)
     @_summarizeObject_.register(np.floating)
     @_summarizeObject_.register(np.complexfloating)
-    def __summarizeObject__(self, obj: int | float | complex | np.integer | np.floating | np.complexfloating):  # noqa: F811,PYI041
+    @_summarizeObject_.register(decimal.Decimal)
+    def __summarizeObject__(self, obj: int | float | complex | np.integer | np.floating | np.complexfloating | decimal.Decimal):  # noqa: F811,PYI041
         self.Icon = getIcon("draw-number")
         self.Minimum.display = f"{obj}"
         self.Maximum.display = f"{obj}"
@@ -545,7 +557,7 @@ class ObjectSummary:
                 self.Type.tooltip += f"\nFields: {fieldsStr}"
 
     @_summarizeObject_.register(list)
-    @_summarizeObject_.register(collections.deque)
+    @_summarizeObject_.register(deque)
     @_summarizeObject_.register(set)
     @_summarizeObject_.register(frozenset)
     def __summarizeObject__(self, obj: list | collections.deque | set | frozenset):  # noqa: F811
@@ -615,7 +627,6 @@ class ObjectSummary:
         self.Dtype.display = f"{obj.dtype}"
         self.Dtype.tooltip = f"{type(obj.dtype).__module__}.{type(obj.dtype).__name__}"
         self.Name.tooltip += f"\n{obj.dimensionality}"
-
 
     @_summarizeObject_.register(pq.Quantity)
     def __summarizeObject__(self, obj: pq.Quantity):  # noqa: F811
@@ -734,7 +745,7 @@ class ObjectSummary:
                 self.Icon = getIcon("waveform")
 
         elif isinstance(obj, neo.SpikeTrain):
-            selg.Icon = getIcon("drag-surface")
+            selg.Icon = getIcon("tool-measure")
 
         elif isinstance(obj, neo.Epoch, DataZone):
             self.Icon = getIcon("timeline-use-zone-on")
@@ -883,7 +894,7 @@ class ObjectSummary:
         self.Icon = getIcon("structure")
 
 #     @_summarizeObject_.register(scipy.optimize.Bounds)
-#     def __summarizeObject__(self, obj: scipy.optimize.Bounds):  # noqa: F811
+#     def __summarizeObject__(self, obj: scipy.optimize.Bounds):
 #
 
     @_summarizeObject_.register(vigra.filters.Kernel1D)
@@ -918,7 +929,7 @@ class ObjectSummary:
 
             info = f"{nrows} {rows} × {ncols} {cols}"
             self.Dimensions.display = f"{obj.ndim}"
-            self.Shape.display = " × ".join([nrows, ncols])
+            self.Shape.display = f"{nrows} × {ncols}"
             self.Shape.tooltip = f"{info}"
 
         elif isinstance(obj, pd.Series):
@@ -967,15 +978,27 @@ class ObjectSummary:
 
         self.Name.tooltip += f"\n{info}"
 
+    @_summarizeObject_.register(QtWidgets.QMainWindow)
+    @_summarizeObject_.register(mpl.figure.Figure)
+    def __summarizeObject__(self, obj: QtWidgets.QMainWindow | mpl.figure.Figure):  # noqa: F811
+        self.Icon = getIcon("window")
+
+    @_summarizeObject_.register(QtWidgets.QWidget)
+    def __summarizeObject__(self, obj: QtWidgets.QWidget):  # noqa: F811
+        self.Icon = getIcon("widget-alternatives")
+
     if HAS_GRAPHVIZ:
         @_summarizeObject_.register(graphviz.Graph)
-        def __summarizeObject__(self, obj: graphviz.Graph):  # noqa: F811
+        def __summarizeObject__(self, obj: graphviz.Graph):
             self.Icon = getIcon("distribute-graph")
 
         @_summarizeObject_.register(graphviz.Digraph)
         def __summarizeObject__(self, obj: graphviz.Digraph):  # noqa: F811
             self.Icon = getIcon("distribute-graph-directed")
 
+    # if HAS_NEURON:
+    #     @_summarizeObject_.register(neuron.hoc.HocObject)
+    #     def __summarizeObject__(self, obj: neuron.hoc.HocObject):
 
 
 

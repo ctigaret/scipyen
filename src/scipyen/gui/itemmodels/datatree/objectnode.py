@@ -24,7 +24,7 @@ import functools
 from functools import singledispatch
 from collections import deque, UserDict, OrderedDict
 from dataclasses import MISSING
-from sys import getsizeof
+# from sys import getsizeof
 # import weakref
 import math # noqa
 
@@ -59,7 +59,7 @@ try:
     import MetaArray as ma
     HAVE_METAARRAY = True
 
-except: # noqa: E722,S110
+except: # noqa: E722
     HAVE_METAARRAY = False
 
 HAS_MESHIO = False
@@ -68,7 +68,7 @@ try:
     import meshio
     HAS_MESHIO = True
 
-except: # noqa: E722,S110
+except: # noqa: E722
     HAS_MESHIO = False
 
 HAS_GRAPHVIZ: bool = False
@@ -150,9 +150,9 @@ import imaging.scandata # noqa
 from imaging.scandata import (ScanData, AnalysisUnit) # noqa
 
 from gui.itemmodels.roles import *
-from gui.guiutils import getIcon
+# from gui.guiutils import getIcon
 
-from .objectsummary import ObjectSummary
+# from .objectsummary import ObjectSummary
 
 # from gui.itemmodels.datatree.objectnode import ObjectInfo #, ObjectNode
 # from gui.itemmodels.datatree.objectparser import ObjectParser
@@ -195,46 +195,6 @@ FUNCTION_TYPES = (
     )
 
 NOTINTROSPECTABLE = PODS + (types.ModuleType, pkgutil.ModuleInfo,) + FUNCTION_TYPES
-
-# @dataclasses.dataclass
-# class ObjectDisplay:
-#     display: str = dataclasses.field(default_factory = str)
-#     tooltip: str = dataclasses.field(default_factory = str)
-#
-# @dataclasses.dataclass
-# class ObjectSummary:
-#     Name: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Workspace: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Type: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Size: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Shape: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Dtype: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Min: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Max: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Dimensions: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Axes: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Order: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Memory: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Id: ObjectDisplay = dataclasses.field(default_factory = ObjectDisplay)
-#     Icon: QtGui.QIcon = dataclasses.field(default_factory = QtGui.QIcon)
-#
-#     def __post_init__(self):
-#         self.Workspace.tooltip="Kernel namespace"
-#         self.Type.tooltip="Object type"
-#         self.Dtype.tooltip="Array data type"
-#         self.Size.tooltip="Number of elements"
-#         self.Shape.tooltip="Array shape"
-#         self.Min.tooltip = "Minimum value"
-#         self.Max.tooltip = "Maximum value"
-#         self.Dimensions.tooltip = "Number of array dimensions (axes)"
-#         self.Axes.tooltip = "Axes names"
-#         self.Order.tooltip = "Array order"
-#         self.Memory.tooltip = "Memory size"
-#         self.Id.tooltip = "Object id"
-
-
-
-
 
 @dataclasses.dataclass
 class ObjectInfo:
@@ -320,7 +280,7 @@ class ObjectInfo:
     readOnly: bool = True
     readOnlyChildren: bool = True
     objId: int | None = None
-    objSummary: ObjectSummary = dataclasses.field(default_factory = ObjectSummary)
+    # objSummary: ObjectSummary = dataclasses.field(default_factory = ObjectSummary)
     # objSummary: dict = dataclasses.field(default_factory = dict)
     referenceInfo: typing.Self | None = None
 
@@ -780,7 +740,7 @@ def parseObject(obj: object,
                 readOnlyChildren: bool = False,
                 objKey: str | None = None,
                 objKeyType: type | None = None,
-                namespace: str | None = None,
+                # namespace: str | None = None,
                 ) -> ObjectInfo:
     r""" TODO Documentation
     """
@@ -794,7 +754,7 @@ def parseObject(obj: object,
     objId = id(obj)
     children = ()
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     choices = check_obj_choices(objType, choices)
 
@@ -822,127 +782,6 @@ def parseObject(obj: object,
         objDataAsChild = False
         memberAccess = (".",) # access to obj members!
         accessType = "attribute"
-
-    # ### BEGIN removed
-    # elif HAVE_METAARRAY and isinstance (obj, ma.MetaArray):
-    #     if introspect:
-    #         children = introspectObject(obj, predicate = predicate,
-    #                 includePrivate = includePrivate,
-    #                 includeCallables = includeCallables,
-    #                 includeTypeMembers = includeTypeMembers)
-    #
-    #     indirect = True
-    #     objDataAsChild = False
-    #     memberAccess = ("[", "]")
-    #     accessType = "index"
-    #
-    #     shape = obj.shape
-    #     size = obj.asarray.size
-    #
-    #     # sz = f"{size}"
-    #
-    #     shp = " × ".join([f"{x}" for x in shape])
-    #
-    #     info = f"{size} {strutils.pluralize('point', size)} ({shp})"
-    #
-    #     objectSummary.Size.display = f"{size}"
-    #     objectSummary.Size.tooltip = info
-    #
-    #     objectSummary.Shape.display = shp
-    #     objectSummary.Shape.tooltip = info
-    #
-    #     objectSummary.Min.display = f"{obj.asarray.min()}"
-    #     objectSummary.Max.display = f"{obj.asarray.max()}"
-    #
-    #     axesNames = obj.listColumns()
-    #     axes = ", ".join(axesNames)
-    #     if len(axes) < 5:
-    #         objectSummary.Axes.display = axes[:5] + "…"
-    #         if len(axesNames) <= 3:
-    #             objectSummary.Axes.tooltip += f":\n{axes}"
-    #         else:
-    #             objectSummary.Axes.tooltip += f":\n{'\n'.join(axesNames)}"
-    #     else:
-    #         objectSummary.Axes.display = axes
-    #
-    #     objectSummary.Icon = getIcon("table")
-
-
-    # elif HAS_MESHIO and isinstance(obj, meshio.Mesh):
-    #     # pData = obj
-    #     indirect=False,
-    #     # s = " × ".join(list(map(lambda x: f"{x}", obj.points.shape))) # noqa
-    #     shape = obj.points.shape
-    #     shp = " × ".join([f"{x}" for x in shape])
-    #     size = obj.points.size
-    #     info = f"{size} {strutils.pluralize('point', n)} ({shp})"
-    #     tip = type(obj).__name__
-    #     objDataAsChild = False
-    #     memberAccess = ()
-    #     accessType = None
-    #     readOnly = True
-    #     readOnlyChildren = True
-    #     children = ()
-    #
-    #     icon = getIcon("table")
-
-    # elif isinstance(obj, Tree) and not introspect:
-    #     indirect = True
-    #     tip = type(obj).__name__
-    #     n = len(obj)
-    #     d = obj.depth()
-    #     info = f"{n} {strutils.pluralize('node', n)} and depth {d}"
-    #     objDataAsChild = False
-    #     memberAccess = ("[","]")
-    #     accessType = "index"
-    #     children = tuple(obj[nid].tag for nid in obj.nodes)
-    #     readOnly = True
-    #     readOnlyChildren = True
-    #
-    #     icon = getIcon("table")
-
-    # elif isinstance(obj, Node) and not introspect:
-    #     # NOTE: cannot determine successors without a tree that contains
-    #     # this node; even if _initial_tree_id was present, I'd still need
-    #     # the actual tree object to retrieve the successor node tags for display
-    #     # purposes
-    #     #
-    #     # Mind you, on its own, a Node is not that useful...
-    #     #
-    #     indirect = False
-    #     tip = type(obj).__name__
-    #     objDataAsChild = False
-    #     if obj._initial_tree_id is not None:
-    #         nSubNodes = len(obj.successors(obj._initial_tree_id))
-    #         contents = f"{nSubNodes} {strutils.pluralize('node', nSubNodes)}"
-    #     else:
-    #         contents = " unknown content"
-    #
-    #     tag = f" with tag: '{obj.tag}' " if isinstance(obj.tag, str) and len(obj.tag.strip()) else " "
-    #
-    #     if obj.is_root():
-    #         if obj.is_leaf():
-    #             nType = " (Root, leaf) "
-    #         else:
-    #             nType = " (Root) "
-    #
-    #     elif obj.is_leaf():
-    #         nType = " (Leaf) "
-    #
-    #     else:
-    #         nType = " "
-    #
-    #     payload = "" if obj.data is None else f" with data payload: {type(obj.data)} and {contents}"
-    #
-    #     info = f"{tip}{tag}{nType}{payload}"
-    #     readOnly = True
-    #     readOnlyChildren = True
-    #     children = ()
-    #     memberAccess = ()
-    #     accessType = None
-    #     readOnly = True
-    #     readOnlyChildren = True
-    # ### END   removed
 
     elif introspect and introspectable(obj):
         # print(f"{self.__class__.__name__}.parseObject({type(obj)}) introspectable")
@@ -986,7 +825,7 @@ def parseObject(obj: object,
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary,
+        # "objSummary": objectSummary,
         }
 
     return ObjectInfo(**infoDict)
@@ -1005,7 +844,7 @@ if HAVE_METAARRAY:
                 readOnlyChildren: bool = False,
                 objKey: str | None = None,
                 objKeyType: type | None = None,
-                namespace: str | None = None,
+                # namespace: str | None = None,
                 ):
         # ### BEGIN override arguments
         readOnly = True
@@ -1037,7 +876,7 @@ if HAVE_METAARRAY:
 
         info = f"{size} {strutils.pluralize('point', size)} ({shp})"
 
-        objectSummary = ObjectSummary(obj, objName, namespace)
+        # objectSummary = ObjectSummary(obj, objName, namespace)
 
         infoDict = {
             "name": objName,
@@ -1055,7 +894,7 @@ if HAVE_METAARRAY:
             "objId": objId,
             "objKey": objKey,
             "objKeyType": objKeyType,
-            "objSummary": objectSummary,
+            # "objSummary": objectSummary,
             }
 
         return ObjectInfo(**infoDict)
@@ -1074,7 +913,7 @@ if HAS_MESHIO:
                 readOnlyChildren: bool = False,
                 objKey: str | None = None,
                 objKeyType: type | None = None,
-                namespace: str | None = None,
+                # namespace: str | None = None,
                 ):
         # ### BEGIN override arguments
         readOnly = True
@@ -1097,7 +936,7 @@ if HAS_MESHIO:
         accessType = None
         children = ()
 
-        objectSummary = ObjectSummary(obj, objName, namespace)
+        # objectSummary = ObjectSummary(obj, objName, namespace)
 
         infoDict = {
             "name": objName,
@@ -1115,7 +954,7 @@ if HAS_MESHIO:
             "objId": objId,
             "objKey": objKey,
             "objKeyType": objKeyType,
-            "objSummary": objectSummary,
+            # "objSummary": objectSummary,
             }
 
         return ObjectInfo(**infoDict)
@@ -1133,7 +972,7 @@ def _parseObject_(obj: Tree,
                 readOnlyChildren: bool = False,
                 objKey: str | None = None,
                 objKeyType: type | None = None,
-                namespace: str | None = None,
+                # namespace: str | None = None,
                 ):
     # ### BEGIN override arguments
     readOnly = True
@@ -1152,7 +991,7 @@ def _parseObject_(obj: Tree,
     children = tuple(obj[nid].tag for nid in obj.nodes)
     choices = check_obj_choices(objType, choices)
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1170,7 +1009,7 @@ def _parseObject_(obj: Tree,
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary,
+        # "objSummary": objectSummary,
         }
 
     return ObjectInfo(**infoDict)
@@ -1188,7 +1027,7 @@ def _parseObject_(obj: Node, # noqa: F811
                 readOnlyChildren: bool = False,
                 objKey: str | None = None,
                 objKeyType: type | None = None,
-                namespace: str | None = None,
+                # namespace: str | None = None,
                 ):
     # NOTE: cannot determine successors without a tree that contains
     # this node; even if _initial_tree_id was present, I'd still need
@@ -1235,7 +1074,7 @@ def _parseObject_(obj: Node, # noqa: F811
     memberAccess = ()
     accessType = None
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1253,7 +1092,7 @@ def _parseObject_(obj: Node, # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary,
+        # "objSummary": objectSummary,
         }
 
     return ObjectInfo(**infoDict)
@@ -1274,7 +1113,7 @@ def _parseObject_(obj: types.NoneType | type(MISSING) | type(pd.NA),  # noqa: F8
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None
+                  # namespace: str | None = None
                 ) -> ObjectInfo:
     objType = type(obj)
     objId = id(obj)
@@ -1285,9 +1124,6 @@ def _parseObject_(obj: types.NoneType | type(MISSING) | type(pd.NA),  # noqa: F8
     objDataAsChild = False
     memberAccess = ()
     accessType = None
-    module_name = obj.__module__ if isinstance(obj, type) else objtype.__module__
-    module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
-    fqual = f"module: {module_name}\nlibrary: {module_library}"
 
     choices = check_obj_choices(objType, choices)
 
@@ -1296,7 +1132,7 @@ def _parseObject_(obj: types.NoneType | type(MISSING) | type(pd.NA),  # noqa: F8
     readOnly = True
     readOnlyChildren = True
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1313,7 +1149,7 @@ def _parseObject_(obj: types.NoneType | type(MISSING) | type(pd.NA),  # noqa: F8
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objsummary": objectSummary,
+        # "objsummary": objectSummary,
         }
 
     return ObjectInfo(**infoDict)
@@ -1339,7 +1175,7 @@ def _parseObject_(obj: typing.Union[datetime.datetime,   # noqa: F811,UP007
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     # NOTE: 2026-09-20 11:37:16
     # NEVER introspected
@@ -1353,7 +1189,7 @@ def _parseObject_(obj: typing.Union[datetime.datetime,   # noqa: F811,UP007
     accessType = None
     readOnly = False
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1370,7 +1206,7 @@ def _parseObject_(obj: typing.Union[datetime.datetime,   # noqa: F811,UP007
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary,
+        # "objSummary": objectSummary,
         }
 
     return ObjectInfo(**infoDict)
@@ -1394,7 +1230,7 @@ def _parseObject_(obj: typing.Union[types.FunctionType,  # noqa: F811,UP007
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     # print(f"{self.__class__.__name__}.parseObject(obj: {type(obj)})")
     objType = type(obj)
@@ -1414,7 +1250,7 @@ def _parseObject_(obj: typing.Union[types.FunctionType,  # noqa: F811,UP007
 
     info = f"{word} {obj.__qualname__}{signature} from module {obj.__module__}"
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1430,7 +1266,7 @@ def _parseObject_(obj: typing.Union[types.FunctionType,  # noqa: F811,UP007
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary,
+        # "objSummary": objectSummary,
         }
 
     return ObjectInfo(**infoDict)
@@ -1448,7 +1284,7 @@ def _parseObject_(obj,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ):
     # NEVER introspected
     readOnly = True
@@ -1461,7 +1297,7 @@ def _parseObject_(obj,  # noqa: F811
     memberAccess = ()
     accessType = None
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1478,7 +1314,7 @@ def _parseObject_(obj,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary,
+        # "objSummary": objectSummary,
         }
 
     return ObjectInfo(**infoDict)
@@ -1500,7 +1336,7 @@ def _parseObject_(obj: enum.EnumType | enum.Enum | enum.IntEnum | enum.Flag | Ty
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     # NOTE: 2026-09-20 11:47:13
     # NEVER introspected
@@ -1542,7 +1378,7 @@ def _parseObject_(obj: enum.EnumType | enum.Enum | enum.IntEnum | enum.Flag | Ty
             scipywarn(f"Cannot access enumeration values for {type(obj).__name__}")
             choices = {}
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1559,7 +1395,7 @@ def _parseObject_(obj: enum.EnumType | enum.Enum | enum.IntEnum | enum.Flag | Ty
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary,
+        # "objSummary": objectSummary,
         }
 
     return ObjectInfo(**infoDict)
@@ -1577,7 +1413,7 @@ def _parseObject_(obj: pkgutil.ModuleInfo, # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objType = type(obj)
     tip = f"{objType.__name__}"
@@ -1592,7 +1428,7 @@ def _parseObject_(obj: pkgutil.ModuleInfo, # noqa: F811
         info = ""
         indirect = False
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1609,7 +1445,7 @@ def _parseObject_(obj: pkgutil.ModuleInfo, # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary,
+        # "objSummary": objectSummary,
         }
 
     return objectInfo(**infoDict)
@@ -1627,7 +1463,7 @@ def _parseObject_(obj: bgbridge.Structure,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objType = type(obj)
     objId = id(obj)
@@ -1652,7 +1488,7 @@ def _parseObject_(obj: bgbridge.Structure,  # noqa: F811
 
     tip = type(obj).__name__
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1670,7 +1506,7 @@ def _parseObject_(obj: bgbridge.Structure,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objsummary": objectSummary
+        # "objsummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -1688,7 +1524,7 @@ def _parseObject_(obj: ephys_protocol.ElectrophysiologyProtocol,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objType = type(obj)
     objId = id(obj)
@@ -1707,8 +1543,7 @@ def _parseObject_(obj: ephys_protocol.ElectrophysiologyProtocol,  # noqa: F811
     info = obj.name
     tip = type(obj).__name__
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
-
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1726,7 +1561,7 @@ def _parseObject_(obj: ephys_protocol.ElectrophysiologyProtocol,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -1744,7 +1579,7 @@ def _parseObject_(obj: taxonbridge.Taxon,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objType = type(obj)
     objId = id(obj)
@@ -1764,7 +1599,7 @@ def _parseObject_(obj: taxonbridge.Taxon,  # noqa: F811
 
     tip = type(obj).__name__
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1782,7 +1617,7 @@ def _parseObject_(obj: taxonbridge.Taxon,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -1822,7 +1657,7 @@ def _parseObject_(obj: dict | types.MappingProxyType | UserDict | OrderedDict, #
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objId = id(obj)
     objType = type(obj)
@@ -1846,7 +1681,7 @@ def _parseObject_(obj: dict | types.MappingProxyType | UserDict | OrderedDict, #
     info = f"{len(obj)} key / value {strutils.pluralize('pair', len(children))}"
     tip = type(obj).__name__
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1864,7 +1699,7 @@ def _parseObject_(obj: dict | types.MappingProxyType | UserDict | OrderedDict, #
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -1892,7 +1727,7 @@ def _parseObject_(obj: typing.Union[list, tuple, deque,  # noqa: UP007,F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objId = id(obj)
     objType = type(obj)
@@ -1952,7 +1787,7 @@ def _parseObject_(obj: typing.Union[list, tuple, deque,  # noqa: UP007,F811
 
     info = f"{n} {strutils.pluralize('element', n)}"
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -1970,7 +1805,7 @@ def _parseObject_(obj: typing.Union[list, tuple, deque,  # noqa: UP007,F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -1990,7 +1825,7 @@ def _parseObject_(obj: str | bytes | bytearray,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     # NOTE: 2026-09-20 11:37:16
     # NEVER introspected
@@ -2024,7 +1859,7 @@ def _parseObject_(obj: str | bytes | bytearray,  # noqa: F811
             readOnly = True
             readOnlyChildren = True
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict =  {
         "name": objName,
@@ -2041,7 +1876,7 @@ def _parseObject_(obj: str | bytes | bytearray,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -2061,7 +1896,7 @@ def _parseObject_(obj: pathlib.Path,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     # NOTE: 2026-09-20 11:37:16
     # NEVER introspected
@@ -2074,7 +1909,7 @@ def _parseObject_(obj: pathlib.Path,  # noqa: F811
     tip = objType.__name__
     indirect = False
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -2090,7 +1925,7 @@ def _parseObject_(obj: pathlib.Path,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(*infoDict)
@@ -2122,7 +1957,7 @@ def _parseObject_(obj: typing.Union[bool, int, float, complex,   # noqa: UP007,F
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     # NOTE: 2026-09-20 11:37:16
     # NEVER introspected
@@ -2132,7 +1967,7 @@ def _parseObject_(obj: typing.Union[bool, int, float, complex,   # noqa: UP007,F
 
     tip = objType.__name__
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -2148,7 +1983,7 @@ def _parseObject_(obj: typing.Union[bool, int, float, complex,   # noqa: UP007,F
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -2166,7 +2001,7 @@ def _parseObject_(obj: types.SimpleNamespace, # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objId = id(obj)
     objType = type(obj)
@@ -2185,7 +2020,7 @@ def _parseObject_(obj: types.SimpleNamespace, # noqa: F811
 
     tip = type(obj).__name__
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict =  {
         "name": objName,
@@ -2203,7 +2038,7 @@ def _parseObject_(obj: types.SimpleNamespace, # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -2221,7 +2056,7 @@ def _parseObject_(obj: types.ModuleType, # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objId = id(obj)
     objType = type(obj)
@@ -2259,7 +2094,7 @@ def _parseObject_(obj: types.ModuleType, # noqa: F811
         children = ()
         indirect = False
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -2277,7 +2112,7 @@ def _parseObject_(obj: types.ModuleType, # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -2296,7 +2131,7 @@ def _parseObject_(obj: vigra.filters.Kernel1D | vigra.filters.Kernel2D, # noqa: 
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     # ### BEGIN NOTE: 2026-02-08 21:20:00 TODO/FIXME
     #
@@ -2407,7 +2242,7 @@ def _parseObject_(obj: vigra.filters.Kernel1D | vigra.filters.Kernel2D, # noqa: 
         memberAccess = ("[", ",", "]")
         accessType = "indexes"
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -2423,7 +2258,7 @@ def _parseObject_(obj: vigra.filters.Kernel1D | vigra.filters.Kernel2D, # noqa: 
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -2445,7 +2280,7 @@ def _parseObject_(obj: typing.Union[pd.DataFrame,      # noqa: F811,UP007
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     # NOTE: 2026-09-20 11:37:16
     # NEVER introspected
@@ -2483,7 +2318,7 @@ def _parseObject_(obj: typing.Union[pd.DataFrame,      # noqa: F811,UP007
 
     tip = type(obj).__name__
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -2499,7 +2334,7 @@ def _parseObject_(obj: typing.Union[pd.DataFrame,      # noqa: F811,UP007
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -2518,7 +2353,7 @@ def _parseObject_(obj: Interval, # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     children = ("t0", "t1", "durations", "extent", "labels", "annotations", "description")
     objId = id(obj)
@@ -2530,7 +2365,7 @@ def _parseObject_(obj: Interval, # noqa: F811
     desc = strutils.pluralize('subinterval', n)
     info = f"Interval '{obj.name}' with {len(obj)} {desc}"
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -2548,7 +2383,7 @@ def _parseObject_(obj: Interval, # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
     return ObjectInfo(**infoDict)
 
@@ -2566,7 +2401,7 @@ def _parseObject_(obj: neo.Epoch | DataZone, # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objId = id(obj)
     objType = type(obj)
@@ -2579,7 +2414,7 @@ def _parseObject_(obj: neo.Epoch | DataZone, # noqa: F811
     desc = strutils.pluralize('subinterval', n)
     info = f"{klass} '{obj.name}' with {n} {desc}"
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
 
     infoDict =  {
@@ -2597,7 +2432,7 @@ def _parseObject_(obj: neo.Epoch | DataZone, # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
     return ObjectInfo(**infoDict)
 
@@ -2616,7 +2451,7 @@ def _parseObject_(obj: neo.Event | DataMark | TriggerEvent,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objId = id(obj)
     objType = type(obj)
@@ -2637,7 +2472,7 @@ def _parseObject_(obj: neo.Event | DataMark | TriggerEvent,  # noqa: F811
     desc = strutils.pluralize('subinterval', n)
     info = f"{klass} '{obj.name}' with {n} {desc}"
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
     infoDict = {
         "name": objName,
         "indirect": True,
@@ -2652,7 +2487,8 @@ def _parseObject_(obj: neo.Event | DataMark | TriggerEvent,  # noqa: F811
         "readOnly": readOnly,
         "objId": objId,
         "objKey": objKey,
-        "objKeyType": objKeyType
+        "objKeyType": objKeyType,
+        # "objSummary": objectSummary
         }
     return ObjectInfo(**infoDict)
 
@@ -2669,7 +2505,7 @@ def _parseObject_(obj: pq.Quantity,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     # NOTE: 2026-09-20 11:49:26
     # NEVER introspected
@@ -2697,7 +2533,7 @@ def _parseObject_(obj: pq.Quantity,  # noqa: F811
             objDataAsChild = True
             readOnly = False
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -2712,7 +2548,8 @@ def _parseObject_(obj: pq.Quantity,  # noqa: F811
         "readOnly": readOnly,
         "objId": objId,
         "objKey": objKey,
-        "objKeyType": objKeyType
+        "objKeyType": objKeyType,
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -2730,7 +2567,7 @@ def _parseObject_(obj: vigra.VigraArray,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     # NOTE: 2026-09-20 11:51:46
     # array data as object child if array size > 1
@@ -2764,7 +2601,7 @@ def _parseObject_(obj: vigra.VigraArray,  # noqa: F811
 
     tip = type(obj).__name__
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -2782,7 +2619,7 @@ def _parseObject_(obj: vigra.VigraArray,  # noqa: F811
         "objKey": objKey,
         "objKeyType": objKeyType,
         "containerChild": "axistags",
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
     return ObjectInfo(**infoDict)
 
@@ -2800,7 +2637,7 @@ def _parseObject_(obj: np.ndarray,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     # NOTE: 2026-09-20 11:37:16
     # NEVER introspected
@@ -2823,7 +2660,7 @@ def _parseObject_(obj: np.ndarray,  # noqa: F811
         objDataAsChild = True
         info = f"Array with {n} {samples}, shape {s}, dtype {obj.dtype}."
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict =  {
         "name": objName,
@@ -2839,7 +2676,7 @@ def _parseObject_(obj: np.ndarray,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
     return ObjectInfo(**infoDict)
 
@@ -2856,7 +2693,7 @@ def _parseObject_(obj: vigra.AxisInfo,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objId = id(obj)
     objType = type(obj)
@@ -2872,7 +2709,7 @@ def _parseObject_(obj: vigra.AxisInfo,  # noqa: F811
         children = ()
         indirect = False
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -2889,7 +2726,7 @@ def _parseObject_(obj: vigra.AxisInfo,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -2907,7 +2744,7 @@ def _parseObject_(obj: vigra.AxisType,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     # NOTE: 2026-02-08 22:54:09 TODO
     # Don't really want to edit this via GUI, so no member access for now
@@ -2917,7 +2754,7 @@ def _parseObject_(obj: vigra.AxisType,  # noqa: F811
     tip = type(obj).__name__
     info = f"{tip}: {getNameForAxisType(obj)} ({getValueForAxisType(obj)})"
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -2933,7 +2770,7 @@ def _parseObject_(obj: vigra.AxisType,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -2952,7 +2789,7 @@ def _parseObject_(obj: AxesCalibration,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objId = id(obj)
     objType = type(obj)
@@ -2970,7 +2807,7 @@ def _parseObject_(obj: AxesCalibration,  # noqa: F811
 
     tip = type(obj).__name__
 
-    objectSummary = ObjectSummary(obj, objName, namespace)
+    # objectSummary = ObjectSummary(obj, objName, namespace)
 
     infoDict = {
         "name": objName,
@@ -2988,7 +2825,7 @@ def _parseObject_(obj: AxesCalibration,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": objectSummary
+        # "objSummary": objectSummary
         }
 
     return ObjectInfo(**infoDict)
@@ -3006,7 +2843,7 @@ def _parseObject_(obj: AxisCalibrationData,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> tuple:
     objId = id(obj)
     objType = type(obj)
@@ -3048,7 +2885,7 @@ def _parseObject_(obj: AxisCalibrationData,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": ObjectSummary(obj, objName, namespace)
+        # "objSummary": ObjectSummary(obj, objName, namespace)
         }
 
     return pData, ObjectInfo(**infoDict)
@@ -3066,7 +2903,7 @@ def _parseObject_(obj: ChannelCalibrationData,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objId =  id(obj)
     objType = type(obj)
@@ -3101,7 +2938,7 @@ def _parseObject_(obj: ChannelCalibrationData,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": ObjectSummary(obj, objName, namespace)
+        # "objSummary": ObjectSummary(obj, objName, namespace)
         }
 
     return ObjectInfo(**infoDict)
@@ -3119,7 +2956,7 @@ def _parseObject_(obj: PVObject,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objId = id(obj)
     objType = type(obj)
@@ -3167,7 +3004,7 @@ def _parseObject_(obj: PVObject,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": ObjectSummary(obj, objName, namespace)
+        # "objSummary": ObjectSummary(obj, objName, namespace)
         }
 
     return ObjectInfo(**infoDict)
@@ -3185,7 +3022,7 @@ def _parseObject_(obj: scipy.optimize.Bounds,  # noqa: F811
                   readOnlyChildren: bool = False,
                   objKey: str | None = None,
                   objKeyType: type | None = None,
-                  namespace: str | None = None,
+                  # namespace: str | None = None,
                 ) -> ObjectInfo:
     objId = id(obj)
     objType = type(obj)
@@ -3214,7 +3051,7 @@ def _parseObject_(obj: scipy.optimize.Bounds,  # noqa: F811
         "objId": objId,
         "objKey": objKey,
         "objKeyType": objKeyType,
-        "objSummary": ObjectSummary(obj, objName, namespace)
+        # "objSummary": ObjectSummary(obj, objName, namespace)
         }
 
     return ObjectInfo(**infoDict)
