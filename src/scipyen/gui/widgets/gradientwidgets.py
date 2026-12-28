@@ -34,6 +34,7 @@ else:
     
 
 from core.prog import safewrapper
+from core import qtutils
 
 from core.utilities import (reverse_dict, reverse_mapping_lookup)
 from core.strutils import counter_suffix
@@ -1274,10 +1275,10 @@ class GradientWidget(QtWidgets.QWidget):
         
     @Slot(int)
     def slot_presetActivated(self, index):
-        sigBlocker = QtCore.QSignalBlocker(self._presetComboBox)
         self._gradientIndex = index
         namedgrad = list(self._gradients.items())[self._gradientIndex]
-        self._presetComboBox.setToolTip(namedgrad[0])
+        with qtutils.SignalBlocker(self._presetComboBox):
+            self._presetComboBox.setToolTip(namedgrad[0])
         self._showGradient(namedgrad[1])
         self._resetTitle()
         
@@ -1307,42 +1308,43 @@ class GradientWidget(QtWidgets.QWidget):
             self.setWindowTitle(QtWidgets.QApplication.applicationDisplayName())
         
     def _updatePresetsCombo(self):
-        sigBlocker = QtCore.QSignalBlocker(self._presetComboBox)
-        self._presetComboBox.clear()
-        self._presetComboBox.addItems(list(self._gradients.keys()))
         namedgrad = list(self._gradients.items())[self._gradientIndex]
         cbIndex = list(self._gradients.keys()).index(namedgrad[0])
-        self._presetComboBox.setCurrentIndex(cbIndex)
-        self._presetComboBox.setToolTip(namedgrad[0])
+        with qtutils.SignalBlocker(self._presetComboBox):
+            self._presetComboBox.clear()
+            self._presetComboBox.addItems(list(self._gradients.keys()))
+            self._presetComboBox.setCurrentIndex(cbIndex)
+            self._presetComboBox.setToolTip(namedgrad[0])
         
     def _changePresetBy(self, indexOffset:int) -> None:
-        sigBlocker = QtCore.QSignalBlocker(self._presetComboBox)
         if len(self._gradients) == 0:
             return
-        
+
         # NOTE: 2021-05-25 13:16:27
         #### BEGIN enable circular browsing (round-robin)
         self._gradientIndex += indexOffset
-        
+
         if self._gradientIndex >= len(self._gradients):
             self._gradientIndex = (self._gradientIndex - 1) % len(self._gradients)
-            
+
         elif self._gradientIndex < -1 * len(self._gradients):
             self._gradientIndex = self._gradientIndex % len(self._gradients)
-        
+
         #### END enable circular browsing
 
-        # NOTE: use this in for non-circular navigation 
+        # NOTE: use this in for non-circular navigation
         #self._gradientIndex = max([0, min([self._gradientIndex + indexOffset, len(slf._gradients)-1])])
-        
-        namedgrad = list(self._gradients.items())[self._gradientIndex] 
-        
+
+        namedgrad = list(self._gradients.items())[self._gradientIndex]
+
         cbIndex = [n for n in self._gradients.keys()].index(namedgrad[0])
-        self._presetComboBox.setCurrentIndex(cbIndex)
-        
-        self._showGradient(namedgrad[1]) 
-        
-    def _showGradient(self, 
+
+        with qtutils.SignalBlocker(self._presetComboBox):
+            self._presetComboBox.setCurrentIndex(cbIndex)
+
+        self._showGradient(namedgrad[1])
+
+    def _showGradient(self,
                       gradient:typing.Union[QtGui.QLinearGradient, QtGui.QRadialGradient, QtGui.QConicalGradient, QtGui.QGradient, QtGui.QGradient.Preset, str, ColorGradient],
                       gradientType:typing.Optional[typing.Union[QtGui.QGradient.Type, str]]=QtGui.QGradient.LinearGradient,
                       points:typing.Optional[QtGui.QPolygonF] = None) -> None:
@@ -1513,8 +1515,8 @@ class GradientWidget(QtWidgets.QWidget):
             
     @Slot()
     def slot_addGradientToPresets(self):
-        sigBlocker = QtCore.QSignalBlocker(self._presetComboBox)
-        name = self._presetComboBox.currentText()
+        with qtutils.SignalBlocker(self._presetComboBox):
+            name = self._presetComboBox.currentText()
         
         value = self.gradient # this is the current gradient, edited or not
         
@@ -1524,23 +1526,22 @@ class GradientWidget(QtWidgets.QWidget):
                     name:str="") -> None:
         r"""Qt slot for adding a custom gradient
         """
-        sigBlocker = QtCore.QSignalBlocker(self._presetComboBox)
-        
         if not isinstance(val, (QtGui.QGradient, QtGui.QGradient.Preset, str, ColorGradient)):
             return
-        
-        if not isinstance(name, str) or len(name.strip()) == 0:
-            gradname = counter_suffix("Custom", list(self._gradients.keys()), sep = " ")
-            
-        else:
-            gradname = counter_suffix(name, list(self._gradients.keys()), sep = " ")
-            
-        self._customGradients[gradname] = val
-        self._setupGradients()
-        self._gradientIndex = list(self._gradients.keys()).index(gradname)
-        self._updatePresetsCombo()
-        self._showGradient(val) # this one might be shown already
-        self._resetTitle()
+
+        with qtutils.SignalBlocker(self._presetComboBox):
+            if not isinstance(name, str) or len(name.strip()) == 0:
+                gradname = counter_suffix("Custom", list(self._gradients.keys()), sep = " ")
+
+            else:
+                gradname = counter_suffix(name, list(self._gradients.keys()), sep = " ")
+
+            self._customGradients[gradname] = val
+            self._setupGradients()
+            self._gradientIndex = list(self._gradients.keys()).index(gradname)
+            self._updatePresetsCombo()
+            self._showGradient(val) # this one might be shown already
+            self._resetTitle()
         
     @Slot()
     def slot_removeGradientFromPresets(self):
@@ -1631,37 +1632,37 @@ class GradientWidget(QtWidgets.QWidget):
         
     @Slot()
     def slot_gradientNameChanged(self):
-        sigBlocker = QtCore.QSignalBlocker(self._presetComboBox)
-        val = self._presetComboBox.lineEdit().text()
-        
         if len(self._gradients) == 0:
             return
-        
-        if val in self._gradients.keys():
-            # existing name: show it
-            gradient = self._gradients[val]
-            newIndex = list(self._gradients.keys()).index(val)
-            self._presetComboBox.setCurrentIndex(newIndex)
-            self._gradientIndex = newIndex
-            self._showGradient(gradient)
-            self._resetTitle()
-            return
-        
-        # NOTE: 2021-06-13 20:04:15
-        # edited text indicates new name for the currently displayed gradient 
-        # (at _gradientIndex) - indicates user wants to rename it
-        # this is possible ONLY when the current gradient is NOT one of the
-        # standard Qt gradient presets
-        currentGradName = list(self._gradients.keys())[self._gradientIndex]
-        
-        if currentGradName in standardQtGradientPresets.keys():
-            # cannot change a preset name! therefore look for a name starting with val
-            # and add that gradient under the new name
-            newName = counter_suffix(val, self._gradients.keys())
-            self.addGradient(self._gradients[currentGradName], newName)
-            
-        else:
-            self.renameGradient(self._gradientIndex, val)
+
+        with qtutils.SignalBlocker(self._presetComboBox):
+            val = self._presetComboBox.lineEdit().text()
+
+            if val in self._gradients.keys():
+                # existing name: show it
+                gradient = self._gradients[val]
+                newIndex = list(self._gradients.keys()).index(val)
+                self._presetComboBox.setCurrentIndex(newIndex)
+                self._gradientIndex = newIndex
+                self._showGradient(gradient)
+                self._resetTitle()
+                return
+
+            # NOTE: 2021-06-13 20:04:15
+            # edited text indicates new name for the currently displayed gradient
+            # (at _gradientIndex) - indicates user wants to rename it
+            # this is possible ONLY when the current gradient is NOT one of the
+            # standard Qt gradient presets
+            currentGradName = list(self._gradients.keys())[self._gradientIndex]
+
+            if currentGradName in standardQtGradientPresets.keys():
+                # cannot change a preset name! therefore look for a name starting with val
+                # and add that gradient under the new name
+                newName = counter_suffix(val, self._gradients.keys())
+                self.addGradient(self._gradients[currentGradName], newName)
+
+            else:
+                self.renameGradient(self._gradientIndex, val)
 
     def renameGradient(self, index, newname):
         if len(self._gradients) == 0:
@@ -1698,19 +1699,19 @@ class GradientWidget(QtWidgets.QWidget):
         self.slot_gradientModified()
             
     def renameCurrentGradient(self, newname:str) -> None:
-        sigBlocker = QtCore.QSignalBlocker(self._presetComboBox)
         if len(newname.strip()) == 0:
             return
-        
-        self.renameGradient(self._gradientIndex, newname )
-        
-        newname = counter_suffix(newname, self._gradients.keys())
-        
-        currentName = [n for n in self._gradients.keys()][self._gradientIndex]
-        gradient = self._gradients.pop(currentName, None)
-        self._gradients[newname] = gradient
-        self._updatePresetsCombo()
-        self.slot_gradientModified()
+
+        with qtutils.SignalBlocker(self._presetComboBox):
+            self.renameGradient(self._gradientIndex, newname )
+
+            newname = counter_suffix(newname, self._gradients.keys())
+
+            currentName = [n for n in self._gradients.keys()][self._gradientIndex]
+            gradient = self._gradients.pop(currentName, None)
+            self._gradients[newname] = gradient
+            self._updatePresetsCombo()
+            self.slot_gradientModified()
         
     def removeCurrentGradient(self):
         name = [n for n in self._gradients.keys()][self._gradientIndex]

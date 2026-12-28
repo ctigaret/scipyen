@@ -68,6 +68,7 @@ else:
 # from core import prog
 from core.prog import safewrapper  # noqa: I001
 from core import strutils
+from core import qtutils
 
 from gui import guiutils
 from gui.delegates import PythonItemDelegate
@@ -347,8 +348,8 @@ class ObjectView(QtWidgets.QTreeView, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def slot_collapseAll(self):
-        sigBlock = QtCore.QSignalBlocker(self) # noqa
-        self.collapseAll()
+        with qtutils.SignalBlocker(self):
+            self.collapseAll()
 
     @Slot(QtCore.QPoint)
     @safewrapper

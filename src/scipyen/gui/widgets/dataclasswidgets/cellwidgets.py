@@ -34,7 +34,7 @@ else:
     QShortcut = QtWidgets.QShortcut
     __has_sip__ = True
 
-
+from core import qtutils
 from core import scipyen_quantities as scq # noqa
 from core import scipyendataclasses as sdc
 from gui.widgets.dataclasswidgets.dataclasswidget import DataClassWidget
@@ -115,17 +115,13 @@ class CellWidget(Ui_CellWidget, DataClassWidget, QtWidgets.QWidget):
         super().setValue(self._data_, **kwargs)
         self._isAttribute_ = kwargs.get("isAttribute", False)
 
-        sigBlockers = list(map(lambda w: QtCore.QSignalBlocker(w), # noqa
-                               (
+        with qtutils.SignalBlocker((
                                    self.cellTypeNameEdit,
                                    self.cellSubTypeNameEdit
-                                )
-                               )
-                           )
-
-        if not isinstance(self._data_, sdc.Neuron):
-            self.cellTypeNameEdit.setText(f"{self._data_.cellType}")
-        self.cellSubTypeNameEdit.setText(f"{self._data_.cellSubType}")
+                                )):
+            if not isinstance(self._data_, sdc.Neuron):
+                self.cellTypeNameEdit.setText(f"{self._data_.cellType}")
+            self.cellSubTypeNameEdit.setText(f"{self._data_.cellSubType}")
 
         self.sig_valueChanged.emit(self._data_)
 
@@ -190,16 +186,12 @@ class NeuronWidget(Ui_NeuronWidget, DataClassWidget, QtWidgets.QWidget):
         super().setValue(self._data_, **kwargs)
         self._isAttribute_ = kwargs.get("isAttribute", False)
 
-        sigBlockers = list(map(lambda w: QtCore.QSignalBlocker(w), # noqa
-                               (
+        with qtutils.SignalBlocker((
                                    self.toggleParentEditorToolButton,
                                    self.neuronTypeComboBox,
-                                )
-                               )
-                          )
-
-        ndx = self._entityTypeNames_.index(self._data_.cellSubType.name)
-        self.neuronTypeComboBox.setCurrentIndex(ndx)
+                                )):
+            ndx = self._entityTypeNames_.index(self._data_.cellSubType.name)
+            self.neuronTypeComboBox.setCurrentIndex(ndx)
 
         self.sig_valueChanged.emit(self._data_)
 
@@ -213,15 +205,13 @@ class NeuronWidget(Ui_NeuronWidget, DataClassWidget, QtWidgets.QWidget):
         r"""Overrides DataClassWidget._slot_detailsChanged.
     Captures changes in the data tree viewer (details viewer)
     """
-        sigBlockers = list(map(lambda w: QtCore.QSignalBlocker(w), # noqa
-                               (self.nameDescriptionWidget,
+        with qtutils.SignalBlocker((self.nameDescriptionWidget,
                                 self.dataExchangeWidget,
                                 self.neuronTypeComboBox
-                                )))
+                                )):
+            self.nameDescriptionWidget.dataName = self._data_.name
+            self.nameDescriptionWidget.dataDescription = self._data_.description
 
-        self.nameDescriptionWidget.dataName = self._data_.name
-        self.nameDescriptionWidget.dataDescription = self._data_.description
-
-        ndx = self._entityTypeNames_.index(self._data_.cellSubType.name)
-        self.neuronTypeComboBox.setCurrentIndex(ndx)
+            ndx = self._entityTypeNames_.index(self._data_.cellSubType.name)
+            self.neuronTypeComboBox.setCurrentIndex(ndx)
 

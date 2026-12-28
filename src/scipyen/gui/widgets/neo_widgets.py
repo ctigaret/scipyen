@@ -63,6 +63,8 @@ from core import strutils as strutils
 from core.triggerevent import (DataMark, MarkType,
                                TriggerEvent, TriggerEventType)
 
+from core import qtutils
+
 try:
     from gui.widgets.simpletriggereventwidget_ui import Ui_SimpleTriggerEventWidget
 
@@ -155,14 +157,14 @@ class SimpleTriggerEventWidget(Ui_SimpleTriggerEventWidget, QtWidgets.QWidget):
         self.timesLineEdit.sig_lazy.connect(self._slot_lazyTextChanges)
 
     def _update_(self):
-        signalBlockers = QtCore.QSignalBlocker(self.timesLineEdit)
-        if isinstance(self._times_, np.ndarray):
-            if dt.is_vector(self._times_) or self._times_.ndim == 0:
-                text = scq.quantity2str(self._times_ * self._units_)
-                self.timesLineEdit.setText(text)
-                self.timesLineEdit.setReadOnly(False)
-            else:
-                self.timesLineEdit.setText(f"Array with shape {self._times_.shape}")
+        with qtutils.SignalBlocker(self.timesLineEdit):
+            if isinstance(self._times_, np.ndarray):
+                if dt.is_vector(self._times_) or self._times_.ndim == 0:
+                    text = scq.quantity2str(self._times_ * self._units_)
+                    self.timesLineEdit.setText(text)
+                    self.timesLineEdit.setReadOnly(False)
+                else:
+                    self.timesLineEdit.setText(f"Array with shape {self._times_.shape}")
 
             # NOTE: 2026-03-14 09:21:01
             # when performing the inverse conversion, KEEP IN MIND THE FOLLOWING:

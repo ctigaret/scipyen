@@ -8,7 +8,7 @@
 # import warnings
 # import builtins
 import collections  # noqa: I001
-import collections.abc
+# import collections.abc
 import contextlib
 import dataclasses
 import datetime

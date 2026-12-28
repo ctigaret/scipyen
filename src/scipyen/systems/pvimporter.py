@@ -36,6 +36,7 @@ else:
 __module_path__ = os.path.abspath(os.path.dirname(__file__))
 __module_file_name__ = os.path.splitext(os.path.basename(__file__))[0]
 
+from core import qtutils
 from core.prog import (scipywarn, print_styled)
 from core.sysutils import adapt_ui_path
 from core.utilities import safewrapper
@@ -392,19 +393,18 @@ class PrairieViewImporter(QtWidgets.QDialog, Ui_PrairieImporterDialog, Workspace
         if self._ephys_ is None:
             return
 
-        signalblockers = [QtCore.QSignalBlocker(self.triggerProtocolFileNameLineEdit)]
+        with qtutils.SignalBlocker(self.triggerProtocolFileNameLineEdit):
+            for k,s in enumerate(self._ephys_.segments):
+                s.events.clear()
+                if k < len(self.cachedEvents):
+                    s.events = self.cachedEvents[k]
 
-        for k,s in enumerate(self._ephys_.segments):
-            s.events.clear()
-            if k < len(self.cachedEvents):
-                s.events = self.cachedEvents[k]
+            self.triggerProtocols[:] = self.cachedProtocols[:]
+            self.ephysPreview.plot(self._ephys_)
+            self.updateProtocolEditor()
 
-        self.triggerProtocols[:] = self.cachedProtocols[:]
-        self.ephysPreview.plot(self._ephys_)
-        self.updateProtocolEditor()
-
-        if len(self.protocolFileName):
-            self.triggerProtocolFileNameLineEdit.setText(self.protocolFileName)
+            if len(self.protocolFileName):
+                self.triggerProtocolFileNameLineEdit.setText(self.protocolFileName)
 
     @Slot(int)
     def _slot_clearEventsChanged(self, value):
@@ -434,33 +434,33 @@ class PrairieViewImporter(QtWidgets.QDialog, Ui_PrairieImporterDialog, Workspace
     @Slot()
     @safewrapper
     def _slot_choosePVScanFile(self):
-        signalblockers = [QtCore.QSignalBlocker(w) for w in (self.pvScanFileNameLineEdit, self.dataNameLineEdit)]
-        fileFilter = ";;".join(["XML Files (*.xml)", "Pickle files (*.pkl)", "All files (*.*)"])
+        with qtutils.SignalBlocker((self.pvScanFileNameLineEdit, self.dataNameLineEdit)):
+            fileFilter = ";;".join(["XML Files (*.xml)", "Pickle files (*.pkl)", "All files (*.*)"])
 
-        fn, _ = self.chooseFile(caption="Open PrairieView file",
-                                   fileFilter=fileFilter)
-        if not isinstance(fn, str) or len(fn.strip()) == 0:
-            return
+            fn, _ = self.chooseFile(caption="Open PrairieView file",
+                                    fileFilter=fileFilter)
+            if not isinstance(fn, str) or len(fn.strip()) == 0:
+                return
 
-        self.pvScanFileName = pathlib.Path(fn)
-        if not self.pvScanFileName.is_file():
-            scipywarn(f"File {self.pvScanFileName} does not exist")
-            return
+            self.pvScanFileName = pathlib.Path(fn)
+            if not self.pvScanFileName.is_file():
+                scipywarn(f"File {self.pvScanFileName} does not exist")
+                return
 
-        # if len(self.pvScanFileName.strip()):
-        if self.pvScanFileName.is_file():
-            self._scandata_ = None # because we need to rebuild the scanData
-            if self.loadPVScan(self.pvScanFileName):
-                self.pvScanFileNameLineEdit.setText(self.pvScanFileName.as_posix())
+            # if len(self.pvScanFileName.strip()):
+            if self.pvScanFileName.is_file():
+                self._scandata_ = None # because we need to rebuild the scanData
+                if self.loadPVScan(self.pvScanFileName):
+                    self.pvScanFileNameLineEdit.setText(self.pvScanFileName.as_posix())
+                else:
+                    self.pvScanFileNameLineEdit.clear()
+                    self.pvScanFileName = ""
+                    self._pvscan_ = None
+
             else:
                 self.pvScanFileNameLineEdit.clear()
                 self.pvScanFileName = ""
                 self._pvscan_ = None
-
-        else:
-            self.pvScanFileNameLineEdit.clear()
-            self.pvScanFileName = ""
-            self._pvscan_ = None
 
     @Slot()
     @safewrapper
@@ -485,25 +485,25 @@ class PrairieViewImporter(QtWidgets.QDialog, Ui_PrairieImporterDialog, Workspace
     @Slot()
     @safewrapper
     def _slot_chooseOptionFile(self):
-        signalblockers = [QtCore.QSignalBlocker(w) for w in (self.optionsFileNameLineEdit,)]
-        caption = "Open ScanData Options file for %s" % self.scanDataVarName if (isinstance(self.scanDataVarName, str) and len(self.scanDataVarName.strip())) else "Open EPSCaT Options file"
+        with qtutils.SignalBlocker(self.optionsFileNameLineEdit):
+            caption = "Open ScanData Options file for %s" % self.scanDataVarName if (isinstance(self.scanDataVarName, str) and len(self.scanDataVarName.strip())) else "Open EPSCaT Options file"
 
-        self.optionsFileName, _ = self.chooseFile(caption=caption, fileFilter="HDF5 Files (*.h5)")
-        # self.optionsFileName, _ = self.chooseFile(caption=caption, fileFilter="Pickle Files (*.pkl)")
+            self.optionsFileName, _ = self.chooseFile(caption=caption, fileFilter="HDF5 Files (*.h5)")
+            # self.optionsFileName, _ = self.chooseFile(caption=caption, fileFilter="Pickle Files (*.pkl)")
 
-        if len(self.optionsFileName.strip()):
-            if self.loadOptions(self.optionsFileName):
-                self.optionsFileNameLineEdit.setText(self.optionsFileName)
+            if len(self.optionsFileName.strip()):
+                if self.loadOptions(self.optionsFileName):
+                    self.optionsFileNameLineEdit.setText(self.optionsFileName)
+
+                else:
+                    self.optionsFileName = ""
+                    self.optionsFileNameLineEdit.clear()
+                    self.scanDataOptions = None
 
             else:
                 self.optionsFileName = ""
                 self.optionsFileNameLineEdit.clear()
                 self.scanDataOptions = None
-
-        else:
-            self.optionsFileName = ""
-            self.optionsFileNameLineEdit.clear()
-            self.scanDataOptions = None
 
     @Slot()
     @safewrapper
@@ -526,30 +526,29 @@ class PrairieViewImporter(QtWidgets.QDialog, Ui_PrairieImporterDialog, Workspace
     @Slot()
     @safewrapper
     def _slot_chooseEphysFiles(self):
-        signalblockers =[QtCore.QSignalBlocker(w) for w in (self.ephysFileNameLineEdit,)]
+        with qtutils.SignalBlocker(self.ephysFileNameLineEdit):
+            #targetDir = os.getcwd()
+            caption = "Open Electrophysiology Data file(s) for %s" % self.scanDataVarName if (isinstance(self.scanDataVarName, str) and len(self.scanDataVarName.strip())) else "Open Electrophysiology Data file(s)"
 
-        #targetDir = os.getcwd()
-        caption = "Open Electrophysiology Data file(s) for %s" % self.scanDataVarName if (isinstance(self.scanDataVarName, str) and len(self.scanDataVarName.strip())) else "Open Electrophysiology Data file(s)"
+            fileFilter = ";;".join(["Axon files (*.abf)", "Pickle files (*.pkl)"])
 
-        fileFilter = ";;".join(["Axon files (*.abf)", "Pickle files (*.pkl)"])
+            fNames, _ = self.chooseFile(caption=caption, fileFilter=fileFilter, single=False)
+            self.ephysFileNames = list(map(lambda f: pathlib.Path(f), fNames))
 
-        fNames, _ = self.chooseFile(caption=caption, fileFilter=fileFilter, single=False)
-        self.ephysFileNames = list(map(lambda f: pathlib.Path(f), fNames))
+            if len(self.ephysFileNames) == 1:
+                self.ephysFileNameLineEdit.setText(self.ephysFileNames[0].as_posix)
 
-        if len(self.ephysFileNames) == 1:
-            self.ephysFileNameLineEdit.setText(self.ephysFileNames[0].as_posix)
+            elif len(self.ephysFileNames) > 1:
+                self.ephysFileNameLineEdit.setText("<multiple files>")
 
-        elif len(self.ephysFileNames) > 1:
-            self.ephysFileNameLineEdit.setText("<multiple files>")
-
-        else:
-            self.ephysFileNameLineEdit.clear()
-
-        if len(self.ephysFileNames):
-            ret = self.loadEphys(self.ephysFileNames)
-            if not ret:
+            else:
                 self.ephysFileNameLineEdit.clear()
-                self._ephys_ = None
+
+            if len(self.ephysFileNames):
+                ret = self.loadEphys(self.ephysFileNames)
+                if not ret:
+                    self.ephysFileNameLineEdit.clear()
+                    self._ephys_ = None
 
     @Slot()
     @safewrapper
@@ -574,23 +573,23 @@ class PrairieViewImporter(QtWidgets.QDialog, Ui_PrairieImporterDialog, Workspace
     @Slot()
     @safewrapper
     def _slot_chooseProtocolFile(self):
-        signalblockers = [QtCore.QSignalBlocker(w) for w in (self.triggerProtocolFileNameLineEdit,)]
-        targetdir = os.getcwd()
-        caption = "Open Trigger Protocol file for %s" % self.scanDataVarName if (isinstance(self.scanDataVarName, str) and len(self.scanDataVarName.strip())) else "Open Trigger Protocol file"
+        with qtutils.SignalBlocker(self.triggerProtocolFileNameLineEdit):
+            targetdir = os.getcwd()
+            caption = "Open Trigger Protocol file for %s" % self.scanDataVarName if (isinstance(self.scanDataVarName, str) and len(self.scanDataVarName.strip())) else "Open Trigger Protocol file"
 
-        fName, _ = self.chooseFile(caption=caption, fileFilter="Pickle Files (*.pkl)")
-        if not isinstance(fName, str) or len(fName.strip()) == 0:
-            return
-        self.protocolFileName = pathlib.Path(fname)
+            fName, _ = self.chooseFile(caption=caption, fileFilter="Pickle Files (*.pkl)")
+            if not isinstance(fName, str) or len(fName.strip()) == 0:
+                return
+            self.protocolFileName = pathlib.Path(fname)
 
-        if self.protocolFileName.is_file():
-            if self.loadProtocols(self.protocolFileName):
-                self.triggerProtocolFileNameLineEdit.setText(self.protocolFileName.as_posix())
-                self.cachedProtocolFileName = self.protocolFileName
+            if self.protocolFileName.is_file():
+                if self.loadProtocols(self.protocolFileName):
+                    self.triggerProtocolFileNameLineEdit.setText(self.protocolFileName.as_posix())
+                    self.cachedProtocolFileName = self.protocolFileName
 
-        else:
-            self.triggerProtocolFileNameLineEdit.setText(self.cachedProtocolFileName.as_posix())
-            self.triggerProtocols.clear()
+            else:
+                self.triggerProtocolFileNameLineEdit.setText(self.cachedProtocolFileName.as_posix())
+                self.triggerProtocols.clear()
 
     @Slot()
     @safewrapper
@@ -607,8 +606,8 @@ class PrairieViewImporter(QtWidgets.QDialog, Ui_PrairieImporterDialog, Workspace
             else:
                 self.errorMessage("Import PrairieView", "Expecting a PVScan or an XML document; got %s instead." % type(vars_[0]).__name__)
 
-            signalblockers = [QtCore.QSignalBlocker(w) for w in (self.pvScanFileNameLineEdit, self.dataNameLineEdit)]
-            self.pvScanFileNameLineEdit.setText("<imported>")
+            with qtutils.SignalBlocker((self.pvScanFileNameLineEdit, self.dataNameLineEdit)):
+                self.pvScanFileNameLineEdit.setText("<imported>")
 
     @Slot()
     @safewrapper
@@ -624,8 +623,8 @@ class PrairieViewImporter(QtWidgets.QDialog, Ui_PrairieImporterDialog, Workspace
                 options = options.analysisOptions
 
             self.scanDataOptions = options
-            signalblockers = [QtCore.QSignalBlocker(w) for w in (self.optionsFileNameLineEdit,)]
-            self.optionsFileNameLineEdit.setText("<imported>")
+            with qtutils.SignalBlocker(self.optionsFileNameLineEdit):
+                self.optionsFileNameLineEdit.setText("<imported>")
 
     @Slot()
     @safewrapper
@@ -674,8 +673,8 @@ class PrairieViewImporter(QtWidgets.QDialog, Ui_PrairieImporterDialog, Workspace
                     self.errorMessage("PrairieView Importer", "Import electrophysiology: \nExpecting a sequnce of neo.Segment or neo.Block objects")
                     return
 
-            signalblockers =[QtCore.QSignalBlocker(w) for w in (self.ephysFileNameLineEdit,)]
-            self.ephysFileNameLineEdit.setText("<imported>")
+            with qtutils.SignalBlocker(self.ephysFileNameLineEdit):
+                self.ephysFileNameLineEdit.setText("<imported>")
 
     @Slot()
     @safewrapper
@@ -707,9 +706,9 @@ class PrairieViewImporter(QtWidgets.QDialog, Ui_PrairieImporterDialog, Workspace
                     self.errorMessage("PrairieView Importer", "Expecting a multiple selection of TriggerProtocol objects; got %s instead" % vars_)
                     return
 
-            signalblockers = [QtCore.QSignalBlocker(w) for w in (self.triggerProtocolFileNameLineEdit,)]
-            self.cachedProtocolFileName = self.triggerProtocolFileNameLineEdit.text()
-            self.triggerProtocolFileNameLineEdit.setText("<imported>")
+            with qtutils.SignalBlocker(self.triggerProtocolFileNameLineEdit):
+                self.cachedProtocolFileName = self.triggerProtocolFileNameLineEdit.text()
+                self.triggerProtocolFileNameLineEdit.setText("<imported>")
 
     @Slot()
     def _slot_addProtocol(self):
@@ -772,9 +771,9 @@ class PrairieViewImporter(QtWidgets.QDialog, Ui_PrairieImporterDialog, Workspace
             self.dataNameLineEdit.setText(self.scanDataVarName)
 
         if fileName != self.pvScanFileName:
-            signalblockers = [QtCore.QSignalBlocker(w) for w in (self.pvScanFileNameLineEdit, self.dataNameLineEdit)]
-            self.pvScanFileName = fileName
-            self.pvScanFileNameLineEdit.setText(self.pvScanFileName.as_posix())
+            with qtutils.SignalBlocker((self.pvScanFileNameLineEdit, self.dataNameLineEdit)):
+                self.pvScanFileName = fileName
+                self.pvScanFileNameLineEdit.setText(self.pvScanFileName.as_posix())
 
         return True
 
@@ -847,9 +846,9 @@ class PrairieViewImporter(QtWidgets.QDialog, Ui_PrairieImporterDialog, Workspace
         self.scanDataOptions = pio.loadHDF5File(fileName)
 
         if fileName != self.optionsFileName:
-            signalblockers = [QtCore.QSignalBlocker(w) for w in (self.optionsFileNameLineEdit,)]
-            self.optionsFileName = fileName
-            self.optionsFileNameLineEdit.setText(self.optionsFileName)
+            with qtutils.SignalBlocker(self.optionsFileNameLineEdit):
+                self.optionsFileName = fileName
+                self.optionsFileNameLineEdit.setText(self.optionsFileName)
 
         return True
 
@@ -864,9 +863,9 @@ class PrairieViewImporter(QtWidgets.QDialog, Ui_PrairieImporterDialog, Workspace
                 self.triggerProtocols = tp
 
                 if fileName != self.protocolFileName:
-                    signalblockers = [QtCore.QSignalBlocker(w) for w in (self.triggerProtocolFileNameLineEdit,)]
-                    self.protocolFileName = fileName
-                    self.triggerProtocolFileNameLineEdit.setText(self.protocolFileName)
+                    with qtutils.SignalBlocker(self.triggerProtocolFileNameLineEdit):
+                        self.protocolFileName = fileName
+                        self.triggerProtocolFileNameLineEdit.setText(self.protocolFileName)
 
                 return True
 

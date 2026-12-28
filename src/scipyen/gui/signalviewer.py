@@ -1538,19 +1538,19 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     def xAxesLinked(self, value: bool):
         # print(f"{self.__class__.__name__}.xAxesLinked.setter value = {value}")
         setAllXLink = value == True
-        signalBlocker = QtCore.QSignalBlocker(self.actionLink_X_axes)
-        self.actionLink_X_axes.setChecked(setAllXLink)
+        with qtutils.SignalBlocker(self.actionLink_X_axes):
+            self.actionLink_X_axes.setChecked(setAllXLink)
 
-        self._xAxesLinked_ = setAllXLink
+            self._xAxesLinked_ = setAllXLink
 
-        if isinstance(getattr(self, "configurable_traits", None), DataBag):
-            self.configurable_traits["XAxesLinked"] = self._xAxesLinked_
+            if isinstance(getattr(self, "configurable_traits", None), DataBag):
+                self.configurable_traits["XAxesLinked"] = self._xAxesLinked_
 
-        if len(self.axes):
-            if self._xAxesLinked_:
-                self.linkAllXAxes()
-            else:
-                self.unlinkAllXAxes()
+            if len(self.axes):
+                if self._xAxesLinked_:
+                    self.linkAllXAxes()
+                else:
+                    self.unlinkAllXAxes()
 
     @property
     def lockedToolbars(self) -> bool:
@@ -1562,8 +1562,8 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
         self._toolbarsLocked_ = value
         for w in list(filter(lambda w: isinstance(w, QtWidgets.QToolBar), self.children())):
             w.setMovable(not self._toolbarsLocked_)
-        signalBlocker = QtCore.QSignalBlocker(self.actionLockToolbars)
-        self.actionLockToolbars.setChecked(self._toolbarsLocked_)
+        with qtutils.SignalBlocker(self.actionLockToolbars):
+            self.actionLockToolbars.setChecked(self._toolbarsLocked_)
 
     @property
     def cursorsToolBarVisible(self) -> bool:
@@ -1573,9 +1573,10 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     @cursorsToolBarVisible.setter
     def cursorsToolBarVisible(self, value: bool):
         self._cursorsToolBarVisible_ = value
-        signalBlockers = [QtCore.QSignalBlocker(w) for w in (self.actionViewCursors_Toolbar, self.cursorsToolBar)]
-        self.cursorsToolBar.setVisible(self._cursorsToolBarVisible_)
-        self.actionViewCursors_Toolbar.setChecked(self._cursorsToolBarVisible_)
+        with qtutils.SignalBlocker((self.actionViewCursors_Toolbar,
+                                    self.cursorsToolBar)):
+            self.cursorsToolBar.setVisible(self._cursorsToolBarVisible_)
+            self.actionViewCursors_Toolbar.setChecked(self._cursorsToolBarVisible_)
 
     @property
     def epochsToolBarVisible(self) -> bool:
@@ -1585,9 +1586,9 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     @epochsToolBarVisible.setter
     def epochsToolBarVisible(self, value: bool):
         self._epochsToolBarVisible_ = value
-        signalBlockers = [QtCore.QSignalBlocker(w) for w in (self.actionViewEpochs_Toolbar, self.epochsToolBar)]
-        self.epochsToolBar.setVisible(self._epochsToolBarVisible_)
-        self.actionViewEpochs_Toolbar.setChecked(self._epochsToolBarVisible_)
+        with qtutils.SignalBlocker((self.actionViewEpochs_Toolbar, self.epochsToolBar)):
+            self.epochsToolBar.setVisible(self._epochsToolBarVisible_)
+            self.actionViewEpochs_Toolbar.setChecked(self._epochsToolBarVisible_)
 
     @property
     def triggersToolBarVisible(self) -> bool:
@@ -1597,9 +1598,10 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     @triggersToolBarVisible.setter
     def triggersToolBarVisible(self, value: bool):
         self._triggersToolBarVisible_ = value
-        signalBlockers = [QtCore.QSignalBlocker(w) for w in (self.actionViewTriggers_Toolbar, self.triggersToolBar)]
-        self.triggersToolBar.setVisible(self._triggersToolBarVisible_)
-        self.actionViewTriggers_Toolbar.setChecked(self._triggersToolBarVisible_)
+        with qtutils.SignalBlocker((self.actionViewTriggers_Toolbar,
+                                    self.triggersToolBar)):
+            self.triggersToolBar.setVisible(self._triggersToolBarVisible_)
+            self.actionViewTriggers_Toolbar.setChecked(self._triggersToolBarVisible_)
 
     @property
     def mainToolBarVisible(self) -> bool:
@@ -1609,9 +1611,10 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     @mainToolBarVisible.setter
     def mainToolBarVisible(self, value: bool):
         self._mainToolBarVisible_ = value
-        signalBlockers = [QtCore.QSignalBlocker(w) for w in (self.actionViewMain_Toolbar, self.mainToolBar)]
-        self.mainToolBar.setVisible(self._mainToolBarVisible_)
-        self.actionViewMain_Toolbar.setChecked(self._mainToolBarVisible_)
+        with qtutils.SignalBlocker((self.actionViewMain_Toolbar,
+                                    self.mainToolBar)):
+            self.mainToolBar.setVisible(self._mainToolBarVisible_)
+            self.actionViewMain_Toolbar.setChecked(self._mainToolBarVisible_)
 
     @property
     def navigatorVisible(self) -> bool:
@@ -1621,9 +1624,10 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     @navigatorVisible.setter
     def navigatorVisible(self, value: bool):
         self._navigatorVisible_ = value
-        signalBlockers = [QtCore.QSignalBlocker(w) for w in (self.actionViewFrame_Navigator, self._frames_spinBoxSlider_)]
-        self._frames_spinBoxSlider_.setVisible(self._navigatorVisible_)
-        self.actionViewFrame_Navigator.setChecked(self._navigatorVisible_)
+        with qtutils.SignalBlocker((self.actionViewFrame_Navigator,
+                                    self._frames_spinBoxSlider_)):
+            self._frames_spinBoxSlider_.setVisible(self._navigatorVisible_)
+            self.actionViewFrame_Navigator.setChecked(self._navigatorVisible_)
 
     @property
     def selectorsVisible(self) -> bool:
@@ -1633,9 +1637,10 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     @selectorsVisible.setter
     def selectorsVisible(self, value: bool):
         self._selectorsVisible_ = value
-        signalBlockers = [QtCore.QSignalBlocker(w) for w in (self.actionViewSignal_Selectors, self.selectorsWidget)]
-        self.selectorsWidget.setVisible(self._selectorsVisible_)
-        self.actionViewSignal_Selectors.setChecked(self._selectorsVisible_)
+        with qtutils.SignalBlocker((self.actionViewSignal_Selectors,
+                                    self.selectorsWidget)):
+            self.selectorsWidget.setVisible(self._selectorsVisible_)
+            self.actionViewSignal_Selectors.setChecked(self._selectorsVisible_)
 
     @property
     def cursorsShowValue(self) -> bool:
@@ -1645,8 +1650,8 @@ class SignalViewer(ScipyenFrameViewer, Ui_SignalViewerWindow):
     @cursorsShowValue.setter
     def cursorsShowValue(self, val:bool):
         self._cursorsShowValue_ = val
-        signal_blocker = QtCore.QSignalBlocker(self.setCursorsShowValue)
-        self.setCursorsShowValue.setChecked(self._cursorsShowValue_)
+        with qtutils.SignalBlocker(self.setCursorsShowValue):
+            self.setCursorsShowValue.setChecked(self._cursorsShowValue_)
         for c in self.cursors:
             c.setShowValue(self._cursorsShowValue_, self._cursorLabelPrecision_)
 
@@ -4191,43 +4196,26 @@ Var-keyword parameters ("name=value" pairs):
     @Slot(bool)
     def _slot_mainToolbarVisibilityChanged(self, val):
         self._mainToolBarVisible_ = val == True
-        signalBlocker = QtCore.QSignalBlocker(self.actionViewMain_Toolbar)
-        self.actionViewMain_Toolbar.setChecked(self._mainToolBarVisible_)
+        with qtutils.SignalBlocker(self.actionViewMain_Toolbar):
+            self.actionViewMain_Toolbar.setChecked(self._mainToolBarVisible_)
 
     @Slot(bool)
     def _slot_cursorsToolbarVisibilityChanged(self, val):
         self._cursorsToolBarVisible_ = val == True
-        signalBlocker = QtCore.QSignalBlocker(self.actionViewCursors_Toolbar)
-        self.actionViewCursors_Toolbar.setChecked(self._cursorsToolBarVisible_)
+        with qtutils.SignalBlocker(self.actionViewCursors_Toolbar):
+            self.actionViewCursors_Toolbar.setChecked(self._cursorsToolBarVisible_)
 
     @Slot(bool)
     def _slot_epochsToolbarVisibilityChanged(self, val):
         self._epochsToolBarVisible_ = val == True
-        signalBlocker = QtCore.QSignalBlocker(self.actionViewEpochs_Toolbar)
-        self.actionViewEpochs_Toolbar.setChecked(self._epochsToolBarVisible_)
+        with qtutils.SignalBlocker(self.actionViewEpochs_Toolbar):
+            self.actionViewEpochs_Toolbar.setChecked(self._epochsToolBarVisible_)
 
     @Slot(bool)
     def _slot_triggersToolbarVisibilityChanged(self, val):
         self._triggersToolBarVisible_ = val == True
-        signalBlocker = QtCore.QSignalBlocker(self.actionViewTriggers_Toolbar)
-        self.actionViewTriggers_Toolbar.setChecked(self._triggersToolBarVisible_)
-
-    # NOTE: 2024-03-03 23:02:33
-    # QWidget does NOT have visibilityChanged signal
-    # @Slot(bool)
-    # def _slot_selectorsVisibilityChanged(self, val):
-    #     self._selectorsVisible_ = val == True
-    #     signalBlocker = QtCore.QSignalBlocker(self.actionViewSignal_Selectors)
-    #     self.actionViewSignal_Selectors.setChecked(self._selectorsVisible_)
-
-    # NOTE: 2024-03-03 23:02:33
-    # QWidget does NOT have visibilityChanged signal
-    # @Slot(bool)
-    # def _slot_navigatorVisibiltyChanged(self, val):
-    #     self._navigatorVisible_ = val == True
-    #     signalBlocker = QtCore.QSignalBlocker(self.actionViewFrame_Navigator)
-    #     self.actionViewFrame_Navigator.setChecked(self._navigatorVisible_)
-
+        with qtutils.SignalBlocker(self.actionViewTriggers_Toolbar):
+            self.actionViewTriggers_Toolbar.setChecked(self._triggersToolBarVisible_)
 
     @Slot(int)
     @safewrapper
@@ -8575,8 +8563,8 @@ Var-keyword parameters ("name=value" pairs):
         # cleaner than manually connecting and re-connecting
         # and also exception-safe
 
-        signalBlocker = QtCore.QSignalBlocker(self._frames_spinBoxSlider_)
-        self._frames_spinBoxSlider_.setValue(self._current_frame_index_)
+        with qtutils.SignalBlocker(self._frames_spinBoxSlider_):
+            self._frames_spinBoxSlider_.setValue(self._current_frame_index_)
 
         self.displayFrame() # trigger the plotting call chain
 
@@ -11913,27 +11901,25 @@ Var-keyword parameters ("name=value" pairs):
 
         self._number_of_frames_ = 0
 
-        with qtutils.SignalBlocker([widget for widget in (
-            self.analogSignalComboBox, self.irregularSignalComboBox, self._frames_spinBoxSlider_)]):
-        # signalBlockers = [QtCore.QSignalBlocker(widget) for widget in \
-        #     (self.analogSignalComboBox, self.irregularSignalComboBox,
-        #      self._frames_spinBoxSlider_)]
-
+        with qtutils.SignalBlocker((self.analogSignalComboBox,
+                                    self.irregularSignalComboBox,
+                                    self._frames_spinBoxSlider_)):
             self.analogSignalComboBox.clear()
             self.irregularSignalComboBox.clear()
             self._frames_spinBoxSlider_.setMinimum(0)
             self._frames_spinBoxSlider_.setMaximum(0)
-            self.docTitle = None # to completely remove the data name from window title
 
-            for p in self.plotItems:
-                self._remove_axis_(p)
+        self.docTitle = None # to completely remove the data name from window title
 
-            # remove all PlotItems references
-            self._signal_axes_.clear()
+        for p in self.plotItems:
+            self._remove_axis_(p)
 
-            self._n_signal_axes_ = len(self.signalAxes)
-            self._events_axis_ = None
-            self._spiketrains_axis_ = None
+        # remove all PlotItems references
+        self._signal_axes_.clear()
+
+        self._n_signal_axes_ = len(self.signalAxes)
+        self._events_axis_ = None
+        self._spiketrains_axis_ = None
 
     def clearAxes(self):
         self._clear_lris_()

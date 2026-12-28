@@ -38,6 +38,7 @@ else:
     
 from core.strutils import str2symbol
 from core import models
+from core import qtutils
 from gui import guiutils
 import gui.quickdialog as qd
 from gui.widgets.small_widgets import QuantitySpinBox
@@ -588,23 +589,15 @@ class ModelParametersWidget(QtWidgets.QWidget):
                 if new_val < lower_val:
                     # adjust lower bound:
                     lower_val = new_val
-                    # sb = self.getSpinBox(str(param_row), "Lower Bound:")
-                    # signalBlocker = QtCore.QSignalBlocker(sb)
-                    # sb.setMinimum(lower_val)
-                    # self._parameters_.loc[param_row, "Lower Bound:"] = lower_val
                     
                 if new_val > upper_val:
                     # adjust upper bound:
                     upper_val = new_val
-                    # sb = self.getSpinBox(str(param_row), "Upper Bound:")
-                    # signalBlocker = QtCore.QSignalBlocker(sb)
-                    # sb.setMaximum(upper_val)
-                    # self._parameters_.loc[param_row, "Upper Bound:"] = upper_val
                     
             if new_val != value:
                 sb = self.getSpinBox(str(param_row), str(param_col))
-                signalBlocker = QtCore.QSignalBlocker(sb)
-                sb.setValue(new_val)
+                with qtutils.SignalBlocker(sb):
+                    sb.setValue(new_val)
                 
             # print(f"\tcorrected = {new_val}")
                 

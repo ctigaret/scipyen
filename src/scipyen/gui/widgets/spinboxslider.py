@@ -33,6 +33,7 @@ else:
 
 import typing, os
 from core.sysutils import adapt_ui_path
+from core import qtutils
 
 __module_path__ = os.path.abspath(os.path.dirname(__file__))
 __ui_path__ = adapt_ui_path(__module_path__, "spinboxslider.ui")
@@ -142,12 +143,6 @@ class SpinBoxSlider(QtWidgets.QWidget, Ui_SpinBoxSlider):
         # step = self._range_.step
         mx = max(self._range_) if len(self._range_) else 0
         self.range = range(val, mx, 1)
-        # avoid ∞ recursion
-#         signalBlockers = [QtCore.QSignalBlocker(widget) for widget in (self, self.framesQSpinBox, self.framesQSlider)]
-#         
-#         self._minimum_ = val
-#         self.framesQSpinBox.setMinimum(val)
-#         self.framesQSlider.setMinimum(val)
         
     @property
     def maximum(self):
@@ -162,12 +157,6 @@ class SpinBoxSlider(QtWidgets.QWidget, Ui_SpinBoxSlider):
         val = int(value)
         mn = min(self._range_) if len(self._range_) else 0
         self.range = range(mn, val, 1)
-        # self._maximum_ = val
-        # avoid ∞ recursion
-        # signalBlockers = [QtCore.QSignalBlocker(widget) for widget in (self, self.framesQSpinBox, self.framesQSlider)]
-        # self.framesQSpinBox.setMaximum(self._maximum_)
-        # self.framesQSlider.setMaximum(self._maximum_)
-        # self.totalFramesCountLabel.setText(f" of {len(range(self._minimum_, self._maximum_))}")
         
     @property
     def singleStep(self):
@@ -201,17 +190,17 @@ class SpinBoxSlider(QtWidgets.QWidget, Ui_SpinBoxSlider):
             raise TypeError(f"Expecting a range; instead, got {type(value).__name__}")
         self._range_ = value
         # avoid ∞ recursion
-        signalBlockers = [QtCore.QSignalBlocker(widget) for widget in (self, self.framesQSpinBox, self.framesQSlider)]
-        if len(self._range_):
-            mn = min(self._range_)
-            mx = max(self._range_)
-        else:
-            mn = mx = 0
-        self.framesQSpinBox.setMinimum(mn)
-        self.framesQSpinBox.setMaximum(mx)
-        self.framesQSlider.setMinimum(mn)
-        self.framesQSlider.setMaximum(mx)
-        self.totalFramesCountLabel.setText(f" of {len(self._range_)}")
+        with qtutils.Signalblocker((self, self.framesQSpinBox, self.framesQSlider)):
+            if len(self._range_):
+                mn = min(self._range_)
+                mx = max(self._range_)
+            else:
+                mn = mx = 0
+            self.framesQSpinBox.setMinimum(mn)
+            self.framesQSpinBox.setMaximum(mx)
+            self.framesQSlider.setMinimum(mn)
+            self.framesQSlider.setMaximum(mx)
+            self.totalFramesCountLabel.setText(f" of {len(self._range_)}")
         
     @property
     def tracking(self):
@@ -241,8 +230,8 @@ class SpinBoxSlider(QtWidgets.QWidget, Ui_SpinBoxSlider):
     @value.setter
     def value(self, value:int):
         # avoid ∞ recursion
-        signalBlockers = [QtCore.QSignalBlocker(widget) for widget in (self, self.framesQSpinBox, self.framesQSlider)]
-        self.slot_setValue(value)
+        with qtutils.SignalBlocker((self, self.framesQSpinBox, self.framesQSlider)):
+            self.slot_setValue(value)
         
     def setValue(self, value:int):
         r"""Convenience setter method - sets the 'value' property to value"""
@@ -322,10 +311,7 @@ class SpinBoxSlider(QtWidgets.QWidget, Ui_SpinBoxSlider):
         if val in self._range_:
             self._value_ = val
             # avoid ∞ recursion
-            signalBlockers = [QtCore.QSignalBlocker(widget) for widget in (self.framesQSpinBox, self.framesQSlider)]
-            self.framesQSpinBox.setValue(self._value_)
-            self.framesQSlider.setValue(self._value_)
-            self.valueChanged.emit(self._value_)
-            
-           
-            
+            with qtutils.SignalBlocker((self.framesQSpinBox, self.framesQSlider)):
+                self.framesQSpinBox.setValue(self._value_)
+                self.framesQSlider.setValue(self._value_)
+                self.valueChanged.emit(self._value_)

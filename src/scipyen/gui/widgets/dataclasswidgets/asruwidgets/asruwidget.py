@@ -40,6 +40,7 @@ else:
 # from core.prog import scipywarn
 # from core import scipyen_quantities as scq
 from core import scipyendataclasses as sdc
+from core import qtutils
 from gui.widgets.dataclasswidgets.dataclasswidget import DataClassWidget
 
 __module_path__ = os.path.abspath(os.path.dirname(__file__))
@@ -139,17 +140,6 @@ class ASRUWidget(Ui_ASRUWidget, DataClassWidget, QtWidgets.QWidget):
 
         self._data_ = value
 
-        sbb = list( # noqa
-            map(
-                lambda w: QtCore.QSignalBlocker(w),
-                (
-                    self.licenseIDLineEdit,
-                    self.holderNameLineEdit,
-                    self.holderEMailLineEdit
-                 )
-                )
-            )
-
         if isinstance(self._data_, sdc.PPL):
             pfx = "PPL"
         else:
@@ -159,9 +149,14 @@ class ASRUWidget(Ui_ASRUWidget, DataClassWidget, QtWidgets.QWidget):
         self.holderNameLabel.setText(f"{pfx} Holder Name: ")
         self.holderEMailLabel.setText(f"{pfx} Holder e-mail: ")
 
-        self.licenseIDLineEdit.setText(self._data_.ID)
-        self.holderNameLineEdit.setText(self._data_.holderName)
-        self.holderEMailLineEdit.setText(self._data_.holderEmail)
+        with qtutils.SignalBlocker((
+                    self.licenseIDLineEdit,
+                    self.holderNameLineEdit,
+                    self.holderEMailLineEdit
+                 )):
+            self.licenseIDLineEdit.setText(self._data_.ID)
+            self.holderNameLineEdit.setText(self._data_.holderName)
+            self.holderEMailLineEdit.setText(self._data_.holderEmail)
 
         self.sig_valueChanged.emit(self._data_)
 

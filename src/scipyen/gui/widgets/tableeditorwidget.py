@@ -485,7 +485,6 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
     def enforceReadOnly(self, val:bool):
         self._enforceReadOnly_ = val == True
 
-        # sigBlocker = QtCore.QSignalBlocker(self.setEditableToolButton)
         with qtutils.SignalBlocker(self.setEditableToolButton):
             if self._enforceReadOnly_:
                 self.readOnly = True
@@ -502,7 +501,6 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
     @readOnly.setter
     def readOnly(self, val:bool):
         self._readOnly_ = val is True
-        # signalBlocker = QtCore.QSignalBlocker(self.setEditableToolButton)
         with qtutils.SignalBlocker(self.setEditableToolButton):
             if self._readOnly_:
                 self.tableView.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
@@ -1018,7 +1016,6 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
         if not isinstance(self.selectedRowIndex, int):
             return
 
-        # signalBlocker = QtCore.QSignalBlocker(self.tableView.verticalHeader())
         with qtutils.SignalBlocker(self.tableView.verticalHeader()):
             if len(self.tableView.selectionModel().selectedRows()) > 1:
                 row_indices = [ndx.row() for ndx in self.tableView.selectionModel().selectedColumns()]
@@ -1038,8 +1035,6 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
     def slot_resizeSelectedColumnsToContents(self):
         if not isinstance(self.selectedColumnIndex, int):
             return
-
-        # signalBlocker = QtCore.QSignalBlocker(self.tableView.horizontalHeader())
 
         with qtutils.SignalBlocker(self.tableView.horizontalHeader()):
             if len(self.tableView.selectionModel().selectedColumns()) > 1:

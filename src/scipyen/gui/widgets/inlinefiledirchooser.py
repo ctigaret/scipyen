@@ -59,6 +59,7 @@ else:
 
 from gui import workspacegui
 from core.prog import scipywarn
+from core import qtutils
 
 __module_path__ = os.path.abspath(os.path.dirname(__file__))
 
@@ -261,8 +262,8 @@ class InlineFileDirChooserWidget(Ui_InlineFileDirChooser, QtWidgets.QWidget):
     @dirsOnly.setter
     def dirsOnly(self, val:bool):
         self._dirsOnly_ = val is True
-        sigBlock = QtCore.QSignalBlocker(self.dirsOnlyCheckBox) # noqa
-        self.dirsOnlyCheckBox.setChecked(self._dirsOnly_ is True)
+        with qtutils.SignalBlocker(self.dirsOnlyCheckBox):
+            self.dirsOnlyCheckBox.setChecked(self._dirsOnly_ is True)
 
 class InlineFileChooserWidget(InlineFileDirChooserWidget):
     def __init__(self,

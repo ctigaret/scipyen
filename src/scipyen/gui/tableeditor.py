@@ -1,5 +1,5 @@
 # __scipyen_plugin__
-# SPDX-FileCopyrightText: 2024 Cezar M. Tigaret <cezar.tigaret@gmail.com>
+# SPDX-FileCopyrightText: 2021 Cezar M. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
@@ -73,6 +73,8 @@ from core.datasignal import (DataSignal, IrregularlySampledDataSignal,)
 # from core.datatypes import array_slice
 
 # from core.sysutils import adapt_ui_path
+
+from core import qtutils
 
 #### END pict.core modules
 
@@ -208,9 +210,9 @@ class TableEditor(ScipyenViewer):
 #     @toolBarLocked.setter
 #     def toolBarLocked(self, val: bool):
 #         self._lockedToolBar = val is True
-#         signalBlocker = QtCore.QSignalBlocker(self.lockToolBarAction)
-#         self.lockToolBarAction.setChecked(self._lockedToolBar)
-#         self.toolBar.setMovable(not self._lockedToolBar)
+        # with qtutils.SignalBlocker(self.lockToolBarAction):
+        #     self.lockToolBarAction.setChecked(self._lockedToolBar)
+        #     self.toolBar.setMovable(not self._lockedToolBar)
 #
 #     @Slot(bool)
 #     def _slot_changeToolBarLockedState(self, val:bool):
@@ -371,9 +373,8 @@ class TableEditor(ScipyenViewer):
         if self._data_ is None:
             return
 
-        signalBlocker = QtCore.QSignalBlocker(self.tableView)
-
-        self.tableWidget.setData(self._data_)
+        with qtutils.SignalBlocker(self.tableView):
+            self.tableWidget.setData(self._data_)
 
     @Slot()
     @safewrapper
@@ -404,20 +405,23 @@ class TableEditor(ScipyenViewer):
 
     @Slot()
     def slot_resizeAllColumnsAndRowsToContents(self):
-        signalBlockers = [QtCore.QSignalBlocker(v) for v in (self.tableView.horizontalHeader(), self.tableView.verticalHeader())]
-        self.tableView.horizontalHeader().resizeSections(QtWidgets.QHeaderView.ResizeToContents)
-        self.tableView.verticalHeader().resizeSections(QtWidgets.QHeaderView.ResizeToContents)
+        with qtutils.SignalBlocker((self.tableView.horizontalHeader(),
+                                    self.tableView.verticalHeader())):
+            self.tableView.horizontalHeader().resizeSections(QtWidgets.QHeaderView.ResizeToContents)
+            self.tableView.verticalHeader().resizeSections(QtWidgets.QHeaderView.ResizeToContents)
 
 
     @Slot()
     def slot_resizeAllColumnsToContents(self):
-        signalBlockers = [QtCore.QSignalBlocker(v) for v in (self.tableView.horizontalHeader(), self.tableView.verticalHeader())]
-        self.tableView.horizontalHeader().resizeSections(QtWidgets.QHeaderView.ResizeToContents)
+        with qtutils.SignalBlocker((self.tableView.horizontalHeader(),
+                                                             self.tableView.verticalHeader())):
+            self.tableView.horizontalHeader().resizeSections(QtWidgets.QHeaderView.ResizeToContents)
 
     @Slot()
     def slot_resizeAllRowsToContents(self):
-        signalBlockers = [QtCore.QSignalBlocker(v) for v in (self.tableView.horizontalHeader(), self.tableView.verticalHeader())]
-        self.tableView.verticalHeader().resizeSections(QtWidgets.QHeaderView.ResizeToContents)
+        with qtutils.SignalBlocker((self.tableView.horizontalHeader(),
+                                    self.tableView.verticalHeader())):
+            self.tableView.verticalHeader().resizeSections(QtWidgets.QHeaderView.ResizeToContents)
 
     @Slot()
     @safewrapper

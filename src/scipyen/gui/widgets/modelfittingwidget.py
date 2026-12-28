@@ -365,22 +365,18 @@ Named Parameters:
         else:
             self._waveformSamplingRate_.rescale(1/self._waveformDuration_.units)
 
-        signalBlockers = list(map(lambda w: QtCore.QSignalBlocker(w), [self.startSpinBox, self.durationSpinBox, self.samplingRateSpinBox]))#, self.waveformUnitsChooser])) # noqa
-        # print(f"{self.__class__.__name__}._populate_WaveControls_:")
-        # print(f"\t\tself._waveformStart_ -> {self._waveformStart_}")
-        # print(f"\t\tself._waveformDuration_ -> {self._waveformDuration_}")
-        # print(f"\t\tself._waveformSamplingRate_ -> {self._waveformSamplingRate_}")
-        # print(f"\t\tself._waveformUnits_ -> {self._waveformUnits_}")
         decimals = len(f"{float(self._waveformStart_)}".split(".")[-1]) + 2
         self._decimals_ = decimals
-        self.startSpinBox.setDecimals(decimals)
-        self.startSpinBox.setValue(self._waveformStart_)
-        self.durationSpinBox.setDecimals(decimals)
-        self.durationSpinBox.setValue(self._waveformDuration_)
-        self.samplingRateSpinBox.setDecimals(decimals)
-        self.samplingRateSpinBox.setValue(self._waveformSamplingRate_)
-        self.waveformUnits = self._waveformUnits_ # will also set up the unitsLabel
-        self.modelCoefficientsTable.decimals = self._decimals_
+
+        with qtutils.SignalBlocker([self.startSpinBox, self.durationSpinBox, self.samplingRateSpinBox, self.modelCoefficientsTable]):#, self.waveformUnitsChooser])) # noqa
+            self.startSpinBox.setDecimals(decimals)
+            self.startSpinBox.setValue(self._waveformStart_)
+            self.durationSpinBox.setDecimals(decimals)
+            self.durationSpinBox.setValue(self._waveformDuration_)
+            self.samplingRateSpinBox.setDecimals(decimals)
+            self.samplingRateSpinBox.setValue(self._waveformSamplingRate_)
+            self.waveformUnits = self._waveformUnits_ # will also set up the unitsLabel
+            self.modelCoefficientsTable.decimals = self._decimals_
 
 
     def _setModelFunction_(self, model:types.FunctionType, coefficients=None):
@@ -519,79 +515,79 @@ Named Parameters:
                                             ]
                                          ] = None) -> None:
         # print(f"\n{self.__class__.__name__}.setData({type(val).__name__})\n")
-        sigBlock = QtCore.QSignalBlocker(self.channelSpinBox)
-        if not isinstance(val, (neo.AnalogSignal, DataSignal, np.ndarray)):
-            self._data_ = None
-            self._dataChannel_ = 0
-            self.channelSpinBox.setMinimum(0)
-            self.channelSpinBox.setMaximum(0)
-            self.channelSpinBox.setValue(self._dataChannel_)
+        with qtutils.SignalBlocker(self.channelSpinBox):
+            if not isinstance(val, (neo.AnalogSignal, DataSignal, np.ndarray)):
+                self._data_ = None
+                self._dataChannel_ = 0
+                self.channelSpinBox.setMinimum(0)
+                self.channelSpinBox.setMaximum(0)
+                self.channelSpinBox.setValue(self._dataChannel_)
 
-            self.channelSpinBox.setEnabled(False)
-            self.channelSpinBox.setVisible(False)
-            self.fitDataPushButton.setEnabled(False)
-            self.overlayDataCheckbox.setEnabled(False)
+                self.channelSpinBox.setEnabled(False)
+                self.channelSpinBox.setVisible(False)
+                self.fitDataPushButton.setEnabled(False)
+                self.overlayDataCheckbox.setEnabled(False)
+                self.overlayDataCheckbox.setChecked(False)
+
+                return
+
+            if val.size == 0:
+                raise ValueError("Received an empty signal!")
+
+            if isinstance(val, (neo.AnalogSignal, DataSignal)):
+                start = val.t_start
+                duration = val.duration
+                if scq.checkTimeUnits(start):
+                    duration = duration.rescale(start.units)
+                samplingRate = val.sampling_rate
+                waveformUnits = val.units
+
+            else:
+                start = 0.0 * pq.dimensionless
+                duration = val.shape[0] * pq.dimensionless
+                sampling_rate = val.shape[0]/duration
+                waveformUnits = pq.dimensionless
+
+            if val.ndim == 1 or (val.ndim==2 and val.shape[1] > 0):
+                self._dataChannel_ = 0
+                self.channelSpinBox.setMinimum(0)
+                self.channelSpinBox.setMaximum(0)
+                self.channelSpinBox.setValue(0)
+                self.channelSpinBox.setVisible(False)
+                self.channelSpinBox.setEnabled(False)
+                self.fitDataPushButton.setEnabled(True)
+
+            elif val.ndim == 2:
+                if self._dataChannel_ < -val.shape[1]:
+                    self._dataChannel_ = -val.shape[-1]
+
+                elif self._dataChannel_ >= val.shape[-1]:
+                    self._dataChannel_ = val.shape[-1]-1
+
+                self.channelSpinBox.setMinimum(-val.shape[1])
+                self.channelSpinBox.setMaximum(val.shape[1]-1)
+
+                self.channelSpinBox.setVisible(True)
+                self.channelSpinBox.setEnabled(True)
+                self.fitDataPushButton.setEnabled(True)
+                self.channelSpinBox.setValue(self._dataChannel_)
+                self.overlayData.setEnabled(True)
+            else:
+                raise ValueError("Data with more than two dimensions is not supported")
+
+            self._data_ = val
+            self._waveformStart_ = start
+            self._waveformDuration_ = duration
+            self._waveformSamplingRate_ = samplingRate
+            self._waveformUnits_ = waveformUnits
+
+            self._populate_WaveControls_()
+
+            self.overlayDataCheckbox.setEnabled(True)
             self.overlayDataCheckbox.setChecked(False)
 
-            return
-
-        if val.size == 0:
-            raise ValueError("Received an empty signal!")
-
-        if isinstance(val, (neo.AnalogSignal, DataSignal)):
-            start = val.t_start
-            duration = val.duration
-            if scq.checkTimeUnits(start):
-                duration = duration.rescale(start.units)
-            samplingRate = val.sampling_rate
-            waveformUnits = val.units
-
-        else:
-            start = 0.0 * pq.dimensionless
-            duration = val.shape[0] * pq.dimensionless
-            sampling_rate = val.shape[0]/duration
-            waveformUnits = pq.dimensionless
-
-        if val.ndim == 1 or (val.ndim==2 and val.shape[1] > 0):
-            self._dataChannel_ = 0
-            self.channelSpinBox.setMinimum(0)
-            self.channelSpinBox.setMaximum(0)
-            self.channelSpinBox.setValue(0)
-            self.channelSpinBox.setVisible(False)
-            self.channelSpinBox.setEnabled(False)
-            self.fitDataPushButton.setEnabled(True)
-
-        elif val.ndim == 2:
-            if self._dataChannel_ < -val.shape[1]:
-                self._dataChannel_ = -val.shape[-1]
-
-            elif self._dataChannel_ >= val.shape[-1]:
-                self._dataChannel_ = val.shape[-1]-1
-
-            self.channelSpinBox.setMinimum(-val.shape[1])
-            self.channelSpinBox.setMaximum(val.shape[1]-1)
-
-            self.channelSpinBox.setVisible(True)
-            self.channelSpinBox.setEnabled(True)
-            self.fitDataPushButton.setEnabled(True)
-            self.channelSpinBox.setValue(self._dataChannel_)
-            self.overlayData.setEnabled(True)
-        else:
-            raise ValueError("Data with more than two dimensions is not supported")
-
-        self._data_ = val
-        self._waveformStart_ = start
-        self._waveformDuration_ = duration
-        self._waveformSamplingRate_ = samplingRate
-        self._waveformUnits_ = waveformUnits
-
-        self._populate_WaveControls_()
-
-        self.overlayDataCheckbox.setEnabled(True)
-        self.overlayDataCheckbox.setChecked(False)
-
-        self._fitResult_ = None
-        self.exportFitResultPushButton.setEnabled(False)
+            self._fitResult_ = None
+            self.exportFitResultPushButton.setEnabled(False)
 
     def setModel(self, model:types.FunctionType, coefficients: typing.Optional[pd.DataFrame] = None):
         if models.isModelFunction(model):
@@ -664,13 +660,10 @@ Named Parameters:
             else:
                 self._waveformSamplingRate_ = self._waveformSamplingRate_.magnitude / self._waveformStart_.units
 
-        blockedWidgets = [self.startSpinBox, self.durationSpinBox, self.samplingRateSpinBox]
-        # blockedWidgets.extend(list(map(lambda w: w.lineEdit(), blockedWidgets)))
-        signalBlockers = list(map(lambda w: QtCore.QSignalBlocker(w), blockedWidgets))#, self.waveformUnitsChooser]))
-
-        self.startSpinBox.setValue(self._waveformStart_)
-        self.durationSpinBox.setValue(self._waveformDuration_)
-        self.samplingRateSpinBox.setValue(self._waveformSamplingRate_)
+        with qtutils.SignalBlocker((self.startSpinBox, self.durationSpinBox, self.samplingRateSpinBox)):
+            self.startSpinBox.setValue(self._waveformStart_)
+            self.durationSpinBox.setValue(self._waveformDuration_)
+            self.samplingRateSpinBox.setValue(self._waveformSamplingRate_)
 
 
     @property
@@ -716,11 +709,10 @@ Named Parameters:
             else:
                 self._waveformSamplingRate_ = self._waveformSamplingRate_.magnitude /  1/self._waveformDuration_.units
 
-        blockedWidgets = [self.startSpinBox, self.durationSpinBox, self.samplingRateSpinBox]
-        signalBlockers = list(map(lambda w: QtCore.QSignalBlocker(w), blockedWidgets))#, self.waveformUnitsChooser])) # noqa
-        self.startSpinBox.setValue(self._waveformStart_)
-        self.durationSpinBox.setValue(self._waveformDuration_)
-        self.samplingRateSpinBox.setValue(self._waveformSamplingRate_)
+        with qtutils.SignalBlocker((self.startSpinBox, self.durationSpinBox, self.samplingRateSpinBox)):
+            self.startSpinBox.setValue(self._waveformStart_)
+            self.durationSpinBox.setValue(self._waveformDuration_)
+            self.samplingRateSpinBox.setValue(self._waveformSamplingRate_)
 
     @property
     def waveformSamplingRate(self)->pq.Quantity:
@@ -732,8 +724,8 @@ Named Parameters:
         assert isinstance(val, pq.Quantity) and val.size==1 and scq.unitsConvertible(val.units, 1/self._waveformDuration_.units), f"'sampling rate' must be a scalar quantity in units of, or convertible to, {1/self._waveformDuration_.units}; instead, got {val}"
         self._waveformSamplingRate_ = val
 
-        signalBlockers = list(map(lambda w: QtCore.QSignalBlocker(w), [self.samplingRateSpinBox]))#, self.waveformUnitsChooser])) # noqa
-        self.samplingRateSpinBox.setValue(self._waveformSamplingRate_)
+        with qtutils.SignalBlocker(self.samplingRateSpinBox):
+            self.samplingRateSpinBox.setValue(self._waveformSamplingRate_)
 
     @property
     def waveViewer(self) -> typing.Optional[mpl.figure.Figure | QtWidgets.QMainWindow]:
@@ -1161,8 +1153,8 @@ Named Parameters:
                 raise ValueError(f"In the absence of data the channel can only be 0")
 
         self._dataChannel_ = val
-        signalBlock = QtCore.QSignalBlocker(self.channelSpinBox)
-        self.channelSpinBox.setValue(self._dataChannel_)
+        with qtutils.SignalBlocker(self.channelSpinBox):
+            self.channelSpinBox.setValue(self._dataChannel_)
 
     @Slot()
     def _slot_fitData(self):
@@ -1387,8 +1379,8 @@ Named Parameters:
     @overlayData.setter
     def overlayData(self, val:bool):
         self._plot_data_overlaid_ = val is True
-        sigBlock = QtCore.QSignalBlocker(self.overlayDataCheckbox)
-        self.overlayDataCheckbox.setChecked(self._plot_data_overlaid_)
+        with qtutils.SignalBlocker(self.overlayDataCheckbox):
+            self.overlayDataCheckbox.setChecked(self._plot_data_overlaid_)
 
     @property
     def waveformUnits(self) -> pq.Quantity | None:

@@ -45,6 +45,7 @@ else:
 
 
 from core.prog import scipywarn
+from core import qtutils
 # from core.sysutils import adapt_ui_path
 
 # import core.bgbridge as bgbridge
@@ -154,34 +155,25 @@ class CellCompartmentWidget(Ui_CellCompartmentWidget, DataClassWidget, QtWidgets
         self._data_ = val
         super().setValue(self._data_, **kwargs)
 
-        sigBlockers = list(map(lambda w: QtCore.QSignalBlocker(w),
-                               (
-                                   # self.dataExchangeWidget,
-                                   # self.nameDescriptionWidget,
-                                   self.toggleParentEditorToolButton,
-                                   self.typeComboBox,
-                                )
-                            )
-                        )
-
-
-        # self.dataExchangeWidget.setValue(self._data_)
-        #
-        # self.nameDescriptionWidget.dataName = self._data_.name
-        # self.nameDescriptionWidget.dataDescription = self._data_.description
-
         if isinstance(self._data_, sdc.NeuronCompartment):
             self._entityTypeNames_ = list(sdc.NeuronCompartmentType.names())
         else:
             self._entityTypeNames_ = list(sdc.CellCompartmentType.names())
 
-        self.typeComboBox.clear()
+        with qtutils.SignalBlocker((
+                                   # self.dataExchangeWidget,
+                                   # self.nameDescriptionWidget,
+                                   self.toggleParentEditorToolButton,
+                                   self.typeComboBox,
+                                )):
 
-        for s in self._entityTypeNames_:
-            self.typeComboBox.addItem(s)
+            self.typeComboBox.clear()
 
-        ndx = self._entityTypeNames_.index(self._data_.compartmentType.name)
-        self.typeComboBox.setCurrentIndex(ndx)
+            for s in self._entityTypeNames_:
+                self.typeComboBox.addItem(s)
+
+            ndx = self._entityTypeNames_.index(self._data_.compartmentType.name)
+            self.typeComboBox.setCurrentIndex(ndx)
 
         self.sig_valueChanged.emit(self._data_)
 
@@ -197,17 +189,16 @@ class CellCompartmentWidget(Ui_CellCompartmentWidget, DataClassWidget, QtWidgets
     Captures changes in the data tree viewer (details viewer)
     """
         # print(f"{self.__class__.__name__}._slot_detailsChanged")
-        sigBlockers = list(map(lambda w: QtCore.QSignalBlocker(w),
-                               (self.nameDescriptionWidget,
+        with qtutils.SignalBlocker((self.nameDescriptionWidget,
                                 self.dataExchangeWidget,
                                 self.typeComboBox
-                                )))
+                                )):
 
-        self.nameDescriptionWidget.dataName = self._data_.name
-        self.nameDescriptionWidget.dataDescription = self._data_.description
+            self.nameDescriptionWidget.dataName = self._data_.name
+            self.nameDescriptionWidget.dataDescription = self._data_.description
 
-        ndx = self._entityTypeNames_.index(self._data_.compartmentType.name)
-        self.typeComboBox.setCurrentIndex(ndx)
+            ndx = self._entityTypeNames_.index(self._data_.compartmentType.name)
+            self.typeComboBox.setCurrentIndex(ndx)
 
         self.sig_valueChanged.emit(self._data_)
 

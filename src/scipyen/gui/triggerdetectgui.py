@@ -69,6 +69,8 @@ from ephys.ephys import (ElectrophysiologyProtocol, getProtocol)
 
 from core.strutils import numbers2str
 
+from core import qtutils
+
 from gui import quickdialog as qd
 from gui.signalviewer import SignalViewer
 from gui.delegates import PythonItemDelegate
@@ -347,53 +349,53 @@ class TriggerDetectWidget(QtWidgets.QWidget, Ui_TriggerDetectWidget):
             groupBox.setChecked(False)
             return
 
-        signalBlockers = [QtCore.QSignalBlocker(w) for w in (channelWidget,
-                                                             nameWidget,
-                                                             startWidget,
-                                                             stopWidget)]
-
-        channel = 0
-        name = target
-        start = self._sig_start_
-        stop = self._sig_stop_
-
-        if isinstance(src, dict):
-            channel = src.get("Channel", 0)
-            name = src.get("Name", target)
-            start = src.get("DetectionBegin", self._sig_start_)
-            stop = src.get("DetectionEnd", self._sig_stop_)
-
-        elif isinstance(src, (tuple, list)) and len(src) in (2,3):
-            channel = src[0]
-            name = src[1]
-            if len(src) == 3 and isinstance(src[2], (tuple, list)) and len(src[2]) == 2:
-                start = src[2][0]
-                stop = src[2][1]
-
-        else:
-            raise TypeError("Unexpected argument for src: %s" % src)
-
-
-        if isinstance(channel, int):
-            if channel < 0:
-                channel = 0
-
-            elif isinstance(self._n_channels_, int) and channel >= self._n_channels_:
-                channel = self._n_channels_ - 1
-
-        else:
-            channels = 0
-
-
-        if not isinstance(name, str) or len(name.strip()) == 0:
+        with qtutils.SignalBlocker((channelWidget,
+                                    nameWidget,
+                                    startWidget,
+                                    stopWidget,
+                                    groupBox)):
+            channel = 0
             name = target
+            start = self._sig_start_
+            stop = self._sig_stop_
 
-        channelWidget.setValue(channel)
-        nameWidget.setText(name)
-        startWidget.setValue(self._check_time_value_("start", start))
-        stopWidget.setValue(self._check_time_value_("stop", stop))
+            if isinstance(src, dict):
+                channel = src.get("Channel", 0)
+                name = src.get("Name", target)
+                start = src.get("DetectionBegin", self._sig_start_)
+                stop = src.get("DetectionEnd", self._sig_stop_)
 
-        groupBox.setChecked(True)
+            elif isinstance(src, (tuple, list)) and len(src) in (2,3):
+                channel = src[0]
+                name = src[1]
+                if len(src) == 3 and isinstance(src[2], (tuple, list)) and len(src[2]) == 2:
+                    start = src[2][0]
+                    stop = src[2][1]
+
+            else:
+                raise TypeError("Unexpected argument for src: %s" % src)
+
+
+            if isinstance(channel, int):
+                if channel < 0:
+                    channel = 0
+
+                elif isinstance(self._n_channels_, int) and channel >= self._n_channels_:
+                    channel = self._n_channels_ - 1
+
+            else:
+                channels = 0
+
+
+            if not isinstance(name, str) or len(name.strip()) == 0:
+                name = target
+
+            channelWidget.setValue(channel)
+            nameWidget.setText(name)
+            startWidget.setValue(self._check_time_value_("start", start))
+            stopWidget.setValue(self._check_time_value_("stop", stop))
+
+            groupBox.setChecked(True)
 
     @property
     def nChannels(self):
@@ -475,9 +477,9 @@ class TriggerDetectWidget(QtWidgets.QWidget, Ui_TriggerDetectWidget):
 
     @relTimes.setter
     def relTimes(self, val:bool):
-        sigBlock = QtCore.QSignalBlocker(self.reltimesCheckBox)
         self._reltimes_ = val==True
-        self.reltimesCheckBox.setChecked(self._reltimes_)
+        with qtutils.SignalBlocker(self.reltimesCheckBox):
+            self.reltimesCheckBox.setChecked(self._reltimes_)
 
     @property
     def presyn(self) -> tuple:
@@ -650,15 +652,14 @@ class TriggerDetectWidget(QtWidgets.QWidget, Ui_TriggerDetectWidget):
 
         widgets = startRangeWidgets + stopRangeWidgets
 
-        signalBlockers = [QtCore.QSignalBlocker(w) for w in widgets]
-
-        for w in widgets:
-            w.setMinimum(self._sig_start_)
-            w.setMaximum(self._sig_stop_)
-            if w in startRangeWidgets:
-                w.setValue(self._sig_start_)
-            else:
-                w.setValue(self._sig_stop_)
+        with qtutils.SignalBlocker(widgets):
+            for w in widgets:
+                w.setMinimum(self._sig_start_)
+                w.setMaximum(self._sig_stop_)
+                if w in startRangeWidgets:
+                    w.setValue(self._sig_start_)
+                else:
+                    w.setValue(self._sig_stop_)
 
     def _update_channel_ranges_(self):
         widgets = (self.presynChannelSpinBox,
@@ -666,14 +667,13 @@ class TriggerDetectWidget(QtWidgets.QWidget, Ui_TriggerDetectWidget):
                    self.photoChannelSpinBox,
                    self.imagingChannelSpinBox)
 
-        signalBlockers = [QtCore.QSignalBlocker(w) for w in widgets]
-
-        for w in widgets:
-            w.setMinimum(0)
-            if self._n_channels_ == 0:
-                w.setMaximum(0)
-            else:
-                w.setMaximum(self._n_channels_ - 1)
+        with qtutils.SignalBlocker(widgets):
+            for w in widgets:
+                w.setMinimum(0)
+                if self._n_channels_ == 0:
+                    w.setMaximum(0)
+                else:
+                    w.setMaximum(self._n_channels_ - 1)
 
 class TriggerDetectDialog(qd.QuickDialog):
     sig_detectTriggers = Signal(name="sig_detectTriggers")

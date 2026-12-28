@@ -37,7 +37,7 @@ else:
     QShortcut = QtWidgets.QShortcut
     __has_sip__ = True
 
-
+from core import qtutils
 
 from gui.widgets.small_widgets import QuantitySpinBox, QuantityChooserWidget # noqa
 from gui.textviewer import TextViewer
@@ -497,13 +497,13 @@ class BaseScipyenDataWidget(Ui_BaseScipyenDataWidget, QtWidgets.QWidget):
         # WARNING: 2022-11-09 16:07:02
         # do NOT use this setter from within the slot connected to the
         # dataNameLineEdit!
-        signalBlocker = QtCore.QSignalBlocker(self.dataNameLineEdit) # noqa
         if isinstance(value, str) and len(value.strip()):
             self._dataName = strutils.str2symbol(value)
         else:
             self._dataName = ""
 
-        self.dataNameLineEdit.setText(self._dataName)
+        with qtutils.SignalBlocker(self.dataNameLineEdit):
+            self.dataNameLineEdit.setText(self._dataName)
 
         self.sig_valueChanged.emit()
 
@@ -513,7 +513,6 @@ class BaseScipyenDataWidget(Ui_BaseScipyenDataWidget, QtWidgets.QWidget):
 
     @sourceID.setter
     def sourceID(self, value:typing.Union[str, type(pd.NA)]):
-        signalBlocker = QtCore.QSignalBlocker(self.sourceIDLineEdit) # noqa
         if isinstance(value, str) and len(value.strip()):
             self._sourceID = value
             if self._sourceID in ("NA", "<NA>"):
@@ -521,7 +520,8 @@ class BaseScipyenDataWidget(Ui_BaseScipyenDataWidget, QtWidgets.QWidget):
         else:
             self._sourceID = pd.NA
 
-        self.sourceIDLineEdit.setText(f"{self._sourceID}")
+        with qtutils.SignalBlocker(self.sourceIDLineEdit):
+            self.sourceIDLineEdit.setText(f"{self._sourceID}")
 
         self.sig_valueChanged.emit()
 
@@ -531,7 +531,6 @@ class BaseScipyenDataWidget(Ui_BaseScipyenDataWidget, QtWidgets.QWidget):
 
     @cell.setter
     def cell(self, value:typing.Union[str, type(pd.NA)]):
-        signalBlocker = QtCore.QSignalBlocker(self.cellIDLineEdit) # noqa
         if isinstance(value, str) and len(value.strip()):
             self._cell = value
             if self._cell in ("NA", "<NA>"):
@@ -539,7 +538,8 @@ class BaseScipyenDataWidget(Ui_BaseScipyenDataWidget, QtWidgets.QWidget):
         else:
             self._cell = pd.NA
 
-        self.cellIDLineEdit.setText(f"{self._cell}")
+        with qtutils.SignalBlocker(self.cellIDLineEdit):
+            self.cellIDLineEdit.setText(f"{self._cell}")
 
         self.sig_valueChanged.emit()
 
@@ -559,8 +559,7 @@ class BaseScipyenDataWidget(Ui_BaseScipyenDataWidget, QtWidgets.QWidget):
         return self._field
 
     @field.setter
-    def field(self, value:typing.Union[str, type(pd.NA)]):
-        signalBlocker = QtCore.QSignalBlocker(self.fieldIDLineEdit) # noqa
+    def field(self, value: str | type(pd.NA)):
         if isinstance(value, str) and len(value.strip()):
             self._field = value
             if self._field in ("NA", "<NA>"):
@@ -568,7 +567,8 @@ class BaseScipyenDataWidget(Ui_BaseScipyenDataWidget, QtWidgets.QWidget):
         else:
             self._field = pd.NA
 
-        self.fieldIDLineEdit.setText(f"{self._field}")
+        with qtutils.SignalBlocker(self.fieldIDLineEdit):
+            self.fieldIDLineEdit.setText(f"{self._field}")
 
         self.sig_valueChanged.emit()
 
@@ -577,7 +577,7 @@ class BaseScipyenDataWidget(Ui_BaseScipyenDataWidget, QtWidgets.QWidget):
         return self._genotype
 
     @genotype.setter
-    def genotype(self, value:typing.Union[str, type(pd.NA)]):
+    def genotype(self, value: str | type(pd.NA)):
         updateCombo = False
         if isinstance(value, str):
             if len(value.strip()):
@@ -593,16 +593,16 @@ class BaseScipyenDataWidget(Ui_BaseScipyenDataWidget, QtWidgets.QWidget):
         else:
             self._genotype = pd.NA
 
-        signalBlocker = QtCore.QSignalBlocker(self.genotypeComboBox)
-        if updateCombo:
-            self.genotypeComboBox.clear()
-            self.genotypeComboBox.setItems(self._available_genotypes_)
+        with qtutils.SignalBlocker(self.genotypeComboBox):
+            if updateCombo:
+                self.genotypeComboBox.clear()
+                self.genotypeComboBox.setItems(self._available_genotypes_)
 
-        if self._genotype is pd.NA:
-            self.genotypeComboBox.setCurrentIndex(0)
-        else:
-            ndx = self._available_genotypes_.index(self._genotype)
-            self.genotypeComboBox.setCurrentIndex(ndx)
+            if self._genotype is pd.NA:
+                self.genotypeComboBox.setCurrentIndex(0)
+            else:
+                ndx = self._available_genotypes_.index(self._genotype)
+                self.genotypeComboBox.setCurrentIndex(ndx)
 
         self.sig_valueChanged.emit()
 
@@ -628,8 +628,8 @@ class BaseScipyenDataWidget(Ui_BaseScipyenDataWidget, QtWidgets.QWidget):
             self._sex = pd.NA
             sex_ndx = 0
 
-        signalBlocker = QtCore.QSignalBlocker(self.sexComboBox)
-        self.sexComboBox.setCurrentIndex(sex_ndx)
+        with qtutils.SignalBlocker(self.sexComboBox):
+            self.sexComboBox.setCurrentIndex(sex_ndx)
 
         self.sig_valueChanged.emit()
 
@@ -648,8 +648,8 @@ class BaseScipyenDataWidget(Ui_BaseScipyenDataWidget, QtWidgets.QWidget):
             self._age_units = pq.div
             self._age  = value * self._age_units
 
-        signalBlocker = QtCore.QSignalBlocker(self.ageSpinBox)
-        self.ageSpinBox.setValue(self._age)
+        with qtutils.SignalBlocker(self.ageSpinBox):
+            self.ageSpinBox.setValue(self._age)
 
         self.sig_valueChanged.emit()
 

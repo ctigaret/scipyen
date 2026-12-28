@@ -49,6 +49,7 @@ try:
 except:
     __has_qtdbus__ = False
 
+from core import qtutils
 from core.prog import scipywarn # noqa
 from core import scipyendataclasses as sdc
 # from core import scipyen_quantities as scq
@@ -221,8 +222,7 @@ class BiometricsWidget(Ui_BiometricsWidget, DataClassWidget, QtWidgets.QWidget):
 
         super().setValue(self._data_, **kwargs)
 
-        sigBlockers = list(map(lambda w: QtCore.QSignalBlocker(w), # noqa
-                               (
+        with qtutils.SignalBlocker((
                                    # self.dataExchangeWidget,
                                    # self.nameDescriptionWidget,
                                    self.genotypeLineEdit,
@@ -231,18 +231,15 @@ class BiometricsWidget(Ui_BiometricsWidget, DataClassWidget, QtWidgets.QWidget):
                                    self.ageSpinBox,
                                    self.heightSpinBox,
                                    self.weightSpinBox
-                                )
-                               )
-                           )
-
-        self.genotypeLineEdit.setText(f"{self._data_.genotype}")
-        ndx = self._geneticSexNames_.index(self._data_.geneticSex.name)
-        self.geneticSexComboBox.setCurrentIndex(ndx)
-        ndx = self._devStageNames_.index(self._data_.stage.name)
-        self.devStageComboBox.setCurrentIndex(ndx)
-        self.ageSpinBox.setValue(self._data_.age)
-        self.weightSpinBox.setValue(self._data_.weight)
-        self.heightSpinBox.setValue(self._data_.height)
+                                )):
+            self.genotypeLineEdit.setText(f"{self._data_.genotype}")
+            ndx = self._geneticSexNames_.index(self._data_.geneticSex.name)
+            self.geneticSexComboBox.setCurrentIndex(ndx)
+            ndx = self._devStageNames_.index(self._data_.stage.name)
+            self.devStageComboBox.setCurrentIndex(ndx)
+            self.ageSpinBox.setValue(self._data_.age)
+            self.weightSpinBox.setValue(self._data_.weight)
+            self.heightSpinBox.setValue(self._data_.height)
 
         self.sig_valueChanged.emit(self._data_)
 

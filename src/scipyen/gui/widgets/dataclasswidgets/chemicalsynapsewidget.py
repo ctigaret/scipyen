@@ -8,16 +8,7 @@ r"""
 """
 
 import sys, os, typing, types, warnings, math, cmath, datetime # noqa
-# from functools import singledispatchmethod
-# import numbers
-# import dataclasses
-# import numpy as np
-# import quantities as pq
-# import pandas as pd
-# import neo
-# from tribool import Tribool
 
-# import qtpy
 from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, )
 from qtpy.QtCore import (Signal, Slot)#), Property,)
 __has_PySide6__ = False
@@ -44,6 +35,7 @@ else:
     __has_sip__ = True
 
 from core import scipyendataclasses as sdc
+from core import qtutils
 from gui.widgets.dataclasswidgets.dataclasswidget import DataClassWidget
 
 __module_path__ = os.path.abspath(os.path.dirname(__file__))
@@ -166,8 +158,7 @@ class ChemicalSynapseWidget(Ui_ChemicalSynapseWidget, DataClassWidget, QtWidgets
         super().setValue(self._data_, **kwargs)
         self._isAttribute_ = kwargs.get("isAttribute", False)
 
-        sigBlockers = list(map(lambda w: QtCore.QSignalBlocker(w),
-                               (
+        with qtutils.SignalBlocker((
                                    # self.dataExchangeWidget,
                                    # self.nameDescriptionWidget,
                                    # self.toggleParentEditorToolButton,
@@ -176,31 +167,29 @@ class ChemicalSynapseWidget(Ui_ChemicalSynapseWidget, DataClassWidget, QtWidgets
                                    self.retrogradeCheckBox,
                                    self.presynapticCompartmentWidget,
                                    self.postsynapticCompartmentWidget
-                                )
-                               ))
+                                )):
+            # self.dataExchangeWidget.setValue(self._data_)
+            #
+            # self.nameDescriptionWidget.dataName = self._data_.name
+            # self.nameDescriptionWidget.dataDescription = self._data_.description
 
-        # self.dataExchangeWidget.setValue(self._data_)
-        #
-        # self.nameDescriptionWidget.dataName = self._data_.name
-        # self.nameDescriptionWidget.dataDescription = self._data_.description
+            for t in self._functionalTypes_:
+                self.synapseFunctionalTypeComboBox.addItem(t)
+            ndx = self._functionalTypes_.index(self._data_.functionalType.name)
+            self.synapseFunctionalTypeComboBox.setCurrentIndex(ndx)
 
-        for t in self._functionalTypes_:
-            self.synapseFunctionalTypeComboBox.addItem(t)
-        ndx = self._functionalTypes_.index(self._data_.functionalType.name)
-        self.synapseFunctionalTypeComboBox.setCurrentIndex(ndx)
+            for t in self._transmitters_:
+                self.neurotransmitterComboBox.addItem(t)
+            ndx = self._transmitters_.index(self._data_.transmitter.name)
+            self.neurotransmitterComboBox.setCurrentIndex(ndx)
 
-        for t in self._transmitters_:
-            self.neurotransmitterComboBox.addItem(t)
-        ndx = self._transmitters_.index(self._data_.transmitter.name)
-        self.neurotransmitterComboBox.setCurrentIndex(ndx)
+            self.retrogradeCheckBox.setChecked(self._data_.retrograde is True)
 
-        self.retrogradeCheckBox.setChecked(self._data_.retrograde is True)
+            self.presynapticCompartmentWidget.setValue(self._data_.presynaptic, isAttribute=True)
+            self.presynapticCompartmentWidget.nameDescriptionWidget.symbol = f"{self.dataExchangeWidget.objectSymbolLabel.text()}.presynaptic"
 
-        self.presynapticCompartmentWidget.setValue(self._data_.presynaptic, isAttribute=True)
-        self.presynapticCompartmentWidget.nameDescriptionWidget.symbol = f"{self.dataExchangeWidget.objectSymbolLabel.text()}.presynaptic"
-
-        self.postsynapticCompartmentWidget.setValue(self._data_.postsynaptic, isAttribute=True)
-        self.postsynapticCompartmentWidget.nameDescriptionWidget.symbol = f"{self.dataExchangeWidget.objectSymbolLabel.text()}.postynaptic"
+            self.postsynapticCompartmentWidget.setValue(self._data_.postsynaptic, isAttribute=True)
+            self.postsynapticCompartmentWidget.nameDescriptionWidget.symbol = f"{self.dataExchangeWidget.objectSymbolLabel.text()}.postynaptic"
 
         self.sig_valueChanged.emit(self._data_)
 

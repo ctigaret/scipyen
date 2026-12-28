@@ -193,14 +193,6 @@ class NameDescriptionWidget(Ui_NameDescriptionWidget, AnchoringCollapsibleWidget
     @Slot(object)
     def _slot_dataChanged(self, val: object):
         r"""Captures changes made externally"""
-        # print(f"{self.__class__.__name__}._slot_dataChanged")
-        # sigBlockers = list(map(lambda w: QtCore.QSignalBlocker(w),
-        #                       (self.nameLineEdit,
-        #                        )))
-        #
-        # if isinstance(self.descriptionEditor, textviewer.TextViewer):
-        #     sigBlockers.append(QtCore.QSignalBlocker(self.descriptionEditor))
-
         blockedSignalEmitters = [self.nameLineEdit]
 
         if isinstance(self.descriptionEditor, textviewer.TextViewer):
@@ -285,7 +277,6 @@ class NameDescriptionWidget(Ui_NameDescriptionWidget, AnchoringCollapsibleWidget
             self.detailsViewer.view(obj, doc_title = doc_title, name=doc_title)
             self.detailsViewer.sig_modelDataChanged.connect(self._slot_dataChangedInDetailsViewer)
         else:
-            # sigBlock = QtCore.QSignalBlocker(self.detailsViewer)
             self.detailsViewer.view(obj, doc_title = doc_title, name=doc_title)
             # self.detailsViewer.winTitle = win_title
             self.detailsViewer.docTitle = doc_title
@@ -415,9 +406,9 @@ class NameDescriptionWidget(Ui_NameDescriptionWidget, AnchoringCollapsibleWidget
     @dataDescription.setter
     def dataDescription(self, val:str):
         self._dataDescription_ = val
-        if isinstance(self.descriptionEditor, textviewer.TextViewer):
-            sigBlock = QtCore.QSignalBlocker(self.descriptionEditor) # noqa
-            self.descriptionEditor.setText(self._dataDescription_, show=False)
+        if isinstance(self.descriptionEditor, textviewer.TextViewer) and qtutils.isQObjectAlive(self.descriptionEditor):
+            with qtutils.SignalBlocker(self.descriptionEditor):
+                self.descriptionEditor.setText(self._dataDescription_, show=False)
         self.sig_descriptionChanged.emit(self._dataDescription_)
 
     def closeEvent(self, evt):

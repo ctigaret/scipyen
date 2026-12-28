@@ -249,7 +249,6 @@ class ElidedPushButton(UrlNavigatorButtonBase):
     @elideText.setter
     def elideText(self, val: bool):
         self._elideText_ = val is True
-        # signalBlocker = QtCore.QSignalBlocker()
         with qtutils.SignalBlocker(self.setElideTextAction):
             self.setElideTextAction.setChecked(self._elideText_ is True)
         self.update()
@@ -1567,7 +1566,7 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
     def _update_(self,
                  forceSgStep: typing.Optional[typing.Union[int, float]] = None,
                  forceDecimals: typing.Optional[int] = None):
-        # signalBlockers = list(map(QtCore.QSignalBlocker, (self, self.lineEdit())))
+
         with qtutils.SignalBlocker((self, self.lineEdit())):
             if self._magnitude_ is pd.NA:
                 # self.setMinimum(-math.inf)
@@ -1873,7 +1872,6 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
 
     def stepBy(self, steps:int):
         with qtutils.SignalBlocker(self.lineEdit()):
-            # signalBlocker = QtCore.QSignalBlocker(self._lineEdit_)
             # step = self._singleStep_ * steps
 
             if isinstance(self._singleStep_, pq.Quantity):
@@ -2851,7 +2849,6 @@ class GenericInputWidget(QtWidgets.QFrame):
                         if cachedVal != dataclasses.MISSING and isinstance(cachedVal, self._current_vartype_):
                             if cachedVal in choices:
                                 with qtutils.SignalBlocker(self._inputWidget_):
-                                    # sigBlock = QtCore.QSignalBlocker(self._inputWidget_)
                                     self._inputWidget_.setCurrentIndex(choices.index(cachedVal))
 
                     ndx = self._inputWidget_.currentIndex()
@@ -2958,7 +2955,6 @@ class GenericInputWidget(QtWidgets.QFrame):
 
         self._setup_widgets_()
 
-        # sigBlock = QtCore.QSignalBlocker(self._inputWidget_)
         with qtutils.SignalBlocker(self._inputWidget_):
             if not isinstance(self._inputWidget_, QtWidgets.QLabel):
                 if self._typeCombo_:

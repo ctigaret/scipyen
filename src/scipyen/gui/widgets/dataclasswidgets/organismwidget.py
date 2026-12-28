@@ -198,9 +198,9 @@ class OrganismWidget(Ui_OrganismWidget, DataClassWidget, QtWidgets.QWidget):
             common_name = f"{pd.NA}"
             self.taxonDetailsToolButton.setEnabled(False)
 
-        sigBlocker = QtCore.QSignalBlocker(self.taxonSpeciesLineEdit) # noqa
-        self.taxonSpeciesLineEdit.setText(taxon_name)
-        self.taxonSpeciesLineEdit.setToolTip(common_name)
+        with qtutils.SignalBlocker(self.taxonSpeciesLineEdit):
+            self.taxonSpeciesLineEdit.setText(taxon_name)
+            self.taxonSpeciesLineEdit.setToolTip(common_name)
 
         self.sig_valueChanged.emit(self._data_)
 
@@ -288,17 +288,6 @@ class OrganismWidget(Ui_OrganismWidget, DataClassWidget, QtWidgets.QWidget):
         self.biometricsEditor.setWindowTitle("Biometrics")
         self.biometricsEditor.show()
 
-
-    # @Slot()
-    # def _slot_biometricsEditorCollapsed(self):
-    #     sb = QtCore.QSignalBlocker(self.toggleBiometricsToolButton) # noqa
-    #     self.toggleBiometricsToolButton.setChecked(False)
-    #
-    # @Slot()
-    # def _slot_biometricsEditorClosing(self):
-    #     sb = QtCore.QSignalBlocker(self.toggleBiometricsToolButton) # noqa
-    #     self.toggleBiometricsToolButton.setChecked(False)
-
     @Slot()
     def _slot_showTaxonDetails(self):
         # print(f"{self.__class__.__name__}._slot_showTaxonDetails")
@@ -334,10 +323,7 @@ class OrganismWidget(Ui_OrganismWidget, DataClassWidget, QtWidgets.QWidget):
         r"""Overrides DataClassWidget._slot_detailsChanged.
     Captures changes in the data tree viewer (details viewer)
     """
-        sigBlockers = list(
-            map(
-                lambda w: QtCore.QSignalBlocker(w),
-                (
+        with qtutils.SignalBlocker((
                     self.nameDescriptionWidget,
                     self.dataExchangeWidget,
                     self.taxonSpeciesLineEdit,
@@ -345,34 +331,31 @@ class OrganismWidget(Ui_OrganismWidget, DataClassWidget, QtWidgets.QWidget):
                     self.strainLineEdit,
                     self.facilityIDLineEdit,
                     self.biometricsEditor,
-                )
-               )
-        )
+                )):
+            self.nameDescriptionWidget.dataName = self._data_.name
+            self.nameDescriptionWidget.dataDescription = self._data_.description
 
-        self.nameDescriptionWidget.dataName = self._data_.name
-        self.nameDescriptionWidget.dataDescription = self._data_.description
+            taxon = self._data_.taxon
+            if taxonbridge.hasTaxoniq and isinstance(taxon, taxonbridge.Taxon):
+                taxon_name = taxon.scientific_name
+                common_name = f"{taxon.common_name}, (species: {taxon_name})"
+            elif isinstance(taxon,str):
+                taxon_name = taxon
+                common_name = taxon
 
-        taxon = self._data_.taxon
-        if taxonbridge.hasTaxoniq and isinstance(taxon, taxonbridge.Taxon):
-            taxon_name = taxon.scientific_name
-            common_name = f"{taxon.common_name}, (species: {taxon_name})"
-        elif isinstance(taxon,str):
-            taxon_name = taxon
-            common_name = taxon
-
-        else:
-            taxon_name = f"{pd.NA}"
-            common_name = f"{pd.NA}"
+            else:
+                taxon_name = f"{pd.NA}"
+                common_name = f"{pd.NA}"
 
 
-        self.taxonSpeciesLineEdit.setText(taxon_name)
-        self.taxonSpeciesLineEdit.setToolTip(common_name)
+            self.taxonSpeciesLineEdit.setText(taxon_name)
+            self.taxonSpeciesLineEdit.setToolTip(common_name)
 
-        self.subSpeciesLineEdit.setText(f"{self._data_.subspecies}")
-        self.strainLineEdit.setText(f"{self._data_.strain}")
-        self.facilityIDLineEdit.settext(f"{self._data_.ID}")
+            self.subSpeciesLineEdit.setText(f"{self._data_.subspecies}")
+            self.strainLineEdit.setText(f"{self._data_.strain}")
+            self.facilityIDLineEdit.settext(f"{self._data_.ID}")
 
-        self.biometricsEditor.setValue(self._data_.biometrics)
+            self.biometricsEditor.setValue(self._data_.biometrics)
 
         self.sig_valueChanged.emit(self._data_)
 
@@ -388,52 +371,40 @@ class OrganismWidget(Ui_OrganismWidget, DataClassWidget, QtWidgets.QWidget):
         super().setValue(self._data_, **kwargs)
 
 
-        sigBlockers = list(
-                            map(
-                                    lambda w: QtCore.QSignalBlocker(w),
-                                    (
-                                        # self.nameDescriptionWidget,
-                                        # self.dataExchangeWidget,
-                                        self.taxonSpeciesLineEdit,
-                                        self.subSpeciesLineEdit,
-                                        self.strainLineEdit,
-                                        self.facilityIDLineEdit,
-                                        # self.biometricsEditor,
-                                    # self.typeComboBox
-                                    )
-                                )
-                            )
+        with qtutils.SignalBlocker((
+                                    self.taxonSpeciesLineEdit,
+                                    self.subSpeciesLineEdit,
+                                    self.strainLineEdit,
+                                    self.facilityIDLineEdit,
+                                    )):
+            taxon = self._data_.taxon
 
-        taxon = self._data_.taxon
+            if self._isTaxoniqTaxon(taxon):
+                taxon_name = taxon.scientific_name
+                common_name = f"{taxon.common_name}, (species: {taxon_name})"
+                self.taxonDetailsToolButton.setEnabled(True)
 
-        if self._isTaxoniqTaxon(taxon):
-            taxon_name = taxon.scientific_name
-            common_name = f"{taxon.common_name}, (species: {taxon_name})"
-            self.taxonDetailsToolButton.setEnabled(True)
+            elif isinstance(taxon,str):
+                taxon_name = taxon
+                common_name = taxon
+                self.taxonDetailsToolButton.setEnabled(False)
 
-        elif isinstance(taxon,str):
-            taxon_name = taxon
-            common_name = taxon
-            self.taxonDetailsToolButton.setEnabled(False)
-
-        else:
-            taxon_name = f"{pd.NA}"
-            common_name = f"{pd.NA}"
-            self.taxonDetailsToolButton.setEnabled(False)
+            else:
+                taxon_name = f"{pd.NA}"
+                common_name = f"{pd.NA}"
+                self.taxonDetailsToolButton.setEnabled(False)
 
 
-        self.taxonSpeciesLineEdit.setText(taxon_name)
-        self.taxonSpeciesLineEdit.setToolTip(common_name)
+            self.taxonSpeciesLineEdit.setText(taxon_name)
+            self.taxonSpeciesLineEdit.setToolTip(common_name)
 
-        self.subSpeciesLineEdit.setText(f"{self._data_.subspecies}")
-        self.strainLineEdit.setText(f"{self._data_.strain}")
-        self.facilityIDLineEdit.setText(f"{self._data_.ID}")
+            self.subSpeciesLineEdit.setText(f"{self._data_.subspecies}")
+            self.strainLineEdit.setText(f"{self._data_.strain}")
+            self.facilityIDLineEdit.setText(f"{self._data_.ID}")
 
-        if isinstance(self.biometricsEditor, DataClassWidget):
-            sb = QtCore.QSignalBlocker(self.biometricsEditor) # noqa
-            self.biometricsEditor.setValue(self._data_.biometrics, objSymbol="biometrics")
+        if isinstance(self.biometricsEditor, DataClassWidget) and qtutils.isQObjectAlive(self.biometricsEditor):
+            with qtutils.SignalBlocker(self.biometricsEditor):
+                self.biometricsEditor.setValue(self._data_.biometrics, objSymbol="biometrics")
 
     def _isTaxoniqTaxon(self, obj) -> bool:
         return taxonbridge.isTaxoniqTaxon(obj)
-        # return (taxonbridge.hasTaxoniq and isinstance(obj, taxonbridge.Taxon)
-        #         and "taxoniq" in type(obj).__module__)

@@ -190,17 +190,15 @@ class BiologicalSourceWidget(Ui_BiologicalSourceWidget, DataClassWidget, QtWidge
         r"""Overrides DataClassWidget._slot_detailsChanged.
     Captures changes in the data tree viewer (details viewer)
     """
-        sigBlockers = list(map(lambda w: QtCore.QSignalBlocker(w), # noqa
-                               (self.nameDescriptionWidget,
+        with qtutils.SignalBlocker((self.nameDescriptionWidget,
                                 self.dataExchangeWidget,
                                 self.bioSourceTypeComboBox
-                                )))
+                                )):
+            self.nameDescriptionWidget.dataName = self._data_.name
+            self.nameDescriptionWidget.dataDescription = self._data_.description
 
-        self.nameDescriptionWidget.dataName = self._data_.name
-        self.nameDescriptionWidget.dataDescription = self._data_.description
-
-        ndx = self._bioSourceTypeNames_.index(self._data_.sourceType.name)
-        self.bioSourceTypeComboBox.setCurrentIndex(ndx)
+            ndx = self._bioSourceTypeNames_.index(self._data_.sourceType.name)
+            self.bioSourceTypeComboBox.setCurrentIndex(ndx)
 
         self.sig_valueChanged.emit(self._data_)
 
@@ -238,30 +236,6 @@ class BiologicalSourceWidget(Ui_BiologicalSourceWidget, DataClassWidget, QtWidge
         else:
             if isinstance(self.specimenEditor, QtWidgets.QWidget) and qtutils.isQObjectAlive(self.specimenEditor):
                 self.specimenEditor.collapse(False)
-
-    # @Slot()
-    # def _slot_specimenEditorClosing(self):
-    #     sb = QtCore.QSignalBlocker(self.toggleSpecimenEditorToolButton) # noqa
-    #     self.toggleSpecimenEditorToolButton.setChecked(False)
-    #
-    # @Slot()
-    # def _slot_specimenEditorCollapsed(self):
-    #     sb = QtCore.QSignalBlocker(self.toggleSpecimenEditorToolButton) # noqa
-    #     self.toggleSpecimenEditorToolButton.setChecked(False)
-
-    # def _makeSpecimenEditor(self, spWidgetType, data):
-    #     anchoringWidget = self.provideAnchoringWidget()
-    #     self.specimenEditor = self._setupCollapsibleChild_(
-    #         spWidgetType,
-    #         "specimenEditor",
-    #         self._slot_specimenChanged,
-    #         self.toggleSpecimenEditorToolButton,
-    #         anchoringWidget,
-    #         not desktoputils.is_wayland(),
-    #         data,
-    #         objSymbol = "specimen"
-    #         )
-
 
     @Slot()
     def _slot_editSpecimen(self):
@@ -364,22 +338,18 @@ class BiologicalSourceWidget(Ui_BiologicalSourceWidget, DataClassWidget, QtWidge
 
         super().setValue(self._data_, **kwargs)
 
-        sigBlockers = list(map(lambda w: QtCore.QSignalBlocker(w), # noqa
-                               (
+        with qtutils.SignalBlocker((
                                    self.bioSourceTypeComboBox,
                                    self.specimenNameLabel,
-                                )
-                               )
-                        )
+                                )):
+            ndx = self._bioSourceTypeNames_.index(self._data_.sourceType.name)
+            self.bioSourceTypeComboBox.setCurrentIndex(ndx)
+            if isinstance(self._data_.specimen.name, str) and len(self._data_.specimen.name.strip()):
+                spNameLabel = f"{self._data_.specimen.name} ({type(self._data_.specimen).__name__})"
+            else:
+                spNameLabel =f"({type(self._data_.specimen).__name__})"
 
-        ndx = self._bioSourceTypeNames_.index(self._data_.sourceType.name)
-        self.bioSourceTypeComboBox.setCurrentIndex(ndx)
-        if isinstance(self._data_.specimen.name, str) and len(self._data_.specimen.name.strip()):
-            spNameLabel = f"{self._data_.specimen.name} ({type(self._data_.specimen).__name__})"
-        else:
-            spNameLabel =f"({type(self._data_.specimen).__name__})"
-
-        self.specimenNameLabel.setText(spNameLabel)
+            self.specimenNameLabel.setText(spNameLabel)
 
         if isinstance(self.organismEditor, DataClassWidget) and qtutils.isQObjectAlive(self.organismEditor):
             with qtutils.Signalblocker(self.organismEditor):

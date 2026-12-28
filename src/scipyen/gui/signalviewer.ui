@@ -333,9 +333,19 @@
     </property>
     <addaction name="actionRefresh_Annotations_Pane"/>
    </widget>
+   <widget class="QMenu" name="menuOverlays">
+    <property name="title">
+     <string>Overlays</string>
+    </property>
+    <addaction name="actionClear_All_Overlays"/>
+    <addaction name="actionClear_Curve_Overlays"/>
+    <addaction name="actionClear_Target_Overlays"/>
+    <addaction name="actionClear_Region_Overlays"/>
+   </widget>
    <addaction name="menuFile"/>
    <addaction name="cursorsMenu"/>
    <addaction name="epochsMenu"/>
+   <addaction name="menuOverlays"/>
    <addaction name="menuTools"/>
    <addaction name="menuView_2"/>
    <addaction name="menuSettings"/>
@@ -1179,6 +1189,38 @@
    </property>
    <property name="text">
     <string>Refresh Annotations Pane</string>
+   </property>
+  </action>
+  <action name="actionClear_All_Overlays">
+   <property name="icon">
+    <iconset theme="edit-clear"/>
+   </property>
+   <property name="text">
+    <string>Clear All Overlays</string>
+   </property>
+  </action>
+  <action name="actionClear_Curve_Overlays">
+   <property name="icon">
+    <iconset theme="edit-clear"/>
+   </property>
+   <property name="text">
+    <string>Clear Curve Overlays</string>
+   </property>
+  </action>
+  <action name="actionClear_Target_Overlays">
+   <property name="icon">
+    <iconset theme="edit-clear"/>
+   </property>
+   <property name="text">
+    <string>Clear Target Overlays</string>
+   </property>
+  </action>
+  <action name="actionClear_Region_Overlays">
+   <property name="icon">
+    <iconset theme="edit-clear"/>
+   </property>
+   <property name="text">
+    <string>Clear Region Overlays</string>
    </property>
   </action>
  </widget>

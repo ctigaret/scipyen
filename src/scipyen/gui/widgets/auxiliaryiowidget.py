@@ -50,6 +50,7 @@ except:
 
 from ephys.ephys_pathways import AuxiliaryInput, AuxiliaryOutput
 from core.prog import scipywarn
+from core import qtutils
 from gui import guiutils
 
 __module_path__ = os.path.abspath(os.path.dirname(__file__))
@@ -221,17 +222,12 @@ class AuxiliaryInputWidget(Ui_AuxiliaryInputWidget, QtWidgets.QWidget):
             self._channel_ = val.channel
             self._command_ = val.dig
 
-            sigBlock = list(map(
-                                lambda w: QtCore.QSignalBlocker(w),
-                                (self.nameLineEdit,
+            with qtutils.SignalBlocker((self.nameLineEdit,
                                  self.channelSpinBox,
-                                 self.isCommandCheckBox)
-                                )
-                            )
-
-            self.nameLineEdit.setText(self._name_)
-            self.channelSpinBox.setValue(self._channel_)
-            self.isCommandCheckBox.setChecked(self._command_ is True)
+                                 self.isCommandCheckBox)):
+                self.nameLineEdit.setText(self._name_)
+                self.channelSpinBox.setValue(self._channel_)
+                self.isCommandCheckBox.setChecked(self._command_ is True)
 
     def value(self) -> AuxiliaryInput:
         return self._data_
@@ -381,18 +377,13 @@ class AuxiliaryOutputWidget(Ui_AuxiliaryOutputWidget, QtWidgets.QWidget):
             self._command_ = val.digttl
             self._data_ = self._name_
 
-            sigBlock = list(map(
-                                lambda w: QtCore.QSignalBlocker(w),
-                                (self.nameLineEdit,
+            with qtutils.SignalBlocker((self.nameLineEdit,
                                  self.channelSpinBox,
-                                 self.isDigTTLCheckBox)
-                                )
-                            )
-
-            self.nameLineEdit.setText(self._name_)
-            self.channelSpinBox.setValue(self._channel_)
-            state = Qt.Checked if self._command_.value is True else Qt.Unchecked if self._command_.value is False else Qt.PartiallyChecked
-            self.isDigTTLCheckBox.setCheckedState(state)
+                                 self.isDigTTLCheckBox)):
+                self.nameLineEdit.setText(self._name_)
+                self.channelSpinBox.setValue(self._channel_)
+                state = Qt.Checked if self._command_.value is True else Qt.Unchecked if self._command_.value is False else Qt.PartiallyChecked
+                self.isDigTTLCheckBox.setCheckedState(state)
 
     def value(self) -> AuxiliaryOutput:
         return self._data_
