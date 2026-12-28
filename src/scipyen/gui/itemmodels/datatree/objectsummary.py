@@ -141,8 +141,8 @@ from core.datatypes import (is_namedtuple, TypeEnum, abbreviated_type_names,  # 
 from core.prog import (scipywarn, timefunc, processtimefunc, is_hashable)  # noqa
 from core import taxonbridge
 from core import bgbridge
-from core.triggerprotocols import TriggerProtocol # noqa
-from core.triggerevent import (DataMark, TriggerEvent, TriggerEventType) # noqa
+from core.triggerprotocols import TriggerProtocol
+from core.triggerevent import (DataMark, TriggerEvent, TriggerEventType)
 import core.datasignal as datasignal # noqa
 from core.datasignal import (DataSignal, IrregularlySampledDataSignal) # noqa
 import core.datazone as datazone # noqa
@@ -174,7 +174,7 @@ import imaging.axiscalibration
 from imaging.axiscalibration import (
     AxesCalibration,
     AxisCalibrationData,
-    # ChannelCalibrationData,
+    ChannelCalibrationData,
 )
 from imaging.axisutils import (axisTypeStrings, # noqa
                                getValueForAxisType,
@@ -493,9 +493,9 @@ class ObjectSummary:
     def __summarizeObject__(self, obj: str):  # noqa: F811
         self.Size.display = f"{len(obj)}"
         if strutils.is_latex(obj):
-            self.Icon = getIcon("lion")
-            # self.Icon = getIcon("texcompiler")
-            # self.Icon = getIcon("math0")
+            self.Icon = getIcon("texcompiler")
+            # self.Icon = getIcon("lion") # linked to "animal" which is used for Taxon
+            # self.Icon = getIcon("math0") # used for sympy.Symbol
 
         elif strutils.is_svg(obj):
             self.Icon = getIcon("graphics")
@@ -620,6 +620,7 @@ class ObjectSummary:
     @_summarizeObject_.register(sympy.Expr)
     def __summarizeObject__(self, obj: sympy.Expr):  # noqa: F811
         self.Icon = getIcon("formula")
+        # self.Icon = getIcon("black_sum")
 
     @_summarizeObject_.register(NeoObjectList)
     def __summarizeObject__(self, obj: NeoObjectList):  # noqa: F811
@@ -755,12 +756,23 @@ class ObjectSummary:
         elif isinstance(obj, neo.SpikeTrain):
             selg.Icon = getIcon("tool-measure")
 
-        elif isinstance(obj, (neo.Epoch, DataZone)):
+        elif isinstance(obj, neo.Epoch):
+            n = len(obj)
+            desc = strutils.pluralize('subepoch', n)
+            self.Name.tooltip += f" with {n} {desc}"
+            self.Icon = getIcon("timeline-use-zone-on")
+
+        elif isinstance(obj, DataZone):
+            n = len(obj)
+            desc = strutils.pluralize('subzone', n)
+            self.Name.tooltip += f" with {n} {desc}"
             self.Icon = getIcon("timeline-use-zone-on")
 
         elif isinstance(obj, Interval):
-            desc = strutils.pluralize('subinterval', len(obj))
-            self.Name.tooltip += f" with {desc}"
+            n = len(obj)
+            desc = strutils.pluralize('subinterval', n)
+            self.Name.tooltip += f" with {n} {desc}"
+            self.Icon = getIcon("timeline-use-zone-on")
 
         elif isinstance(obj, (neo.Event, TriggerEvent, DataMark)):
             self.Icon = getIcon("mark-location")
@@ -873,11 +885,13 @@ class ObjectSummary:
             desc = f"Channel axis calibration with {c} {strutils.pluralize('channel', c)}"
             self.Name.tooltip += f"\n{desc}"
 
-    # @_summarizeObject_.register(ChannelCalibrationData)
-    # def __summarizeObject__(self, obj: ChannelCalibrationData):
-
+    @_summarizeObject_.register(ChannelCalibrationData)
+    def __summarizeObject__(self, obj: ChannelCalibrationData):
+        self.Icon = getIcon("irc-channel-active")
 
     @_summarizeObject_.register(taxonbridge.Taxon)
+    def __summarizeObject__(self, obj: taxonbridge.Taxon): # noqa: F811
+        self.Icon = getIcon("animal")
 
     @_summarizeObject_.register(scipyendataclasses.PPLProtocol)
     def __summarizeObject__(self, obj: scipyendataclasses.PPLProtocol): # noqa: F811
@@ -897,6 +911,10 @@ class ObjectSummary:
 
     @_summarizeObject_.register(ephys_protocol.ElectrophysiologyProtocol)
     def __summarizeObject__(self, obj: ephys_protocol.ElectrophysiologyProtocol): # noqa: F811
+        self.Icon = getIcon("project-open")
+
+    @_summarizeObject_.register(TriggerProtocol)
+    def __summarizeObject__(self, obj: TriggerProtocol): # noqa: F811
         self.Icon = getIcon("project-open")
 
     @_summarizeObject_.register(bgbridge.Structure)

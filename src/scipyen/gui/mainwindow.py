@@ -1448,6 +1448,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         self.user_ns_hidden = self.workspaceModel.user_ns_hidden
 
         self.workspaceModel.enableInternalVariableObserver(True)
+        self.workspaceView.horizontalHeader().setSectionsMovable(True)
 
         # NOTE: 2025-06-24 22:05:04
         # used to be called from self._configureUI_, but not anymore

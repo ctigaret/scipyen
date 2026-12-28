@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
-r"""Functions for processing generic 1D signals (numpy array).
-For signal processing on elecctorphysiology signal types (e.g. neo.AnalogSignals or datasignal.DataSignal)
+r"""Functions for processing 1D arrays.
+For signal processing on electrophysiology signal types (e.g. neo.AnalogSignals or datasignal.DataSignal)
 please use the "ephys" module.
 """
 

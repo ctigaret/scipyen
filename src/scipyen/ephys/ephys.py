@@ -353,7 +353,7 @@ class EphysDataListener(QtCore.QObject): # FIXME 2026-06-13 22:05:16 Not used ?!
 
 class Analysis(BaseScipyenData): # TODO 2026-05-31 21:15:19
     r"""TODO Finalize me !!!
-    See deferredmeasures !
+    Use deferredmeasures !
     """
     _data_attributes_ = (
         ("measurements", list, []),     # list of time-varying measurements, by default is empty
@@ -381,6 +381,9 @@ def signalmeasurement(f: typing.Callable, title: str):
 
     return wrapper(f)
 
+def isSignalMeasurement(obj: types.FunctionType) -> bool:
+    return isinstance(obj, types.FunctionType) and getattr(obj, "SignalMeasurement", None) is True
+
 @decorator
 def domainmeasurement(f: typing.Callable, title: str):
     r"""Decorator to tag a function as a measurement function applied to a signal's domain.
@@ -395,6 +398,9 @@ def domainmeasurement(f: typing.Callable, title: str):
     assert isinstance(title, str) and len(title.strip()) > 0
 
     return wrapper(f)
+
+def isDomainMeasurement(obj: types.FunctionType) -> bool:
+    return isinstance(obj, types.FunctionType) and getattr(obj, "DomainMeasurement", None) is True
 
 @decorator
 def signalprocessor(f: typing.Callable, title: str):
@@ -413,6 +419,9 @@ A signal processing function takes a signal argument and returns a signal argume
     assert isinstance(title, str) and len(title.strip()) > 0
 
     return wrapper(f)
+
+def isSignalProcessor(obj: types.FunctionType) -> bool:
+    return isinstance(obj, types.FunctionType) and getattr(obj, "SignalProcessor", None) is True
 
 def detectClampMode(signal: neo.AnalogSignal | DataSignal,
                     command: neo.AnalogSignal | DataSignal | pq.Quantity) -> ClampMode:
