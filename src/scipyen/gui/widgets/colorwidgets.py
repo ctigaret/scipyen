@@ -69,7 +69,7 @@ else:
     
 from core.prog import safewrapper
 from core.utilities import reverse_mapping_lookup
-                from core.qtutils import (qVariant, SignalBlocker) #, QVariantType, fromQVariant)
+from core.qtutils import (qVariant, SignalBlocker) #, QVariantType, fromQVariant)
 
 from gui.painting_shared import (standardPalette, standardPaletteDict, svgPalette,
                               getPalette, paletteQColor, qcolor,

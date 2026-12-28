@@ -4310,7 +4310,7 @@ class ScipyenConsole(QtWidgets.QMainWindow, WorkspaceGuiMixin):
     @shellAutomagic.setter
     def shellAutomagic(self, val:bool):
         self.shell.magics_manager.auto_magic = val == True
-        with qtutils.SignalBlocker((self.set_useAutomagicAction):
+        with qtutils.SignalBlocker(self.set_useAutomagicAction):
             self.set_useAutomagicAction.setChecked(self.shell.magics_manager.auto_magic)
         if self.scipyenWindow:
             if self.scipyenWindow.shellAutomagic != self.shell.magics_manager.auto_magic:
