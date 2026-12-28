@@ -3890,7 +3890,6 @@ def augment_obj_prop_dict(prop_dict):
     Only useful for objects in the namespace of an external kernel.
     See summarize_object_properties for what a properties dict looks like
     """
-    # import builtins  # noqa: I001
     from gui.guiutils import getIcon
 
     if 'Icon' not in prop_dict: # don't overwrite what summarize_object_properties did
