@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2024 Cezar M. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
 r"""Various string utilties"""
 
-from __future__ import print_function
+# from __future__ import print_function  # noqa: I001
 import errno, os, io
 import locale
 import sys
@@ -1515,13 +1514,16 @@ def un_html(s: str) -> str:
     pattern = re.compile('<.*?>|&([a-z0-9]+|#[0-9]{1,6}|#x[0-9a-f]{1,6});')
     return re.sub(pattern, '', s)
 
+def contains_html_tag(text: str) -> bool:
+    return bool(HTML_TAG_RE.search(text))
+
 def is_html(s:str) -> bool:
     from lxml import html
     if not isinstance(s, str) or len(s.strip()) == 0:
         return False
     try:
         test = html.fromstring(s) # noqa
-        return True
+        return True & contains_html_tag(s)
     except: # noqa
         return False
     # return all(v in s for v in ("<html>", "</html>"))
@@ -1558,11 +1560,11 @@ def is_markdown(s:str) -> bool:
     matches = _re.findall(pattern, s, _re.MULTILINE)# | _re.DOTALL)
     return len(matches)>0 and len(matches[0])>0
 
-def str2svg(s:str, width:int, height:int, /,
-            font_size:int=10, x:int=0, y:int=0,
-            stroke_width:typing.Optional[int]=None,
-            stroke:typing.Optional[str]="auto",
-            fill:typing.Optional[str]="auto",
+def str2svg(s: str, width: int, height: int, /,
+            font_size: int=10, x: int=0, y: int=0,
+            stroke_width: int | None = None,
+            stroke: str | None = "auto",
+            fill: str | None = "auto",
             *args, **kwargs) -> dw.Drawing | None:
     r"""Draws a string as SVG using the ``drawsvg 2.x`` package.
     Returns:
@@ -1602,15 +1604,15 @@ def str2svg(s:str, width:int, height:int, /,
             stroke = None
 
     d = dw.Drawing(width, height)
-    DrawText = partial(dw.Text, font_size=font_size, x=x, y=y, stroke_width=stroke_width, stroke=stroke, fill = fill, *args, **kwargs)
+    DrawText = partial(dw.Text, font_size=font_size, x=x, y=y, stroke_width=stroke_width, stroke=stroke, fill = fill, *args, **kwargs) # noqa: B026
 
     d.append(DrawText(s))
 
     return d
 
-def render_latex(l:str, backend:str="auto", out:str="ipython",
-                darkmode:typing.Optional[bool]=None, wrap:bool=False,
-                **kwargs) -> typing.Optional[typing.Union[PIL.Image, QtGui.QPixmap, QtGui.QImage, IPImage, dict]]:
+def render_latex(l: str, backend: str = "auto", out: str = "ipython",
+                darkmode: bool | None = None, wrap: bool=False,
+                **kwargs) -> typing.Optional[typing.Union[PIL.Image, QtGui.QPixmap, QtGui.QImage, IPImage, dict]]:  # noqa: UP045,UP007
     r"""Graphic rendering of a LaTeX string.
 
     Positional parameters:

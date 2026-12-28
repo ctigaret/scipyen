@@ -69,10 +69,11 @@ else:
 
 from core.traitcontainers import DataBag  # noqa: I001
 from core.utilities import (summarize_object_properties,
-                            standard_obj_summary_headers,
-                            # safe_identity_test,
                             reverse_mapping_lookup,
                             )
+
+from gui.itemmodels.datatree.objectsummary import STANDARD_OBJ_SUMMARY_HEADERS
+
 from core.datatypes import (abbreviated_type_names, dict_types, dict_typenames,  # noqa: F401
                             ndarray_type, neo_containernames,
                             sequence_types, sequence_typenames,
@@ -199,7 +200,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         # e.g., for the purpose of renaming
         # self.originalVarName = "" # varname cache for individual row changes
 
-        self._wspace_headers_ = [k for k in standard_obj_summary_headers if k != "Icon"]
+        self._wspace_headers_ = [k for k in STANDARD_OBJ_SUMMARY_HEADERS if k != "Icon"]
         self.setColumnCount(len(self._wspace_headers_))
         self.setHorizontalHeaderLabels(self._wspace_headers_)  # defined in core.utilities
 
@@ -1478,7 +1479,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         """
         # print(f"genRowFromPropDict obj_props = {obj_props}")
         # print(f"{self.__class__.__name__}.genRowFromPropDict:\n-> Object Type: {obj_props['Object Type']['display']}")
-        # headers = [k for k in standard_obj_summary_headers if k != "Icon"]
+        # headers = [k for k in STANDARD_OBJ_SUMMARY_HEADERS if k != "Icon"]
         items = [self._generateModelItemForObject_(obj_props[key],
                                                   editable=(key == "Name"),
                                                   elidetip=(key == "Name"),
@@ -2112,7 +2113,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         If kwargs are not specified, then returns range(self.rowCount())
 
         """
-        # from core.utilities import standard_obj_summary_headers
+        # from core.utilities import STANDARD_OBJ_SUMMARY_HEADERS
 
         if len(kwargs) == 0:
             # return all row indices here
@@ -2137,7 +2138,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
             for key, value in kwargs.items():
                 # find the column's index  - this is the index of the column name
                 # in the summary header
-                key_column = standard_obj_summary_headers.index(key.replace("_", " "))
+                key_column = STANDARD_OBJ_SUMMARY_HEADERS.index(key.replace("_", " "))
                 # now, find the viewer item based on the value mapped to the kwarg
                 # key, given the index of the key column; the value must be a str
                 # NOTE: findItems is a method of QAbstractItemModel
@@ -2213,8 +2214,8 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         hence all "Name" items for the data in a given workspace should be unique.
 
         """
-        # from core.utilities import standard_obj_summary_headers
-        name_column = standard_obj_summary_headers.index("Name")
+        # from core.utilities import STANDARD_OBJ_SUMMARY_HEADERS
+        name_column = STANDARD_OBJ_SUMMARY_HEADERS.index("Name")
 
         kwargs.pop("Name", None)  # make sure we don't index by name twice
 
@@ -2243,7 +2244,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
                 allndx = allndx & name_ndx
 
                 for key, value in kwargs.items():
-                    key_column = standard_obj_summary_headers.index(
+                    key_column = STANDARD_OBJ_SUMMARY_HEADERS.index(
                         key.replace("_", " "))
 
                     items_by_key = self.findItems(value, column=key_column)
@@ -2280,8 +2281,8 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         if not isinstance(ws, str):
             ws = "Internal"
 
-        wscol = standard_obj_summary_headers.index("Workspace")
-        typecol = standard_obj_summary_headers.index("Object Type")
+        wscol = STANDARD_OBJ_SUMMARY_HEADERS.index("Workspace")
+        typecol = STANDARD_OBJ_SUMMARY_HEADERS.index("Object Type")
 
         ret = dict([(self.item(row, 0).text(), self.item(row, typecol).text()) for row in range(
             self.rowCount()) if self.item(row, wscol) is not None and self.item(row, wscol).text() == ws])
@@ -2306,8 +2307,8 @@ class WorkspaceModel(QtGui.QStandardItemModel):
         if not isinstance(ws, str):
             ws = "Internal"
 
-        wscol = standard_obj_summary_headers.index("Workspace")
-        typecol = standard_obj_summary_headers.index("Object Type")
+        wscol = STANDARD_OBJ_SUMMARY_HEADERS.index("Workspace")
+        typecol = STANDARD_OBJ_SUMMARY_HEADERS.index("Object Type")
 
         ret = [self.item(row, typecol).text() if asStrings else self.item(
             row, typecol) for row in range(self.rowCount()) if self.item(row, wscol).text() == ws]
@@ -2333,7 +2334,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
                     are returned as (a Python list of) strings.
                     When False, returned a Python list of QStandardItems
         '''
-        wscol = standard_obj_summary_headers.index("Workspace")
+        wscol = STANDARD_OBJ_SUMMARY_HEADERS.index("Workspace")
         ret = [self.item(row,0).text() if asStrings else self.item(row,0) for row in range(
             self.rowCount()) if self.item(row, wscol).text().lower() == ws.lower()]
 
@@ -2345,7 +2346,7 @@ class WorkspaceModel(QtGui.QStandardItemModel):
     def getDisplayedWorkspaces(self, foreign_only=False):
         r"""Returns a set with the names of the workspaces shown.
         """
-        wcsol = standard_obj_summary_headers.index("Workspace")
+        wcsol = STANDARD_OBJ_SUMMARY_HEADERS.index("Workspace")
         workspaces = set()
         for row in range(self.rowCount()):
             wsname = self.item(row, wscol).text()

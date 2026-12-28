@@ -263,10 +263,11 @@ from core.traitcontainers import DataBag  # noqa: F401
 
 from core.utilities import (summarize_object_properties, # noqa: F401
                             augment_obj_prop_dict,
-                            standard_obj_summary_headers,
                             safe_identity_test, unique, index_of,
                             gethash, NestedFinder, normalized_index,
                             reverse_mapping_lookup)
+
+from gui.itemmodels.datatree.objectsummary import STANDARD_OBJ_SUMMARY_HEADERS
 
 import core.curvefitting as crvf
 import core.data_analysis as anl # noqa: F401
@@ -1172,7 +1173,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         self._console_docked_ = False
         self._script_manager_autolaunch = False
         self._auto_remove_viewers_ = False
-        self._wspace_headers_ = [k for k in standard_obj_summary_headers if k != "Icon"]
+        self._wspace_headers_ = [k for k in STANDARD_OBJ_SUMMARY_HEADERS if k != "Icon"]
 
         self._navigateToRecentFileDir_: bool = False
         self._navigateToDroppedFileDir_: bool = False
@@ -5530,7 +5531,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     def slot_variableItemActivated(self, ndx):
         r"""Called by double-click of left mouse button on item in workspace
         """
-        # headers = [k for k in standard_obj_summary_headers if k != "Icon"]
+        # headers = [k for k in STANDARD_OBJ_SUMMARY_HEADERS if k != "Icon"]
         source_ns = self.workspaceModel.item(
             ndx.row(), self._wspace_headers_.index("Workspace")).text()
 
@@ -5871,7 +5872,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             return
 
         internal_var_indices = tuple(ndx for ndx in indexList
-                                if self.workspaceModel.item(ndx.row(), standard_obj_summary_headers.index("Workspace")).text() == "Internal")
+                                if self.workspaceModel.item(ndx.row(), STANDARD_OBJ_SUMMARY_HEADERS.index("Workspace")).text() == "Internal")
         # internal_var_indices = tuple(ndx for ndx in indexList
         #                         if (self.workspaceModel.item(ndx.row(), self._wspace_headers_.index("Workspace")).text() == "Internal"
         #                             and ndx.column() == 0))
@@ -6241,7 +6242,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         if len(items) == 0:
             return
 
-        # wscol = standard_obj_summary_headers.index("Workspace")
+        # wscol = STANDARD_OBJ_SUMMARY_HEADERS.index("Workspace")
         # wscol = self._wspace_headers_.index("Workspace")
         wscol = [self.workspaceModel.headerData(c, QtCore.Qt.Horizontal) for c in
                          range(self.workspaceModel.columnCount())].index("Workspace")
@@ -6276,7 +6277,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         if len(indexList) == 0:
             return
 
-        # wscol = standard_obj_summary_headers.index("Workspace")
+        # wscol = STANDARD_OBJ_SUMMARY_HEADERS.index("Workspace")
         wscol = self._wspace_headers_.index("Workspace")
 
         varNames = []
@@ -9763,7 +9764,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                      if i.column() == 0]
         if len(indexList) == 0:
             return
-        # headers = [k for k in standard_obj_summary_headers if k != "Icon"]
+        # headers = [k for k in STANDARD_OBJ_SUMMARY_HEADERS if k != "Icon"]
         wscol = self._wspace_headers_.index("Workspace")
         varnames = [self.workspaceModel.item(i.row(), 0).text() for i in indexList if self.workspaceModel.item(i.row(), wscol).text() == "Internal"]
         ns = self.external_console.window.find_tab_title(self.external_console.window.active_frontend)
@@ -9778,7 +9779,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def _slot_copyFromExternalWS(self):
-        from core.utilities import standard_obj_summary_headers
+        from core.utilities import STANDARD_OBJ_SUMMARY_HEADERS
         from core.extipyutils_client import cmd_copies_from_foreign
 
         # get the model indices of the selected workspace model items
@@ -9787,7 +9788,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         if len(indexList) == 0:
             return
 
-        # headers = [k for k in standard_obj_summary_headers if k != "Icon"]
+        # headers = [k for k in STANDARD_OBJ_SUMMARY_HEADERS if k != "Icon"]
         wscol = self._wspace_headers_.index("Workspace")
 
         # deal with those that belong to an external workspace

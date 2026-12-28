@@ -35,11 +35,6 @@ from IPython.core.history import HistoryAccessor
 from gui.guiutils import (get_text_width, get_elided_text)
 from gui import pictgui as pgui
 from core.traitcontainers import DataBag
-from core.utilities import (summarize_object_properties,
-                            standard_obj_summary_headers,
-                            safe_identity_test,
-                            reverse_mapping_lookup,
-                            )
 from core.strutils import (is_cached_output_varname, is_cached_input_varname)
 
 from core.prog import (safewrapper, timefunc, processtimefunc, timeblock, print_styled)

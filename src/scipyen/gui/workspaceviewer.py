@@ -47,7 +47,7 @@ if sys.platform == "linux":
         __has_qtdbus__ = False
 
 from core.prog import safewrapper
-from core.utilities import standard_obj_summary_headers
+from gui.itemmodels.datatree.objectsummary import STANDARD_OBJ_SUMMARY_HEADERS
 
 class WorkspaceViewer(QtWidgets.QTableView):
     r"""Inherits QTableView with customized drag & drop
@@ -60,7 +60,7 @@ class WorkspaceViewer(QtWidgets.QTableView):
 
         self.mainWindow = None
 
-        self._wspace_headers_ = [k for k in standard_obj_summary_headers if k != "Icon"]
+        self._wspace_headers_ = [k for k in STANDARD_OBJ_SUMMARY_HEADERS if k != "Icon"]
 
         self.customContextMenuRequested[QtCore.QPoint].connect(
             self.slot_contextMenuRequest)
@@ -128,7 +128,7 @@ class WorkspaceViewer(QtWidgets.QTableView):
             return
 
         # internal_var_indices = [ndx for ndx in indexList
-        #                         if self.workspaceModel.item(ndx.row(), standard_obj_summary_headers.index("Workspace")).text() == "Internal"]
+        #                         if self.workspaceModel.item(ndx.row(), STANDARD_OBJ_SUMMARY_HEADERS.index("Workspace")).text() == "Internal"]
         internal_var_indices = [ndx for ndx in indexList
                                 if self.model().item(ndx.row(), self._wspace_headers_.index("Workspace")).text() == "Internal"]
 

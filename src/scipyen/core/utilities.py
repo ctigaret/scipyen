@@ -55,6 +55,7 @@ if neo.__version__ >= '0.13.0':
 else:
     NeoObjectList = list # alias for backward compatibility :(
 
+from core.timing import timefunc
 from core.vigra_patches import vigra  # noqa: I001
 import pyqtgraph   # for their own eq operator
 import matplotlib as mpl
@@ -119,6 +120,8 @@ HASHRANDSEED = random.randrange(4294967295)
 # moved FROM core.workspacefunctions:
 # total_size
 
+# TODO: 2026-12-28 00:36:45
+# remove this
 standard_obj_summary_headers = ["Name","Workspace",
                                 "Object Type","Data Type (DType)",
                                 "Minimum", "Maximum", "Size", "Dimensions",
@@ -909,6 +912,7 @@ def get_index_for_seq(index:int, test:typing.Sequence[typing.Any],
             else:
                 return min(index, len(test)-1)
 
+@timefunc
 def total_size(o, handlers={}, verbose=False) -> int:
     r""" Returns the approximate memory footprint an object and all of its contents.
 
@@ -3338,7 +3342,7 @@ def library_for_module(x: str) -> str:
         # scipyen_dir = mainWindow._scipyendir_
         scipyen_dir = mainWindow.scipyenDir
 
-    if any(s in x for s in ("builtin", "built-in")):
+    if any(s in x for s in ("builtin", "built-in", "builtins")):
         return "standard (built-in)"
 
     if x in sys.modules:
@@ -3376,6 +3380,11 @@ def library_for_module(x: str) -> str:
         return "unknown"
 
 def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal") -> dict:
+    from gui.itemmodels.datatree.objectsummary import ObjectSummary
+    summary = ObjectSummary(obj, objname, namespace)
+    return summary.asDict()
+
+def summarize_object_properties_old(objname:str, obj:typing.Any, namespace="Internal") -> dict:
     r"""Summary of object properties to be displayed in Scipyen workspace view.
 
     Parameters:
@@ -3400,12 +3409,12 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
     the Scipyen main window.
 
     """
+    # DEPRECATED
     # import builtins, enum  # noqa: I001
-    from core.datatypes import (abbreviated_type_names, dict_types, dict_typenames, # noqa: I001
-                                ndarray_type, neo_containernames,
-                                sequence_types, sequence_typenames,
-                                set_types, set_typenames, signal_types, is_namedtuple,
-                                UnitTypes, )
+    from core.datatypes import (abbreviated_type_names, dict_types, # noqa: I001
+                                sequence_types,
+                                set_types, signal_types, is_namedtuple,
+                                )
 
     # from core.prog import library_for_module
 
@@ -3415,16 +3424,17 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
     # FIXME for the above 2021-07-19 10:01:35:
     # eliding is now created in gui.WorkspaceModel._get_item_for_object
 
-    #NOTE: memory size is reported as follows:
-        #result of obj.nbytes, for object types derived from numpy ndarray
-        #result of total_size(obj) for python containers
-            #by default, and as currently implemented, this is limited
-            #to python container classes (tuple, list, deque, dict, set and frozenset)
+    # NOTE: memory size is reported as follows:
+        # result of obj.nbytes, for object types derived from numpy ndarray
+        # result of total_size(obj) for python containers
+            # by default, and as currently implemented, this is limited
+            # to python container classes (tuple, list, deque, dict, set and frozenset)
 
-        #result of sys.getsizeof(obj) for any other python object
+        # result of sys.getsizeof(obj) for any other python object
 
-        #TODO construct handlers for other object types as well including
-        #Qt objects (maybe)
+    # NOTE: 2026-12-27 09:07:02 reverting to getsizeof(…) for containers too,
+    # because total_size(…) is too slow for large containers
+
 
     # icon = QtGui.QIcon.fromTheme("object")
     # icon = getIcon("object", "object-group")
@@ -3467,7 +3477,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
 
     wspace_name = f"Namespace: {namespace}"
 
-    result["Name"] = {"display": f"{objname}", "tooltip": "\n".join([ttip, wspace_name])}
+    result["Name"] = {"display": f"{objname}", "tooltip": f"{ttip}\n{wspace_name}"}
 
     tt = abbreviated_type_names.get(typename, typename)
 
@@ -3518,7 +3528,7 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
         ttip += " (generator function)"
 
     if iscoroutinefunction(obj):
-        ttip += " (coroutine)"
+        ttip += " (coroutine function)"
 
     if isasyncgenfunction(obj):
         ttip += " (asynchronous generator function)"
@@ -3693,11 +3703,8 @@ def summarize_object_properties(objname:str, obj:typing.Any, namespace="Internal
             elif is_html(obj):
                 icon = getIcon("view-html")
 
-            elif has_unicode(obj):
-                icon = getIcon("kdenlive-insert-unicode")
-
             else:
-                icon = getIcon("preferences-desktop-font")
+                icon = getIcon("typewriter")
 
             # print(f"for {obj}: {type(obj)} -> {icon}")
 
@@ -5562,65 +5569,6 @@ def _repr_val_(val: np.ndarray, # noqa
 def _repr_val_(val, _ = None, __ = False): # noqa
     return "NA"
 
-def objectSummary(obj, name:str, namespace:str = "Internal") -> dict:
-    r"""Dictionary with object properties (keys ↦ {"display" ↦ str, "tooltip" ↦ str}):
-'Name',
-'Workspace',
-'Object Type',
-'Data Type (DType)',
-'Minimum',
-'Maximum',
-'Size',
-'Dimensions',
-'Shape',
-'Axes',
-'Array Order',
-'Memory Size',
-'ID',
-'Icon'
-
-"""
-    from core.datatypes import (abbreviated_type_names, dict_types, dict_typenames, # noqa: I001, F401
-                                    ndarray_type, neo_containernames,
-                                    sequence_types, sequence_typenames,
-                                    set_types, set_typenames, signal_types, is_namedtuple,
-                                    UnitTypes, )
-
-    wspace_name = f"Namespace: {namespace}"
-    props = parseObject(obj)
-    ttip = toolTipForObject(obj)
-    objtype = type(obj)
-    typename = objtype.__name__
-    module_name = obj.__module__ if isinstance(obj, type) else objtype.__module__
-    module_library = library_for_module(module_name) if isinstance(module_name, str) and len(module_name.strip()) else ""
-
-    objcls = obj.__class__
-    clsname = objcls.__name__
-    tt = abbreviated_type_names.get(typename, typename)
-    fqual = f"module: {module_name}\nlibrary: {module_library}"
-    # ttip = f"{typename}"
-
-    ret = {'Name' : {"display": name, "tooltip": "\n".join([ttip, wspace_name])},}
-    ret.update(props)
-    return ret
-
-    return {
-        'Name' : {"display": name, "tooltip": "\n".join([ttip, wspace_name])},
-        'Workspace': {"display": f"{namespace}", "tooltip": f"Location: {namespace} kernel namespace"},
-        'Object Type': {"display": ttip, "tooltip": ttip},
-        'Data Type (DType)' : {"display": dtypestr, "tooltip" : dtypetip},
-        'Minimum': {"display": datamin,      "tooltip" : f"{mintip}{datamin}"},
-        'Maximum': {"display": datamax,      "tooltip" : f"{maxtip}{datamax}"},
-        'Size': {"display": sz,           "tooltip" : f"{sizetip}{sz}"},
-        'Dimensions': {"display": ndims,        "tooltip" : f"{dimtip}{ndims}"},
-        'Shape': {"display": shp,          "tooltip" : f"{shapetip}{shp}"},
-        'Axes': {"display": axes,         "tooltip" : f"{axestip}{axes}"},
-        'Array Order': {"display": arrayorder,   "tooltip" : f"{ordertip}{arrayorder}"},
-        'Memory Size': {"display": memsz,        "tooltip" : f"{memsztip}{memsz}"},
-        'ID': {"display": hexaddress,   "tooltip" : f"Memory address in hex (decimal):\n{hexaddress} ({address})"},
-        'Icon': icon
-        }
-
 def genericObjProps(obj) -> dict:
     from core.datatypes import abbreviated_type_names
     objtype = type(obj)
@@ -5636,66 +5584,6 @@ def genericObjProps(obj) -> dict:
 
     return typename, tt, module_name, module_library, objcls, clsname
 
-@singledispatch
-def parseObject(obj) -> dict:
-    typename, tt, module_name, module_library, objcls, clsname = genericObjProps(obj)
-    ttip = toolTipForObject(obj)
-
-    return{
-        'Icon': getIcon("code-variable", "object-group"),
-        'Object Type': {"display": tt, "tooltip": ttip},
-        }
-
-@parseObject.register(QtWidgets.QMainWindow)
-@parseObject.register(mpl.figure.Figure)
-def _parseObject_(obj):
-    return{
-        "Icon": getIcon("window")
-        }
-
-@parseObject.register(QtWidgets.QWidget)
-def _parseObject_(obj):
-    return{
-        "Icon": getIcon("text-field-framed", "window")
-        }
-
-@parseObject.register(tuple)
-@parseObject.register(list)
-@parseObject.register(collections.deque)
-@parseObject.register(dict)
-@parseObject.register(set)
-@parseObject.register(NeoContainer)
-def _parseObject_(obj):
-    return {
-        "Icon": getIcon("object", "object-group")
-        }
 
 def moduleForObjectType(obj) -> str:
     obj.__module__ if isinstance(obj, type) else type(obj).__module__
-
-@singledispatch
-def toolTipForObject(obj) -> str:
-    from core.datatypes import abbreviated_type_names
-    typename = type(obj).__name__
-    return abbreviated_type_names.get(typename, typename)
-
-@toolTipForObject.register(QtWidgets.QWidget)
-def _toolTipForObject_(obj):
-    if qtutils.isQObjectAlive(obj):
-        return "\n".join([f"{obj.windowTitle()}", type(obj).__name__])
-
-    return "Deleted Qt (C++) object"
-
-@toolTipForObject.register(pq.UnitQuantity)
-def _toolTipForObject_(obj):
-    from core.datatypes import abbreviated_type_names
-    typename = type(obj).__name__
-    return abbreviated_type_names.get(typename, typename)
-
-@toolTipForObject.register(pq.Quantity)
-def _toolTipForObject_(obj):
-    from core.datatypes import abbreviated_type_names
-    typename = type(obj).__name__
-    return abbreviated_type_names.get(typename, typename) + f" ({obj.dimensionality})"
-
-

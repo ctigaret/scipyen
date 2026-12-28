@@ -122,8 +122,10 @@ NAKED_NUMERIC_SEQUENCE = re.compile(r'([0-9.+-]+?[,]{0,1})') # ([\s])(\s\*\s){0,
 
 NAKED_QUANTITY_SEQUENCE = re.compile(r'([0-9.+-]+?[,]{0,1})([\s])(\s\*\s){0,1}([\sa-zA-Z]{1,})')
 
+HTML_TAG_RE = re.compile(r"</?[A-Za-z][A-Za-z0-9:-]*(?:\s+[^<>]*?)?\s*/?>")
 
 SCIENTIFIC_NUMBER_FORMAT_MATCH = re.compile(r'(^[\d]+?[.]??[\d]*?)((e|E)[+-]?[\d]*)')
+
 # makes sure there is at most a single dot or decimal separator
 # Examples:
 # SCIENTIFIC_NUMBER_FORMAT_MATCH.match("1E-8") -> <re.Match object; span=(0, 4), match='1E-8'>
