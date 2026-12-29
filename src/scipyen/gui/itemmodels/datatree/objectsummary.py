@@ -562,9 +562,20 @@ class ObjectSummary:
     def __summarizeObject__(self, obj: list | deque):  # noqa: F811
         self.Size.display = f"{len(obj)}"
         self.Icon = getIcon("format-list-ordered", "object-group")
-        if len(obj) and all(isinstance(v, (numbers.Number, np.integer, np.floating, np.complexfloating)) for v in obj):
-            self.Minimum.display = f"{min(obj)}"
-            self.Maximum.display = f"{max(obj)}"
+        if len(obj):
+            if all(isinstance(v, (numbers.Number, np.integer, np.floating, np.complexfloating)) for v in obj):
+                self.Minimum.display = f"{min(obj)}"
+                self.Maximum.display = f"{max(obj)}"
+            elif all(isinstance(v, np.ndarray) and v.size > 0 and issubclass(v.dtype.type, (np.integer, np.floating, np.complexfloating)) for v in obj):
+                if any(np.any(np.isnan(v)) for v in obj):
+                    self.Minimum.display = f"{min(np.nanmin(v) for v in obj)}"
+                    self.Minimum.tooltip = f"{min(v.min() for v in obj)} (has NaNs)"
+                    self.Maximum.display = f"{max(np.nanmax(v) for v in obj)}"
+                    self.Maximum.tooltip = f"{max(v.max() for v in obj)} (has NaNs)"
+                else:
+                    self.Minimum.display = f"{min(v.min() for v in obj)}"
+                    self.Maximum.display = f"{max(v.max() for v in obj)}"
+
 
     @_summarizeObject_.register(set)
     @_summarizeObject_.register(frozenset)
