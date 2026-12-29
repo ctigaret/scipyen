@@ -16,7 +16,7 @@ import decimal
 import dis
 import enum
 import fractions
-# import functools
+import functools
 import inspect
 # import itertools
 import numbers
@@ -409,14 +409,37 @@ class ObjectSummary:
         else:
             self.Icon = getIcon("view-calendar-timeline")
 
-    @_summarizeObject_.register(types.FunctionType)
     @_summarizeObject_.register(types.BuiltinFunctionType)
-    @_summarizeObject_.register(types.MethodType)
     @_summarizeObject_.register(types.BuiltinMethodType)
-    def __summarizeObject__(self, obj: types.FunctionType | types.BuiltinFunctionType | types.MethodType | types.BuiltinMethodType):  # noqa: F811
+    @_summarizeObject_.register(types.ClassMethodDescriptorType)
+    @_summarizeObject_.register(types.FunctionType)
+    @_summarizeObject_.register(types.MethodType)
+    @_summarizeObject_.register(types.MethodDescriptorType)
+    @_summarizeObject_.register(types.MethodWrapperType)
+    @_summarizeObject_.register(types.WrapperDescriptorType)
+    @_summarizeObject_.register(functools.partial)
+    def __summarizeObject__(self, obj: types.BuiltinFunctionType | types.BuiltinMethodType | types.ClassMethodDescriptorType | types.FunctionType | types.MethodType |  types.MethodDescriptorType | types.MethodWrapperType | types.WrapperDescriptorType | functools.partial):  # noqa: F811
         tip = f"{obj}"
 
-        word = "Function" if isinstance(obj, (types.FunctionType, types.BuiltinFunctionType)) else "Method"
+        # word = "Function"
+        if isinstance(obj, types.BuiltinFunctionType):
+            word = "Builtin function"
+        elif isinstance(obj, types.BuiltinMethodType):
+            word = "Builtin method"
+        elif isinstance(obj, types.MethodType):
+            word = "Method"
+        elif isinstance(obj, types.ClassMethodDescriptorType):
+            word = "Class method descriptor"
+        elif isinstance(obj, types.MethodDescriptorType):
+            word = "Method descriptor"
+        elif isinstance(obj, types.MethodWrapperType):
+            word = "Method wrapper"
+        elif isinstance(obj, types.WrapperDescriptorType):
+            word = "Wrapper descriptor"
+        else:
+            word = "Function"
+
+        # word = "Function" if isinstance(obj, (types.FunctionType, types.BuiltinFunctionType)) else "Method"
 
         try:
             # NOTE: 2026-05-01 09:24:50

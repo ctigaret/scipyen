@@ -1,16 +1,17 @@
-# $Id: signal_measures.py $
-# SPDX-FileCopyrightText: 2024 Cezar M. Tigaret <cezar.tigaret@gmail.com>
+# $Id: measurement_utils.py $
+# SPDX-FileCopyrightText: 2026 Cezar M. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-License-Identifier: LGPL-2.1-or-later
+
 #### BEGIN core python modules
-import os
+import os  # noqa: I001
 # import sys
 import collections
 import traceback
-import datetime
+# import datetime
 import numbers
 import inspect
-import itertools
+# import itertools
 import functools
 from functools import singledispatch
 import warnings
@@ -20,8 +21,9 @@ import types
 # import re as _re
 # from enum import Enum, IntEnum
 # from abc import ABC
-import dataclasses
-from dataclasses import (dataclass, MISSING)
+# import dataclasses
+# from dataclasses import (dataclass, MISSING)
+from dataclasses import MISSING
 #### END core python modules
 
 #### BEGIN 3rd party modules
@@ -33,18 +35,18 @@ from dataclasses import (dataclass, MISSING)
 import numpy as np
 import quantities as pq
 import neo
-from neo.core.objectlist import ObjectList as NeoObjectList
-import h5py
+# from neo.core.objectlist import ObjectList as NeoObjectList
+# import h5py
 import pandas as pd
-from tribool import Tribool
-from treelib import (Tree, Node)
+# from tribool import Tribool
+# from treelib import (Tree, Node)
 # import pyabf
 
 from scipy import optimize
 
 # import qtpy
-from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, )
-from qtpy.QtCore import (Signal, Slot, Property,)
+from qtpy import (QtCore, QtGui, QtWidgets)#, QtXml, QtSvg, QtNetwork, )
+from qtpy.QtCore import Slot # (Signal, Slot, Property,)
 __has_PySide6__ = False
 __has_PyQt6__ = False
 # __has_sip__ = False
@@ -61,7 +63,7 @@ else:
     if os.environ["QT_API"] == "pyqt6":
         __has_PyQt6__ = True
 
-    # from qtpy import sip # noqa
+    # from qtpy import sip
     # from qtpy.uic import loadUiType
     QAction = QtWidgets.QAction
     QActionGroup = QtWidgets.QActionGroup
@@ -69,15 +71,15 @@ else:
     # __has_sip__ = True
 
 
-import matplotlib as mpl
-import psygnal
+import matplotlib as mpl  # noqa: I001
+# import psygnal
 # from core.pyqtgraph_patch import pyqtgraph as pg
 #### END 3rd party modules
 
 #### BEGIN pict.core modules
 from core.basescipyen import BaseScipyenData
 # from core.traitcontainers import DataBag
-from core.prog import (safewrapper, with_doc, get_func_param_types, scipywarn, timefunc)
+from core.prog import (safewrapper, with_doc, get_func_param_types, scipywarn, timefunc, decorator)
 from core.datasignal import (DataSignal, IrregularlySampledDataSignal)
 from core.datazone import (DataZone, Interval)
 from core.triggerevent import (DataMark, MarkType, TriggerEvent, TriggerEventType, )
@@ -109,7 +111,7 @@ from core.scipyen_quantities import (unitsConvertible, checkTimeUnits,
                              checkRescale)
 import core.pyabfbridge as pab
 
-from core.deferredmeasures import * # noqa
+from core.deferredmeasures import *
 
 from gui.cursors import (DataCursor, SignalCursor, SignalCursorTypes)
 
@@ -120,11 +122,75 @@ from ephys.ephys_protocol import ElectrophysiologyProtocol
 
 #### END pict.core modules
 
-LOCATOR_TYPES = (SignalCursor, DataCursor, neo.Epoch, DataZone, Interval, type(MISSING))
+@decorator
+def signalmeasurement(f: typing.Callable, title: str):
+    r"""Decorator to tag a function as a 1D signal measurement function.
+    The `title` parameter is **mandatory**
+"""
+    def wrapper(f):
+        setattr(f, "SignalMeasurement", True)
+        setattr(f, "title", title)
 
-LocatorTypeVar = typing.TypeVar('LocatorTypeVar', *LOCATOR_TYPES)
+        return f
 
-LOCATOR_SEQUENCE = typing.Sequence[LocatorTypeVar]
+    assert isinstance(title, str) and len(title.strip()) > 0
 
-REGULAR_SIGNAL_TYPES = (neo.AnalogSignal, DataSignal)
-IRREGULAR_SIGNAL_TYPES = (neo.IrregularlySampledSignal, IrregularlySampledDataSignal)
+    return wrapper(f)
+
+def isSignalMeasurement(obj: types.FunctionType) -> bool:
+    return isinstance(obj, types.FunctionType) and getattr(obj, "SignalMeasurement", None) is True
+
+@decorator
+def domainmeasurement(f: typing.Callable, title: str):
+    r"""Decorator to tag a function as a measurement function applied to a signal's domain.
+    The `title` parameter is **mandatory**
+"""
+    def wrapper(f):
+        setattr(f, "DomainMeasurement", True)
+        setattr(f, "title", title)
+
+        return f
+
+    assert isinstance(title, str) and len(title.strip()) > 0
+
+    return wrapper(f)
+
+def isDomainMeasurement(obj: types.FunctionType) -> bool:
+    return isinstance(obj, types.FunctionType) and getattr(obj, "DomainMeasurement", None) is True
+
+@decorator
+def locationprocessor(f: typing.Callable, title: str):
+    def wrapper(f):
+        setattr(f, "LocationProcessor", True)
+        setattr(f, "title", title)
+
+        return f
+
+    assert isinstance(title, str) and len(title.strip()) > 0
+
+    return wrapper(f)
+
+def isLocationProcessor(obj: types.FunctionType) -> bool:
+    return isinstance(obj, types.FunctionType) and getattr(obj, "LocationProcessor", None) is True
+
+@decorator
+def signalprocessor(f: typing.Callable, title: str):
+    r"""Decorator to tag a function as a signal processing function.
+
+A signal processing function takes a signal argument and returns a signal argument
+(e.g.: slicing,  filtering, signal transform in orthogonal bases, etc).
+    The `title` parameter is **mandatory**
+"""
+    def wrapper(f):
+        setattr(f, "SignalProcessor", True)
+        setattr(f, "title", title)
+
+        return f
+
+    assert isinstance(title, str) and len(title.strip()) > 0
+
+    return wrapper(f)
+
+def isSignalProcessor(obj: types.FunctionType) -> bool:
+    return isinstance(obj, types.FunctionType) and getattr(obj, "SignalProcessor", None) is True
+

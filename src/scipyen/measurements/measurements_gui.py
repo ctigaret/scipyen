@@ -7,23 +7,50 @@ r"""GUI for measurement functors
 
 BasicSignalMeasurement:
 ----------------------
+Return scalar quantity or sequence of scalar quantity (depending on the values of `channel` and `outer` function parameters)
 
-* signal slice -> signal (region, or 'slice' of a signal) - needs one (epoch.interval) or two locators (start & stop e.g. cursors)
+* ephys.signal_reduce -> requires a function parameter
+* ephys.signal_max
+* ephys.signal_min
+* ephys.signal_maxmin
+* ephys.signal_minmax
+* ephys.signal_average
+* ephys.signal_chord_slope
+* ephys.signal_chord_slope2
 
-* signal average - can/should be used on a narrow slice (e.g. a cursor window)
+SignalProcessors:
+-----------------
+Return a signal or a compund object
 
-* signal slope - depending on the locator, use either ephys.signal_chord_slope or ephys.signal_chord_slope2
+* ephys.signal_slice
+* ephys.signal_fit
 
-* signal extremum (min or max) -> single sample value!
+DomainMeasurements:
+-------------------
+* return sample index(es)
+
+    * ephys.signal_argmax
+    * ephys.signal_argmin
+    * ephys.signal_argmaxmin
+    * ephys.signal_argminmax | as above but in reverse order
+
+* return sample domain value(s) (quantity(ies))
+    * ephys.signal_domain_max
+    * ephys.signal_domain_min
+    * ephys.signal_domain_maxmin
+    * ephys.signal_domain_minmax
+
+LocationProcessors:
+-------------------
+
+
+
+
 
 * signal mid-point value -> interpolated signal value
 
 * signal domain extremum -> location of signal extremum, in the signal's domain (i.e. instead of index of the signal extremum!)
 
-BasicSignalOperations:
-----------------------
-
-* signal fit
 
 CompoundSignalMeasurement:
 --------------------------
@@ -235,5 +262,11 @@ class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget)
                  signalViewer = None,
                  ):
         super().__init__(parent=parent)
+
+
+
+    def _configureUI_(self):
+        super().setupUi(self)
+
 
 

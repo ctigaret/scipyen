@@ -1,3 +1,4 @@
+# $Id: ephys.py $
 # SPDX-FileCopyrightText: 2024 Cezar M. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-License-Identifier: LGPL-2.1-or-later
@@ -221,7 +222,7 @@ else:
 
 
 import matplotlib as mpl  # noqa: I001
-import psygnal
+# import psygnal
 # from core.pyqtgraph_patch import pyqtgraph as pg
 #### END 3rd party modules
 
@@ -265,6 +266,11 @@ from core.deferredmeasures import *
 from gui.cursors import (DataCursor, SignalCursor, SignalCursorTypes)
 
 from ephys.ephys_protocol import ElectrophysiologyProtocol
+
+from measurements.measurement_utils import (domainmeasurement,
+                                            locationprocessor,
+                                            signalmeasurement,
+                                            signalprocessor)
 
 #from .patchneo import neo
 
@@ -365,63 +371,6 @@ class Analysis(BaseScipyenData): # TODO 2026-05-31 21:15:19
 
     def __init__(self, *args, **kwargs):
         super().__init__(**kwargs)
-
-@decorator
-def signalmeasurement(f: typing.Callable, title: str):
-    r"""Decorator to tag a function as a 1D signal measurement function.
-    The `title` parameter is **mandatory**
-"""
-    def wrapper(f):
-        setattr(f, "SignalMeasurement", True)
-        setattr(f, "title", title)
-
-        return f
-
-    assert isinstance(title, str) and len(title.strip()) > 0
-
-    return wrapper(f)
-
-def isSignalMeasurement(obj: types.FunctionType) -> bool:
-    return isinstance(obj, types.FunctionType) and getattr(obj, "SignalMeasurement", None) is True
-
-@decorator
-def domainmeasurement(f: typing.Callable, title: str):
-    r"""Decorator to tag a function as a measurement function applied to a signal's domain.
-    The `title` parameter is **mandatory**
-"""
-    def wrapper(f):
-        setattr(f, "DomainMeasurement", True)
-        setattr(f, "title", title)
-
-        return f
-
-    assert isinstance(title, str) and len(title.strip()) > 0
-
-    return wrapper(f)
-
-def isDomainMeasurement(obj: types.FunctionType) -> bool:
-    return isinstance(obj, types.FunctionType) and getattr(obj, "DomainMeasurement", None) is True
-
-@decorator
-def signalprocessor(f: typing.Callable, title: str):
-    r"""Decorator to tag a function as a signal processing function.
-
-A signal processing function takes a signal argument and returns a signal argument
-(e.g.: slicing,  filtering, signal transform in orthogonal bases, etc).
-    The `title` parameter is **mandatory**
-"""
-    def wrapper(f):
-        setattr(f, "SignalProcessor", True)
-        setattr(f, "title", title)
-
-        return f
-
-    assert isinstance(title, str) and len(title.strip()) > 0
-
-    return wrapper(f)
-
-def isSignalProcessor(obj: types.FunctionType) -> bool:
-    return isinstance(obj, types.FunctionType) and getattr(obj, "SignalProcessor", None) is True
 
 def detectClampMode(signal: neo.AnalogSignal | DataSignal,
                     command: neo.AnalogSignal | DataSignal | pq.Quantity) -> ClampMode:
@@ -703,10 +652,11 @@ def isiFrequency(data: typing.Sequence | collections.abc.Iterable,
         stamps = data[start:(start+span+1)]
         return (1/(stamps[-1]-stamps[start])).rescale(pq.Hz)
 
+@locationprocessor("MidPoint")
 @singledispatch
 def mid_point(loc: object,
               outer: bool = True):
-    r"""Linearly interpolated value of a signal domain at the mid point across a location object (or between two location objects).
+    r"""Value of a signal domain at the mid point across a location object (or between two location objects).
 
 .. |nbsp| unicode:: 0xA0
    :trim:
@@ -929,6 +879,7 @@ def _get_location_boundary_(loc: DataCursor | SignalCursor, start: bool, _: bool
 
     return t0 if start else t1
 
+@signalprocessor("Fit")
 @singledispatch
 def signal_fit(loc:object, model: typing.Callable, fitTable: pd.DataFrame,
                signal: neo.AnalogSignal | DataSignal,
@@ -1174,6 +1125,7 @@ def _signal_fit_(loc: DataCursor | SignalCursor,
 
     return signal_fit([t0,t1], model, fitTable, signal, adjustFitTable, channel) #, relative)
 
+@signalmeasurement("Reduce")
 @singledispatch
 def signal_reduce(loc: object, func: typing.Callable,
                   signal: neo.AnalogSignal | DataSignal, /,
@@ -1837,7 +1789,6 @@ so that their horizontal bounds are appropriately updated to the domain of the s
         return (y1-y0)/(t1-t0)
 
 
-
 def adapt_coordinate_to_lower_boundary(val: numbers.Number | np.ndarray | pq.Quantity,
                         old: numbers.Number | np.ndarray | pq.Quantity,
                         new: numbers.Number | np.ndarray | pq.Quantity):
@@ -1875,6 +1826,7 @@ Coordinate adapted to the new domain boundary
 
     return ret
 
+@locationprocessor("AdaptToLowerDomainBound")
 @singledispatch
 def adapt_location_to_lower_domain_bounds(obj, old: numbers.Number | np.ndarray | pq.Quantity,
         new: numbers.Number | np.ndarray | pq.Quantity) -> object:
@@ -2662,70 +2614,70 @@ def waveform_signal(extent, sampling_frequency, model_function, *args, **kwargs)
 
     return x, y
 
-def event_amplitude_at_cursors(signal:typing.Union[neo.AnalogSignal, DataSignal],
-                               cursors:typing.Union[typing.Sequence[tuple], typing.Sequence[SignalCursor]],
-                               func:typing.Optional[typing.Callable] = None,
-                               channel:typing.Optional[int] = None) -> list:
-    r"""
-    Measures the amplitude of events(s) using "cursors".
-    Use this for evoked events e.g. EPSC or IPSC
-
-    Parameters:
-    ----------
-
-    signal: a signal object where the event amplitude is measured
-
-    func: one (default) or callable with the signature
-
-        f(signal, cursor, channel) -> scalar (numeric or python Quantity)
-
-        the function to be applied to each cursor  See, e.g., cursors_measure(…)
-
-        When None, the function calls cursors_difference(…) on pairs of cursors
-        taken every two cursors (see below)
-
-    cursors: a sequence of SignalCursor objects (cursorType vertical) or notional
-        cursors: tuples of (t, w) with the time coordinate and x window size.
-
-        The sequence must contain an EVEN number of "cursors" (2 × the number of
-        events in the signal) such that the signal measure determined at each
-        cursor with EVEN index in the sequence (i.e. cursors 0, 2, etc) will be
-        subtracted from the signal measure determined at the following cursor
-        (with ODD index in the sequence).
-
-        E.g. for two E/IPSC events one would require four cursors:
-        base_0, peak_0, base_1, peak_1 placed, respectively, on the signal baseline
-        (just before the event - the "base" cursors) and on the event's "peak"
-        (for upward events) or "nadir" (or "trough", for inward events).
-
-        The amplitude of the two events will be calculated as the difference
-        between the signal measures¹ at peak_0, base_0 and peak_1, base_1, i.e.:
-
-        peak_0 - base_0
-        peak_1 - base_1
-
-        ¹In this context, a signal measure is a scalar calculated from the signal
-        data faling inside the cursor's x window, using the callable in 'func''
-
-    channel: int: index of the signal channel (i.e., index along axis 1 of the
-        signal data array) or None
-
-
-    WARNING: The parameters aren't checked for type and consistency
-    """
-    if len(cursors) % 2 > 0:
-        raise ValueError(f"Expecting an even number of cursors; instead, got {len(cursors)}")
-
-    base_cursors = [cursors[k] for k in range(0, len(cursors), 2)]
-    peak_cursors = [cursors[k] for k in range(1, len(cursors), 2)]
-
-    if func is None:
-        return list(cursors_difference(signal, base_cursor, peak_cursor, channel=channel) for (base_cursor, peak_cursor) in zip(base_cursors, peak_cursors))
-    elif isinstance(func, typing.Callable):
-        # return peak - base
-        return list(map(lambda x: func(signal, x[1], channel) - func(signal, x[0], channel), zip(base_cursors, peak_cursors)))
-    else:
-        raise TypeError("'func' must be a callable")
+# def event_amplitude_at_cursors(signal:typing.Union[neo.AnalogSignal, DataSignal],
+#                                cursors:typing.Union[typing.Sequence[tuple], typing.Sequence[SignalCursor]],
+#                                func:typing.Optional[typing.Callable] = None,
+#                                channel:typing.Optional[int] = None) -> list:
+#     r"""
+#     Measures the amplitude of events(s) using "cursors".
+#     Use this for evoked events e.g. EPSC or IPSC
+#
+#     Parameters:
+#     ----------
+#
+#     signal: a signal object where the event amplitude is measured
+#
+#     func: one (default) or callable with the signature
+#
+#         f(signal, cursor, channel) -> scalar (numeric or python Quantity)
+#
+#         the function to be applied to each cursor  See, e.g., cursors_measure(…)
+#
+#         When None, the function calls cursors_difference(…) on pairs of cursors
+#         taken every two cursors (see below)
+#
+#     cursors: a sequence of SignalCursor objects (cursorType vertical) or notional
+#         cursors: tuples of (t, w) with the time coordinate and x window size.
+#
+#         The sequence must contain an EVEN number of "cursors" (2 × the number of
+#         events in the signal) such that the signal measure determined at each
+#         cursor with EVEN index in the sequence (i.e. cursors 0, 2, etc) will be
+#         subtracted from the signal measure determined at the following cursor
+#         (with ODD index in the sequence).
+#
+#         E.g. for two E/IPSC events one would require four cursors:
+#         base_0, peak_0, base_1, peak_1 placed, respectively, on the signal baseline
+#         (just before the event - the "base" cursors) and on the event's "peak"
+#         (for upward events) or "nadir" (or "trough", for inward events).
+#
+#         The amplitude of the two events will be calculated as the difference
+#         between the signal measures¹ at peak_0, base_0 and peak_1, base_1, i.e.:
+#
+#         peak_0 - base_0
+#         peak_1 - base_1
+#
+#         ¹In this context, a signal measure is a scalar calculated from the signal
+#         data faling inside the cursor's x window, using the callable in 'func''
+#
+#     channel: int: index of the signal channel (i.e., index along axis 1 of the
+#         signal data array) or None
+#
+#
+#     WARNING: The parameters aren't checked for type and consistency
+#     """
+#     if len(cursors) % 2 > 0:
+#         raise ValueError(f"Expecting an even number of cursors; instead, got {len(cursors)}")
+#
+#     base_cursors = [cursors[k] for k in range(0, len(cursors), 2)]
+#     peak_cursors = [cursors[k] for k in range(1, len(cursors), 2)]
+#
+#     if func is None:
+#         return list(cursors_difference(signal, base_cursor, peak_cursor, channel=channel) for (base_cursor, peak_cursor) in zip(base_cursors, peak_cursors))
+#     elif isinstance(func, typing.Callable):
+#         # return peak - base
+#         return list(map(lambda x: func(signal, x[1], channel) - func(signal, x[0], channel), zip(base_cursors, peak_cursors)))
+#     else:
+#         raise TypeError("'func' must be a callable")
 
 
 # # NOTE: 2023-06-14 14:38:31
@@ -2735,8 +2687,8 @@ def event_amplitude_at_cursors(signal:typing.Union[neo.AnalogSignal, DataSignal]
 
 
 
-def infer_clamp_mode(signal:typing.Union[neo.AnalogSignal, DataSignal],
-                     command:typing.Optional[typing.Union[neo.AnalogSignal, DataSignal]]) -> typing.Optional[ClampMode]:
+def infer_clamp_mode(signal: neo.AnalogSignal | DataSignal,
+                     command: neo.AnalogSignal | DataSignal | None = None) -> ClampMode | None:
     r"""
     Infers a clamp mode from the units embedded in the signals.
 

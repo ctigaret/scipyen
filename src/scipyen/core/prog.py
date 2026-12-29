@@ -14,7 +14,7 @@ descriptor validators.
 
 # import pprint
 
-from abc import ABC, abstractmethod
+from abc import ABC, abstractmethod  # noqa: I001
 import importlib, inspect, pathlib, warnings, operator, functools
 from importlib import abc as importlib_abc
 import pkgutil
@@ -27,15 +27,15 @@ from inspect import Parameter, Signature
 from IPython.core.interactiveshell import InteractiveShell
 from IPython.core import oinspect #,  magic, page, prefilter, ultratb
 # from IPython.core.oinspect import (UnformattedBundle, Bundle, InfoDict)
-
 from functools import (
+    partial,
     singledispatch,
     # singledispatchmethod,
     # update_wrapper,
     wraps,
 )
 from contextlib import (
-    contextmanager,
+    contextmanager,  # noqa: F401
     ContextDecorator,
 )
 import dataclasses
@@ -50,8 +50,10 @@ import pandas as pd
 
 import colorama
 
+from tribool import Tribool
+
 import qtpy # noqa
-from qtpy import (QtCore, QtGui, QtWidgets) # noqa, QtCore) #, QtXml, QtSvg, QtNetwork, )
+from qtpy import (QtCore, QtGui, QtWidgets) # noqa: F401
 # from qtpy.QtCore import (Signal, Slot, Property,)
 __has_PySide6__ = False
 __has_PyQt6__ = False
@@ -78,39 +80,42 @@ else:
     QShortcut = QtWidgets.QShortcut
     __has_sip__ = True
 
-from .strutils import InflectEngine
+from .strutils import InflectEngine  # noqa: I001
 
 from core.timing import (
-    processtimeblock,
-    processtimefunc,
-    timeblock,
-    timefunc,
-    timemethod,
-    Timer
+    processtimeblock,  # noqa: F401
+    processtimefunc,  # noqa: F401
+    timeblock,  # noqa: F401
+    timefunc,  # noqa: F401
+    timemethod,  # noqa: F401
+    Timer  # noqa: F401
     )
 
 CALLABLE_TYPES = (
-    types.FunctionType,
-    types.MethodType,
-    types.WrapperDescriptorType,
-    types.MethodWrapperType,
     types.BuiltinFunctionType,
     types.BuiltinMethodType,
-    types.MethodDescriptorType,
     types.ClassMethodDescriptorType,
+    types.FunctionType,
+    types.MethodType,
+    types.MethodDescriptorType,
+    types.MethodWrapperType,
+    types.WrapperDescriptorType,
+    functools.partial
 )
 
 TYPING_TYPES = (typing._GenericAlias,
                 typing._SpecialGenericAlias,
                 typing._UnionGenericAlias,
-                types.UnionType, types.GenericAlias)
+                types.UnionType,
+                types.GenericAlias,
+                type(typing.Callable))
 
-class Versiontuple3: pass  # to be picked up in Kate editor's symbolviewer plugin # noqa
+class Versiontuple3: pass  # to be picked up in Kate editor's symbolviewer plugin
 VersionTuple3 = namedtuple("VersionTuple3", ["major", "minor", "micro"])
-class Versiontuple4: pass  # to be picked up in Kate editor's symbolviewer plugin # noqa
+class Versiontuple4: pass  # to be picked up in Kate editor's symbolviewer plugin
 VersionTuple4 = namedtuple("VersionTuple4", ["major", "minor", "micro","dot"])
 
-ModSpec = importlib.machinery.ModuleSpec  # saves me some typing # noqa
+ModSpec = importlib.machinery.ModuleSpec  # saves me some typing
 
 class NoData:
     r"""Empty placeholder class that signifies lack of any data.
@@ -131,7 +136,7 @@ class TypesSpec(typing.NamedTuple):
     value_types: type | tuple[type | typing.Self]
     element_types: type | tuple[type | typing.Self]
 
-    def check_type(self, t: typing.Union[type, typing.Self]):
+    def check_type(self, t: type | typing.Self):
         result = any(t_ in self.object_types for t_ in t.object_types) if isinstance(t, self.__class__) else t in self.object_types if isinstance(t, type) else False
 
         if result:
@@ -170,21 +175,19 @@ class AttributeSpecification:
     r"""The non-keyword fields are set to match neo attribute specifications"""
 
     name: str  # decriptor name
-    types: typing.Union[
-        type, typing.Tuple[type], typing.Callable
-    ]  # descriptor types or predicates
-    ndim: typing.Union[int, dict] = 0  # ndim (neo model), dtype
-    dtype: typing.Union[np.dtype, dict] = dataclasses.field(
+    types: type | tuple[type] | typing.Callable  # descriptor types or predicates
+    ndim: int | dict = 0  # ndim (neo model), dtype
+    dtype: np.dtype | dict = dataclasses.field(
         default_factory=lambda: np.dtype(float)
     )
     _: dataclasses.KW_ONLY
     default: typing.Any = NoData
     length: int = 0
-    shape: tuple = tuple()
+    shape: tuple = ()
     units: pq.Quantity = pq.dimensionless
-    element_types: tuple = tuple()
-    key_types: tuple = tuple()
-    key_value_mappings: tuple = tuple()
+    element_types: tuple = ()
+    key_types: tuple = ()
+    key_value_mappings: tuple = ()
 
     allow_none: bool = False
 
@@ -194,7 +197,7 @@ class AttributeSpecification:
             isinstance(self.types, tuple)
             and all(isinstance(t_, type) for t_ in self.types)
         ):
-            raise DescriptorException(f"Incorrect type specification")
+            raise DescriptorException("Incorrect type specification")
 
         if self.default is dataclasses.MISSING:
             if self._allow_none:
@@ -398,7 +401,7 @@ class DescriptorValidatorABC(ABC):
         r"""Validates the value passed to this descriptor.
     WARNING: this method MUST be implemented in subclasses.
     """
-        pass
+        pass  # noqa: PIE790
 
 
 class BaseDescriptorValidator(DescriptorValidatorABC):
@@ -439,7 +442,7 @@ class BaseDescriptorValidator(DescriptorValidatorABC):
     def validate(self, value:typing.Any):
         r"""Generic validation: anything is valid"""
         # return value
-        pass  # validates everything
+        pass  # validates everything  # noqa: PIE790
 
 
 class ImmutableDescriptor(BaseDescriptorValidator):
@@ -706,10 +709,6 @@ class DescriptorGenericValidator(BaseDescriptorValidator):
         # otherwise, they will raise exceptions when called
         self.predicates = set()
         self.types = set()  # allowed value types
-        # self.default = defval
-        # self.hashables = set() # values for hashables (can be used as keys)
-        # self.non_hashables = set() # values for non-hashables - referenced by their id()
-        # self.dcriteria = dict() # dictionary of criteria:
 
         self._allow_none_ = kwargs.get("allow_none", True)
 
@@ -720,14 +719,14 @@ class DescriptorGenericValidator(BaseDescriptorValidator):
             elif isinstance(a, type):
                 self.types.add(a)
 
-        dcriteria = kwargs.pop("criteria", dict())
+        dcriteria = kwargs.pop("criteria", {})
 
         if len(dcriteria) and all(
             isinstance(k, type) and isinstance(v, dict) for k, v in dcriteria.items()
         ):
             self.dcriteria = dcriteria
         else:
-            self.dcriteria = dict()
+            self.dcriteria = {}
 
     @property
     def allow_none(self):
@@ -752,7 +751,7 @@ class DescriptorGenericValidator(BaseDescriptorValidator):
         #    also, if the value to be validate is actually a `type`, then check
         #    if it inherits from any of the self.types
 
-        value_type = type(value)
+        # value_type = type(value)
         # print(f"{self.__class__.__name__}.validate({value})")
 
         if len(self.types):
@@ -792,7 +791,7 @@ class DescriptorGenericValidator(BaseDescriptorValidator):
                     for k, v in self.dcriteria.items()
                     if is_type_or_subclass(value, k)
                 )
-                criterion = dict()
+                criterion = {}
                 if len(criteria) and all(isinstance(c, dict) for c in criteria):
                     for crit in criteria:
                         criterion.update(crit)
@@ -800,7 +799,7 @@ class DescriptorGenericValidator(BaseDescriptorValidator):
                 self._check_value_special_criteria_(value, criterion)
 
     def _check_value_special_criteria_(self, value, crit: dict):
-        import vigra
+        import vigra  # noqa: I001
         from core.utilities import unique
         from core.scipyen_quantities import unitsConvertible
 
@@ -809,46 +808,44 @@ class DescriptorGenericValidator(BaseDescriptorValidator):
 
         if isinstance(value, (str, bytes, bytearray, deque, list, tuple, dict)):
             c = crit.get("len", NoData)
-            if isinstance(c, int) and c >= 0:
-                if len(value) != c:
-                    raise AttributeError(
-                        f"Unexpected length of {type(value).__name__}; expecting {c}, got {len(value)}"
-                    )
+            if isinstance(c, int) and c >= 0 and len(value) != c:
+                raise AttributeError(
+                    f"Unexpected length of {type(value).__name__}; expecting {c}, got {len(value)}"
+                )
 
             if isinstance(value, (deque, list, tuple, dict)):
-                c = crit.get("types", tuple())
+                c = crit.get("types", ())
 
                 if isinstance(c, type) or (
                     isinstance(c, tuple)
                     and len(c)
                     and all(isinstance(c_, type) for c_ in c)
                 ):
-                    if isinstance(value, (deque, list, tuple)):
-                        if not all(isinstance(e, c) for e in value):
-                            raise AttributeError(
-                                f"Collection's elements have unexpected types. Expecting {c}, got {tuple(type(e).__name__ for e in value)}"
-                            )
+                    if (isinstance(value, (deque, list, tuple))
+                        and not all(isinstance(e, c) for e in value)):
+                        raise AttributeError(
+                            f"Collection's elements have unexpected types. Expecting {c}, got {tuple(type(e).__name__ for e in value)}"
+                        )
 
-                    if isinstance(value, dict):
-                        if not all(isinstance(v, c) for v in value.values()):
-                            raise AttributeError(
-                                f"Mapping's values have unexpected types. Expecting {c}, got {tuple(type(v).__name__ for v in value.values())}"
-                            )
+                    if (isinstance(value, dict)
+                        and not all(isinstance(v, c) for v in value.values())):
+                        raise AttributeError(
+                            f"Mapping's values have unexpected types. Expecting {c}, got {tuple(type(v).__name__ for v in value.values())}"
+                        )
 
                 if isinstance(value, dict):
-                    c = crit.get("key_types", tuple())
+                    c = crit.get("key_types", ())
                     v_keys = unique(tuple(value.keys()))
                     if isinstance(c, type) or (
                         isinstance(c, tuple)
                         and len(c)
                         and all(isinstance(c_, type) for c_ in c)
-                    ):
-                        if not all(isinstance(k, c) for k in v_keys):
-                            raise AttributeError(
-                                f"Mapping's keys have unexpected types. Expecting {c}, got {tuple(type(v).__name__ for v in v_keys)}"
-                            )
+                    ) and not all(isinstance(k, c) for k in v_keys):
+                        raise AttributeError(
+                            f"Mapping's keys have unexpected types. Expecting {c}, got {tuple(type(v).__name__ for v in v_keys)}"
+                        )
 
-                    c = crit.get("keys", tuple())
+                    c = crit.get("keys", ())
                     if isinstance(c, tuple) and len(c):
                         c_keys = unique(tuple(c))
                         if v_keys != c_keys():
@@ -856,7 +853,7 @@ class DescriptorGenericValidator(BaseDescriptorValidator):
                                 f"Mapping's keys ({v_keys}) do not match the criterion ({c_keys})"
                             )
 
-                    c = crit.get("mapping", dict())
+                    c = crit.get("mapping", {})
                     if isinstance(c, dict) and len(c):
                         c_keys = unique(tuple(c.keys()))
                         if v_keys != c_keys():
@@ -869,102 +866,99 @@ class DescriptorGenericValidator(BaseDescriptorValidator):
                                 isinstance(c[k], tuple)
                                 and len(c[k])
                                 and all(isinstance(c_, type) for c_ in c[k])
-                            ):
-                                if not isinstance(value[k], c[k]):
-                                    raise AttributeError(
-                                        f"Key {k} expected to be mapped to a type in {c[k]}; instead got {type(value[k]).__name__}"
-                                    )
+                            ) and not isinstance(value[k], c[k]):
+                                raise AttributeError(
+                                    f"Key {k} expected to be mapped to a type in {c[k]}; instead got {type(value[k]).__name__}"
+                                )
 
         if isinstance(value, np.ndarray):
             c = crit.get("ndim", NoData)
 
-            if isinstance(c, int) and c >= 0:
-                if value.ndim != c:
-                    raise AttributeError(
-                        f"Expecting an array with {c} dimensions; instead, got {value.ndim}"
-                    )
+            if isinstance(c, int) and c >= 0 and value.ndim != c:
+                raise AttributeError(
+                    f"Expecting an array with {c} dimensions; instead, got {value.ndim}"
+                )
 
-            c = crit.get("shape", tuple())
+            c = crit.get("shape", ())
 
             if (
                 isinstance(c, tuple)
                 and len(c)
                 and all(isinstance(c_, int) and c_ >= 0 for c_ in c)
-            ):
-                if value.shape != c:
-                    raise AttributeError(
-                        f"Expecting an array with shape {c}; instead, got {value.shape}"
-                    )
+            ) and value.shape != c:
+                raise AttributeError(
+                    f"Expecting an array with shape {c}; instead, got {value.shape}"
+                )
 
-            c = crit.get("dtype", tuple())
+            c = crit.get("dtype", ())
 
-            if isinstance(c, np.dtype):
-                if not np.issubdtype(value.dtype, c):
-                    raise AttributeError(
-                        f"Expecting an array with dtype inheriting from {c}; got {value.dtype} instead"
-                    )
+            if isinstance(c, np.dtype) and not np.issubdtype(value.dtype, c):
+                raise AttributeError(
+                    f"Expecting an array with dtype inheriting from {c}; got {value.dtype} instead"
+                )
 
-            elif isinstance(c, tuple) and len(c) and all(isinstance(c_, np.dtype)):
-                if not any(np.issubdtype(value.dtype, c_) for c_ in c):
-                    raise AttributeError(
-                        f"Expecting an array with dtype inheriting from one of {c}; got {value.dtype} instead"
-                    )
+            elif (isinstance(c, tuple)
+                  and len(c)
+                  and all(isinstance(c_, np.dtype) for c_ in c)
+                  and not any(np.issubdtype(value.dtype, c_) for c_ in c)):
+                raise AttributeError(
+                    f"Expecting an array with dtype inheriting from one of {c}; got {value.dtype} instead"
+                )
 
             if isinstance(value, pq.Quantity):
                 c = crit.get("units", NoData)
 
-                if isinstance(c.pq.Quantity):
-                    if not unitsConvertible(value, c):
-                        raise AttributeError(
-                            f"Value units {value.units} are incompatible with {c}"
-                        )
+                if isinstance(c.pq.Quantity) and not unitsConvertible(value, c):
+                    raise AttributeError(
+                        f"Value units {value.units} are incompatible with {c}"
+                    )
 
             if isinstance(value, vigra.VigraArray):
                 c = crit.get("axistags", NoData)
 
-                if isinstance(c, vigra.AxisTags):
-                    if value.AxisTags != c:
-                        raise AttributeError(
-                            f"Expecting c{axistags}; got {value.axistags} instead"
-                        )
+                if isinstance(c, vigra.AxisTags) and value.AxisTags != c:
+                    raise AttributeError(
+                        f"Expecting c{axistags}; got {value.axistags} instead"
+                    )
 
         if isinstance(value, (pd.Series, pd.DataFrame)):
-            c = crit.get("shape", tuple())
+            c = crit.get("shape", ())
 
             if (
                 isinstance(c, tuple)
                 and len(c)
                 and all(isinstance(c_, int) and c_ >= 0 for c_ in c)
-            ):
-                if value.shape != c:
-                    raise AttributeError(
-                        f"Expecting {type(value).__name__} with shape {c}; instead, got {value.shape}"
-                    )
+            ) and value.shape != c:
+                raise AttributeError(
+                    f"Expecting {type(value).__name__} with shape {c}; instead, got {value.shape}"
+                )
 
             c = crit.get("index_type", NoData)
-            if isinstance(c, type) and issubclass(c, pd.Index):
-                if not isinstance(value.index, c):
-                    raise AttributeError(
-                        f"Invalid index type ({type(value.index).__name__}); expecting {c}"
-                    )
+            if isinstance(c, type) and issubclass(c, pd.Index) and not isinstance(value.index, c):
+                raise AttributeError( # noqa: TRY004
+                    f"Invalid index type ({type(value.index).__name__}); expecting {c}"
+                )
 
             if isinstance(value, pd.Series):
                 c = crit.get("dtype", tuple())
                 if isinstance(c, np.dtype):
                     c = (c,)
-                if isinstance(c, tuple) and len(c) and all(isinstance(c, np.dtype)):
-                    if not any(np.issubdtype(value.dtype, d) for d in c):
-                        raise AttributeError(
-                            f"Invalid dtype ({value.dtype}); expecting {c}"
-                        )
+                if (isinstance(c, tuple)
+                    and len(c)
+                    and all(isinstance(d, np.dtype) for d in c)
+                    and not any(np.issubdtype(value.dtype, d) for d in c)):
+                    raise AttributeError(
+                        f"Invalid dtype ({value.dtype}); expecting {c}"
+                    )
 
             if isinstance(value, pd.DataFrame):
                 c = crit.get("columns_type", NoData)
-                if isinstance(c, type) and issubclass(c, pd.Index):
-                    if not isinstance(value.columns, c):
-                        raise AttributeError(
-                            f"Invalid columns type ({type(value.columns).__name__}); expecting {c}"
-                        )
+                if (isinstance(c, type)
+                    and issubclass(c, pd.Index)
+                    and not isinstance(value.columns, c)):
+                    raise AttributeError(
+                        f"Invalid columns type ({type(value.columns).__name__}); expecting {c}"
+                    )
 
 
 class ContextExecutor(ContextDecorator):
@@ -975,52 +969,13 @@ class ContextExecutor(ContextDecorator):
         return False
 
 
-# class Timer(object):
-#     r"""Recipe 13.13 "Making a Stopwatch Timer" in Python Cookbook 3rd Ed. 2013"""
-#
-#     def __init__(self, func=time.perf_counter):
-#         self.elapsed = 0.0
-#         self._func = func
-#         self._start = None
-#
-#     def start(self):
-#         if self._start is not None:
-#             raise RuntimeError("Already started")
-#
-#         self._start = self._func()
-#
-#     def stop(self):
-#         if self._start is None:
-#             raise RuntimeError("Not started")
-#
-#         end = self._func()
-#
-#         self.elapsed += end - self._start
-#         self._start = None
-#
-#     def reset(self):
-#         self.elapsed = 0.0
-#
-#     @property
-#     def running(self):
-#         return self._start is not None
-#
-#     def __enter__(self, *args):
-#         # for use as context manager
-#         self.start()
-#         return self
-#
-#     def __exit__(self):
-#         # for use as context manager
-#         self.stop()
-
 class SpecFinder(importlib_abc.MetaPathFinder):
     r"""
     DEPRECATED
     See https://stackoverflow.com/questions/62052359/modulespec-not-found-during-reload-for-programmatically-imported-file-in-differe
     """
 
-    def __init__(self, path_map: dict=dict()):
+    def __init__(self, path_map: dict = {}):
         self.path_map = path_map
         self._verbose:bool = False
         # print(f"{self.__class__.__name__}.__init__: path_map = {path_map}\n")
@@ -1284,8 +1239,76 @@ def signature_as_dict(
         returns=sig.return_annotation,
     )
 
+def needs_function_parameter(func: typing.Callable | types.FunctionType | types.BuiltinFunctionType | types.MethodType | types.BuiltinMethodType | partial,
+                             kind: str | None = None, /, returnKind: bool = False) -> bool | str | list[str] | None:
+    r"""Checks if a function expects a function parameter, based on the type annotations in the function signature.
 
-def makeSignature(dct: Bunch) -> Signature:
+    By default, this check is done for all the positional, named and kwonly parameters
+    of the function passed as ``func`` parameter.
+
+    Optionally, this function returns the ``kind`` of the parameter expected by ``func`` to be a function.
+
+    Parameters:
+    ===========
+
+    :func: the function object to check if it expects a function parameter; its signature should be appropriately annotated for this to work
+
+    :kind: When None (default) annotations for all 'positional', 'named' and 'kwonly' parameters are checked.
+        In this case the function may be asked to return the kind of the parameters expected as function (see ``returnKind``, below)
+
+        When supplied as a str, it specifies the kind of the parameters to check: "positional", "named", "kwonly".
+        Any other value is ignored and the function behaves as above.
+
+    :returnKind: When True, the function returns the kind (or kinds) of parameters with annotations that
+        indicate they should be a function, or None if no parameter checks out.
+
+    .. note :
+        When ``kind`` is supplied, this is *ignored* and the function returns a bool
+
+    """
+    sigdict = signature_as_dict(func)
+
+    if isinstance(kind, str) and kind in ("positional", "named", "kwonly"):
+        paramTypes = list(itertools.chain.from_iterable(tuple(unwind_type_sig(v) for v in sigdict[kind].values())))
+        # print(f"paramTypes = {paramTypes}")
+        return any(issubclass(val,
+                              (
+                                  typing.Callable, types.FunctionType, types.BuiltinFunctionType,
+                                  types.MethodType, types.BuiltinMethodType, partial
+                                  )
+                              ) for val in paramTypes)
+    else:
+        if returnKind:
+            ret = []
+            for paramKind in ("positional", "named", "kwonly"):
+                paramTypes = list(itertools.chain.from_iterable(tuple(unwind_type_sig(v) for v in sigdict[paramKind].values())))
+                if any(issubclass(val,
+                              (
+                                  typing.Callable, types.FunctionType, types.BuiltinFunctionType,
+                                  types.MethodType, types.BuiltinMethodType, partial
+                              )
+                            ) for val in paramTypes):
+                    ret.append(paramKind)
+
+            if len(ret) == 0:
+                return
+            elif len(ret) == 1:
+                return ret[0]
+            else:
+                return ret
+        else:
+            paramTypes = []
+            for paramKind in ("positional", "named", "kwonly"):
+                paramTypes.extend(list(itertools.chain.from_iterable(tuple(unwind_type_sig(v) for v in sigdict[paramKind].values()))))
+            return any(issubclass(val,
+                                (
+                                    typing.Callable, types.FunctionType, types.BuiltinFunctionType,
+                                    types.MethodType, types.BuiltinMethodType, partial
+                                    )
+                                ) for val in paramTypes)
+
+
+def make_signature(dct: Bunch) -> Signature:
     parameters = []
     for p, val in dct.positional.items():
         # no default value for these ones
@@ -1657,7 +1680,7 @@ def get_func_param_types(func: typing.Callable, report_components:bool=False):
 
     """
 
-    if isinstance(func, functools.partial):
+    if isinstance(func, partial):
         fn = func.func
         pargtypes = tuple(type(a) for a in func.args)
     else:
@@ -2187,14 +2210,16 @@ def full_class_name(data):
 
     return ".".join([data.__module__, data.__name__])
 
-def unwind_type_sig(x, include_x:bool=False):
+def unwind_type_sig(x, /, include_x: bool | Tribool |None = None, use_mro: bool = False):
     r"""Unwinds a type annotation to its component types."""
     visited = set()
-    return unwind_type(x, include_x, visited)
+    return unwind_type(x, visited, include_x=include_x, use_mro=use_mro)
 
 # def unwind_type(x, include_x:bool=False, visited:set = set()):
-def unwind_type(x, include_x:bool=False, use_mro:bool = False,
-                visited: typing.Optional[set] = None) -> set:
+def unwind_type(x, visited: set | None = None, /,
+                include_x: bool | Tribool | None = None,
+                use_mro: bool = False,
+                ) -> set:
     r"""Unwinds a type to its component types.
 This includes special aliases defined in the ``types`` and ``typing`` standard
 library modules.
@@ -2220,62 +2245,93 @@ library modules.
     =============
     Populates ``visited`` with the "elementary" types found.
 """
+    # print("\n***\n\nunwind_type\n\n***\n")
 
+    # print(f"visited: {visited}")
     if not isinstance(visited, set):
         visited = set()
 
+    if include_x is None:
+        include_x = Tribool()
+
+    elif isinstance(include_x, bool):
+        include_x = Tribool(include_x)
+
+    # print(f"visited: {visited}")
+
     t_set = t_keys = t_vals = t_elems = set()
 
-
     if isinstance(x, type):
-        visited.add(x)
-        t_set = set(inspect.getmro(x)) if use_mro else {x}
+        # print("x is a type")
+        if include_x.value is None:
+            visited.add(x)
+            t_set = set(inspect.getmro(x)) if use_mro else {x}
         return visited
 
-    elif isinstance(x, (tuple, list, set)) and all(isinstance(t_, type) for t_ in x):
+    elif isinstance(x, (tuple, list, set)):# and all(isinstance(t_, (type, TYPING_TYPES)) for t_ in x):
+        # print(f"x is a {type(x)}")
+        # print(f"x = {x}")
+        # print(f"visited: {visited}")
+        # treat TYPING_TYPES specially:
+        # t_list = [t_ for t_ in x if isinstance(t_, type)]
+        tt_ = [t_ for t_ in x if isinstance(t_, TYPING_TYPES) and hasattr(t_, "__args__")]
+        # print(f"tt_ -> {tt_}")
         # sequence of types
-        t_set = set(itertools.chain_from_iterable([inspect.getmro(t_) for t_ in x])) if use_mro else set(x)
+        if use_mro:
+            t_set = set(itertools.chain_from_iterable([inspect.getmro(t_) for t_ in x if t_ not in tt_]))
+        else:
+            t_set = {t_ for t_ in x if t_ not in tt_}
+
+        tt_set = set(itertools.chain.from_iterable([list(unwind_type(t_.__args__, visited, include_x = include_x, use_mro = use_mro)) for t_ in tt_]))
+        # print(f"t_set -> {t_set}\ntt_set -> {tt_set}")
+
+        # print(f"visited: {visited}")
+        t_set |= tt_set
+        # print(f"visited: {visited}")
+
+        t_set = {types.NoneType if t_ is None else t_ for t_ in t_set}
+        # print(f"t_set -> {t_set}")
+
+        # print(f"visited: {visited}")
+
+        visited |= t_set
+
+        if include_x.value is True:
+            visited.add(x)
+        # print(f"visited: {visited}")
+
+        return visited
 
     elif isinstance(x, TYPING_TYPES) or type(x).__module__ == "typing":
-        t_origin = typing.get_origin(x)
+        # print("x is a TYPING_TYPES or its module is typing")
+        # t_origin = typing.get_origin(x)
 
         if hasattr(x, "__args__"):
-            unwind_type(x.__args__, visited=visited)
+            unwind_type(x.__args__, visited, include_x = include_x, use_mro = use_mro)
 
-        if include_x:
+        if (
+            (include_x.value is None and x is typing.Callable)
+            or include_x.value is True
+            ):
             visited.add(x)
 
         return visited
 
     elif not isinstance(x, (tuple, list)):
+        # print(f"x is a {type(x)}")
         return visited
-
-    ret = list()
-
-    for v in x:
-        visited.add(v)
-
-        if isinstance(v, type):
-            visited.add(v)
-
-        elif isinstance(v, (tuple, list)):
-            unwind_type(v, include_x=include_x, visited=visited)
-
-        elif isinstance(v, TYPING_TYPES):
-            if hasattr(v, "__args__"):
-                unwind_type(v.__args__, visited=visited)
-            if include_x:
-                visited.add(v)
 
     return visited
 
-def get_positional_named_annotations(f:typing.Union[types.FunctionType, types.MethodType]) -> list:
+def get_positional_named_annotations(f: types.BuiltinFunctionType | types.BuiltinMethodType | types.ClassMethodDescriptorType | types.FunctionType | types.MethodType |  types.MethodDescriptorType | types.MethodWrapperType | types.WrapperDescriptorType | functools.partial
+                                     ) -> list:
     compress_annot = lambda x: x[0] if len(x) else MISSING # noqa
     funcSignature = signature_as_dict(f)
-    if not isinstance(f, (types.FunctionType, types.MethodType)):
-        raise TypeError(f"Expecting a function or method; got {type(f).__name__} instead")
-    return list(map(lambda i: (i[0], i[1]), funcSignature["positional"].items())) + \
-            list(map(lambda i: (i[0], compress_annot(tuple(set(i[1])-{inspect._empty}))), funcSignature["named"].items()))
+    if not isinstance(f, CALLABLE_TYPES):
+        raise TypeError(f"Expecting one of {CALLABLE_TYPES} object got {type(f).__name__} instead")
+
+    return [(i[0], i[1]) for i in funcSignature["positional"].items()] + \
+            [(i[0], compress_annot(tuple(set(i[1]) - inspect.empty))) for i in funcSignature["named"].items()]
 
 def parent_types(data):
     r"""Returns a tuple of the immediate ancestor types of data.

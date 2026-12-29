@@ -379,6 +379,8 @@ from iolib.navigation import navigator # noqa: F401
 
 from core.pyqtgraph_patch import pyqtgraph as pg # noqa: F401
 
+from measurements import measurement_utils as msu
+
 # from gui.cursors import (DataCursor, SignalCursor, SignalCursorTypes)
 # END scipyen modules
 
