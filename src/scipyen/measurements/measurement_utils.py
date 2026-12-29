@@ -71,7 +71,7 @@ else:
     # __has_sip__ = True
 
 
-import matplotlib as mpl  # noqa: I001
+import matplotlib as mpl  # noqa: I001,F401
 # import psygnal
 # from core.pyqtgraph_patch import pyqtgraph as pg
 #### END 3rd party modules
@@ -128,8 +128,8 @@ def signalmeasurement(f: typing.Callable, title: str):
     The `title` parameter is **mandatory**
 """
     def wrapper(f):
-        setattr(f, "SignalMeasurement", True)
-        setattr(f, "title", title)
+        f.kind = "SignalMeasurement"
+        f.title = title
 
         return f
 
@@ -138,7 +138,8 @@ def signalmeasurement(f: typing.Callable, title: str):
     return wrapper(f)
 
 def isSignalMeasurement(obj: types.FunctionType) -> bool:
-    return isinstance(obj, types.FunctionType) and getattr(obj, "SignalMeasurement", None) is True
+    kind = getattr(obj, "kind", None)
+    return isinstance(obj, types.FunctionType) and isinstance(kind, str) and kind == "SignalMeasurement"
 
 @decorator
 def domainmeasurement(f: typing.Callable, title: str):
@@ -146,8 +147,8 @@ def domainmeasurement(f: typing.Callable, title: str):
     The `title` parameter is **mandatory**
 """
     def wrapper(f):
-        setattr(f, "DomainMeasurement", True)
-        setattr(f, "title", title)
+        f.kind = "DomainMeasurement"
+        f.title = title
 
         return f
 
@@ -156,13 +157,14 @@ def domainmeasurement(f: typing.Callable, title: str):
     return wrapper(f)
 
 def isDomainMeasurement(obj: types.FunctionType) -> bool:
-    return isinstance(obj, types.FunctionType) and getattr(obj, "DomainMeasurement", None) is True
+    kind = getattr(obj, "kind", None)
+    return isinstance(obj, types.FunctionType) and isinstance(kind, str) and kind == "DomainMeasurement"
 
 @decorator
 def locationprocessor(f: typing.Callable, title: str):
     def wrapper(f):
-        setattr(f, "LocationProcessor", True)
-        setattr(f, "title", title)
+        f.kind = "LocationProcessor"
+        f.title = title
 
         return f
 
@@ -171,7 +173,8 @@ def locationprocessor(f: typing.Callable, title: str):
     return wrapper(f)
 
 def isLocationProcessor(obj: types.FunctionType) -> bool:
-    return isinstance(obj, types.FunctionType) and getattr(obj, "LocationProcessor", None) is True
+    kind = getattr(obj, "kind", None)
+    return isinstance(obj, types.FunctionType) and isinstance(kind, str) and kind == "LocationProcessor"
 
 @decorator
 def signalprocessor(f: typing.Callable, title: str):
@@ -182,8 +185,8 @@ A signal processing function takes a signal argument and returns a signal argume
     The `title` parameter is **mandatory**
 """
     def wrapper(f):
-        setattr(f, "SignalProcessor", True)
-        setattr(f, "title", title)
+        f.kind = "SignalProcessor"
+        f.title = title
 
         return f
 
@@ -192,5 +195,5 @@ A signal processing function takes a signal argument and returns a signal argume
     return wrapper(f)
 
 def isSignalProcessor(obj: types.FunctionType) -> bool:
-    return isinstance(obj, types.FunctionType) and getattr(obj, "SignalProcessor", None) is True
-
+    kind = getattr(obj, "kind", None)
+    return isinstance(obj, types.FunctionType) and isinstance(kind, str) and kind == "SignalProcessor"

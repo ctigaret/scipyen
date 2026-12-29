@@ -43,10 +43,6 @@ DomainMeasurements:
 LocationProcessors:
 -------------------
 
-
-
-
-
 * signal mid-point value -> interpolated signal value
 
 * signal domain extremum -> location of signal extremum, in the signal's domain (i.e. instead of index of the signal extremum!)
@@ -192,10 +188,21 @@ EvokedEventMeasurementFieldRecording:
     * pop spike
 
 
+Widget template description
+
+I. SimpleSignalMeasurement -> generate a simple DeferredSignalMeasure
+--------------------------
+
+* combobox to select among signal measurement functions (currently def'ed in ephys module)
+
+* name field to save this measurement
+
+
 """
 
 # ### BEGIN standard library imports
 #
+import os
 from copy import copy, deepcopy # noqa: I001,F401
 import functools
 import operator as ops
@@ -248,14 +255,17 @@ import neo
 # ### BEGIN Scipyen modules
 #
 from core import deferredmeasures as dms
+from core import models
+from core import prog
 from core import signalprocessing as sigp
 from ephys import ephys
 from gui.cursors import DataCursor
 
 from measurements.helpers import itemGetterDComp, ItemGetterDComp
 from measurements.sig_locators import dataCursorGeneratorFn, dataCursorDComp
-from measurements.BasicSignalMeasurementWidget_ui import Ui_BasicSignalMeasurementWidget
+from measurements import measurement_utils as msu
 
+from measurements.BasicSignalMeasurementWidget_ui import Ui_BasicSignalMeasurementWidget
 
 class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget):
     def __init__(self, parent: QtWidgets.QWidget | None = None, /,
@@ -263,10 +273,33 @@ class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget)
                  ):
         super().__init__(parent=parent)
 
+        self.signalMeasurementFunctions = {
+            func.title: func for func in ephys.__dict__.values() if msu.isSignalMeasurement(func)
+            }
 
+        self.signalMeasurementFunctionFunctions = {
+            k: v for k,v in self.signalMeasurementFunctions.items() if prog.needs_function_parameter(v)
+            }
+
+        # self.signalProcessorFunctions = {
+        #     func.title: func for func in ephys.__dict__.values() if msu.isSignalProcessor(func)
+        #     }
+        #
+        # self.domainMeasurementFunctions = {
+        #     func.title: func for func in ephys.__dict__.values() if msu.isDomainMeasurement(func)
+        #     }
+        #
+        # self.locationProcessorFunctions = {
+        #     func.title: func for func in ephys.__dict__.values() if msu.isLocationProcessor(func)
+        #     }
+        #
+        # self.modelFunctions = {
+        #     func.title: func for func in models.__dict__.values() if models.isModelFunction(func)
+        #     }
 
     def _configureUI_(self):
         super().setupUi(self)
+
 
 
 

@@ -418,7 +418,8 @@ class ObjectSummary:
     @_summarizeObject_.register(types.MethodWrapperType)
     @_summarizeObject_.register(types.WrapperDescriptorType)
     @_summarizeObject_.register(functools.partial)
-    def __summarizeObject__(self, obj: types.BuiltinFunctionType | types.BuiltinMethodType | types.ClassMethodDescriptorType | types.FunctionType | types.MethodType |  types.MethodDescriptorType | types.MethodWrapperType | types.WrapperDescriptorType | functools.partial):  # noqa: F811
+    @_summarizeObject_.register(np.ufunc)
+    def __summarizeObject__(self, obj: types.BuiltinFunctionType | types.BuiltinMethodType | types.ClassMethodDescriptorType | types.FunctionType | types.MethodType |  types.MethodDescriptorType | types.MethodWrapperType | types.WrapperDescriptorType | functools.partial | np.ufunc):  # noqa: F811
         tip = f"{obj}"
 
         # word = "Function"
@@ -436,6 +437,8 @@ class ObjectSummary:
             word = "Method wrapper"
         elif isinstance(obj, types.WrapperDescriptorType):
             word = "Wrapper descriptor"
+        elif isinstance(obj, np.ufunc):
+            word = "Numpy array element-wise function"
         else:
             word = "Function"
 

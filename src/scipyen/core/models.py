@@ -445,41 +445,39 @@ https://wiki.python.org/moin/PythonDecoratorLibrary#Creating_decorator_with_opti
     from gui.guiutils import getScipyenConsoleShell
 
     def wrapper(f):
-        setattr(f, "model_function", True)
-        setattr(f, "nvars", nvars)
+        f.kind = "ModelFunction"
+        # f.model_function = True
+        f.nvars = nvars
         if isinstance(coefficients, typing.Sequence) and len(coefficients) and all(isinstance(p, str) for p in coefficients):
-            setattr(f, "coefficients", coefficients)
+            f.coefficients = tuple(coefficients)
         else:
-            setattr(f, "coefficients", tuple())
+            f.coefficients = ()
 
         starred = tuple(filter(lambda c: "*" in c, f.coefficients))
         unstarred = tuple(filter(lambda c: not c.endswith("*"), f.coefficients))
-        setattr(f, "unstarred_coefficients", unstarred)
-        setattr(f, "starred_coefficients", starred)
+        f.unstarred_coefficients = unstarred
+        f.starred_coefficients = starred
 
-        setattr(f, "expression", expression)
-
+        f.expression = expression
 
         if isFittingCoefficientsDict(fitting):
             # NOTE: 2026-01-14 11:19:43
             # silently ignore incompatible fitting data
-            if len(getattr(f, "coefficients")) == 0:
-                setattr(f, "fitting", fitting)
-
-            elif set(fitting["names"]) == set(getattr(f, "coefficients")):
-                setattr(f, "fitting", fitting)
+            if (len(f.coefficients) == 0
+                or set(fitting["names"]) == set(f.coefficients)):
+                f.fitting = fitting
 
             else:
-                setattr(f, "fitting", None)
+                f.fitting = None
 
         else:
-            setattr(f, "fitting", None)
+            f.fitting = None
 
-        setattr(f, "domainUnits", domainUnits.units if isinstance(domainUnits, pq.Quantity) else None)
+        f.domainUnits = domainUnits.units if isinstance(domainUnits, pq.Quantity) else None
 
-        setattr(f, "units", units.units if isinstance(units, pq.Quantity) else None)
+        f.units = units.units if isinstance(units, pq.Quantity) else None
 
-        setattr(f, "displaySVG", displaySVG is True)
+        f.displaySVG = displaySVG is True
 
         # ### BEGIN NOTE: 2025-12-26 14:50:30 various options
         # do NOT delete these; instead, keep for future reference
@@ -531,14 +529,15 @@ https://wiki.python.org/moin/PythonDecoratorLibrary#Creating_decorator_with_opti
         # ### END   NOTE: 2025-12-26 14:50:30 various options
 
         def __getCoefficients__(f, *initial) -> tuple:
-            destarred = tuple(map(lambda c: c.strip("*"), f.starred_coefficients))
+            destarred = tuple(c.strip("*") for c in f.starred_coefficients)
 
             nStarredGroups = f.starredRepeats(*initial)
-            concrete_names = f.unstarred_coefficients + tuple(itertools.chain.from_iterable(map(lambda k: tuple(map(lambda c: f"{c}{k}", destarred)), range(nStarredGroups))))
+            concrete_names = f.unstarred_coefficients + \
+                            tuple(itertools.chain.from_iterable(map(lambda k: tuple(map(lambda c: f"{c}{k}", destarred)), range(nStarredGroups))))
 
             return concrete_names
 
-        setattr(f, "expanded_coefficients", types.MethodType(__getCoefficients__, f))
+        f.expanded_coefficients = types.MethodType(__getCoefficients__, f)
 
         def __getStarredGroups__(f, *initial) -> int:
             nStarred = len(f.starred_coefficients)
@@ -555,13 +554,13 @@ https://wiki.python.org/moin/PythonDecoratorLibrary#Creating_decorator_with_opti
 
             return nStarredGroups
 
-        setattr(f, "starredRepeats", types.MethodType(__getStarredGroups__, f))
+        f.starredRepeats = types.MethodType(__getStarredGroups__, f)
 
         def __expression2SVG__(f):
             d = renderModelExpression(f.expression, out="svg")
             return d.get("svg", None) if isinstance(d, dict) else None
 
-        setattr(f, "expressionAsSVG", types.MethodType(__expression2SVG__, f))
+        f.expressionAsSVG = types.MethodType(__expression2SVG__, f)
 
         @with_doc(makeCoefficientsFitTable, use_header=False)
         def __generateFitTable__(f, *initial, **kwargs) -> tuple:
@@ -570,8 +569,7 @@ https://wiki.python.org/moin/PythonDecoratorLibrary#Creating_decorator_with_opti
         """
             return makeCoefficientsFitTable(f, *initial, **kwargs)
 
-        setattr(f, "generateFitTable", types.MethodType(__generateFitTable__, f))
-        # f.generateFitTable.__doc__ = makeCoefficientsFitTable.__doc__
+        f.generateFitTable = types.MethodType(__generateFitTable__, f)
 
         # NOTE: 2025-12-26 14:55:28
         # enable the display of the function call syntax (a.k.a quick help) AND
@@ -589,7 +587,7 @@ https://wiki.python.org/moin/PythonDecoratorLibrary#Creating_decorator_with_opti
                     img = render_sympy(f.expression, out="bytes") if isinstance(f.expression, (sympy.Basic, sympy.Expr)) else render_latex(f.expression, out="bytes")
                 except:
                     img = None
-                if strutils.is_svg(svg) and getattr(f, "displaySVG", False):
+                if strutils.is_svg(svg) and f.displaySVG is True:
                     shell.display_pub.publish(data={"text/plain": f"<{type(f).__name__} {f.__module__}.{f.__name__}{inspect.signature(f)}> at {hex(id(f))}\n\nImplements:\n"})
                     shell.display_pub.publish(data={"image/svg+xml": svg})
                     return
@@ -599,16 +597,17 @@ https://wiki.python.org/moin/PythonDecoratorLibrary#Creating_decorator_with_opti
                     return
             shell.display_pub.publish(data={"text/plain": f"<{type(f).__name__} {f.__module__}.{f.__name__}{inspect.signature(f)}> at {hex(id(f))}\n\n"})
 
-        setattr(f, "_ipython_display_", types.MethodType(__special_display__, f))
+        f._ipython_display_ = types.MethodType(__special_display__, f)
 
         if isinstance(coefficient_units, dict):
             check_value_type = lambda v: (isinstance(v, pq.Quantity) and v.size==1) or isinstance(v, (type(None), type(dataclasses.MISSING)))
             if len(coefficient_units) and all(isinstance(k, str) for k in coefficient_units.keys()):
-                pnames = getattr(f, "coefficients", None)
+                pnames = f.coefficients
                 if pnames is None or isinstance(pnames, typing.Sequence) and len(pnames) == 0:
-                    setattr(f, "coefficients", tuple(coefficient_units.keys()))
+                    f.coefficients = tuple(coefficient_units.keys())
 
-                punits = dict(map(lambda p: (p, pq.dimensionless), pnames))
+                punits = {p: pq.dimensionless for p in pnames}
+                # dict(map(lambda p: (p, pq.dimensionless), pnames))
 
                 for key, value in coefficient_units.items():
                     if key not in f.coefficients:
@@ -617,38 +616,39 @@ https://wiki.python.org/moin/PythonDecoratorLibrary#Creating_decorator_with_opti
                     if (check_value_type(value)) or (isinstance(value, typing.Sequence) and all(check_value_type(v) for v in value)):
                         punits[key] = value
 
-                setattr(f, "coefficient_units", punits)
+                f.coefficient_units = punits
 
             else:
-                pnames = getattr(f, "coefficients", None)
+                pnames = f.coefficients
                 if isinstance(pnames, typing.Sequence) and len(pnames) and all(isinstance(p, str) for p in pnames):
-                    punits = dict(map(lambda p: (p, pq.dimensionless), pnames))
-                    setattr(f, "coefficient_units", punits)
+                    punits = {p: pq.dimensionless for p in pnames}
+                    # dict(map(lambda p: (p, pq.dimensionless), pnames))
+                    f.coefficient_units = punits
 
         else:
-            pnames = getattr(f, "coefficients", None)
+            pnames = f.coefficients
             if isinstance(pnames, typing.Sequence) and len(pnames) and all(isinstance(p, str) for p in pnames):
-                punits = dict(map(lambda p: (p, pq.dimensionless), pnames))
-                setattr(f, "coefficient_units", punits)
+                punits = {p: pq.dimensionless for p in pnames}
+                # dict(map(lambda p: (p, pq.dimensionless), pnames))
+                f.coefficient_units = punits
 
         # add the title
-        setattr(f, "title", title)
+        f.title = title
         # enforce a "title" attribute
-        f_title = getattr(f, "title", None)
+        f_title = f.title
 
         if not isinstance(f_title, str) or len(f_title.strip()) == 0:
-            setattr(f, "title", f.__name__[0].upper() + f.__name__[1:])
+            f.title = f.__name__[0].upper() + f.__name__[1:]
 
         # add other attributes from here **kwargs
         for key, value in kwargs.items():
             setattr(f, key, value)
 
-
         return f
 
     return wrapper(f)
 
-def makeCoefficientsFitTable(f:types.FunctionType, *initial, **kwargs) -> tuple:
+def makeCoefficientsFitTable(f: types.FunctionType, *initial, **kwargs) -> tuple:
     r"""Generates coefficient values (initial lower, upper and names) for curve fitting
 
 Var-positional parameters:
@@ -2601,8 +2601,8 @@ You can always swap around the levels (λ₀ and λ₁).
 
 
 @modelfunction(coefficients = ("x0", "y0", "x1", "y1"))
-def ramp(x:typing.Union[Real, np.ndarray], x0:typing.Union[Real, np.ndarray, typing.Sequence[Real]], /,
-         y0:typing.Optional[Real]=None, x1:typing.Optional[Real]=None, y1:typing.Optional[Real]=None) -> np.ndarray | float:
+def ramp(x: Real | np.ndarray, x0: Real | np.ndarray | typing.Sequence[Real], /,
+         y0: Real | None = None, x1: Real | None = None, y1: Real | None = None) -> np.ndarray | float:
     r"""Linear ramp from (x₀, y₀) to (x₁, y₁)
     defaults are  = (0., 0., 1., 1.))
 
@@ -2618,7 +2618,7 @@ p: the parameters in the specific order: (x₀, y₀, x₁, y₁)
     if isinstance(x, pq.Quantity):
         if isinstance(x0, pq.Quantity):
             if not scq.unitsConvertible(x,x0):
-                raise TypeError(f"x and x0 have incompatible units")
+                raise TypeError("x and x0 have incompatible units")
 
             if x.units != x0.units:
                 x0 = x0.rescale(x.units)
@@ -2627,7 +2627,7 @@ p: the parameters in the specific order: (x₀, y₀, x₁, y₁)
 
         if isinstance(x1, pq.Quantity):
             if not scq.unitsConvertible(x,x1):
-                raise TypeError(f"x and x1 have incompatible units")
+                raise TypeError("x and x1 have incompatible units")
 
             if x.units != x1.units:
                 x1 = x1.rescale(x.units)
@@ -2638,11 +2638,11 @@ p: the parameters in the specific order: (x₀, y₀, x₁, y₁)
 
     else:
         if isinstance(x0, pq.Quantity):
-            warnings.warn(f"x0 is a quantity but the domain is not; will strip the units from x0")
+            scipywarn("x0 is a quantity but the domain is not; will strip the units from x0")
             x0 = x0.magnitude.flatten()[0]
 
         if isinstance(x1, pq.Quantity):
-            warnings.warn(f"x1 is a quantity but the domain is not; will strip the units from x0")
+            scipywarn("x1 is a quantity but the domain is not; will strip the units from x0")
             x1 = x1.magnitude.flatten()[0]
 
     x = x.flatten()
@@ -2664,7 +2664,13 @@ def isModelFunction(func:typing.Callable):
     if not isinstance(func, typing.Callable):
         return False
 
-    return isinstance(getattr(func, "model_function", None), bool) and isinstance(getattr(func, "nvars", None), int)
+    kind = getattr(func, "kind", None)
+    nvars = getattr(func, "nvars", None)
+
+    return (isinstance(kind, str)
+            and kind == "ModelFunction"
+            and isinstance(nvars, int)
+            )
 
 def get_initial_coefficient_values(func:typing.Callable) -> pd.DataFrame | None:
     # TODO 2026-01-29 14:50:57

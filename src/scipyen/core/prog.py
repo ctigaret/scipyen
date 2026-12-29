@@ -100,7 +100,8 @@ CALLABLE_TYPES = (
     types.MethodDescriptorType,
     types.MethodWrapperType,
     types.WrapperDescriptorType,
-    functools.partial
+    functools.partial,
+    np.ufunc
 )
 
 TYPING_TYPES = (typing._GenericAlias,
@@ -908,7 +909,7 @@ class DescriptorGenericValidator(BaseDescriptorValidator):
             if isinstance(value, pq.Quantity):
                 c = crit.get("units", NoData)
 
-                if isinstance(c.pq.Quantity) and not unitsConvertible(value, c):
+                if isinstance(c, pq.Quantity) and not unitsConvertible(value, c):
                     raise AttributeError(
                         f"Value units {value.units} are incompatible with {c}"
                     )
@@ -916,10 +917,8 @@ class DescriptorGenericValidator(BaseDescriptorValidator):
             if isinstance(value, vigra.VigraArray):
                 c = crit.get("axistags", NoData)
 
-                if isinstance(c, vigra.AxisTags) and value.AxisTags != c:
-                    raise AttributeError(
-                        f"Expecting c{axistags}; got {value.axistags} instead"
-                    )
+                if isinstance(c, vigra.AxisTags) and value.axistags != c:
+                    raise AttributeError(f"Unexpected axistags: c {c} for {value.axistags}")
 
         if isinstance(value, (pd.Series, pd.DataFrame)):
             c = crit.get("shape", ())
@@ -940,23 +939,21 @@ class DescriptorGenericValidator(BaseDescriptorValidator):
                 )
 
             if isinstance(value, pd.Series):
-                c = crit.get("dtype", tuple())
+                c = crit.get("dtype", ())
                 if isinstance(c, np.dtype):
                     c = (c,)
                 if (isinstance(c, tuple)
                     and len(c)
                     and all(isinstance(d, np.dtype) for d in c)
                     and not any(np.issubdtype(value.dtype, d) for d in c)):
-                    raise AttributeError(
-                        f"Invalid dtype ({value.dtype}); expecting {c}"
-                    )
+                    raise AttributeError(f"Invalid dtype ({value.dtype}); expecting {c}")
 
             if isinstance(value, pd.DataFrame):
                 c = crit.get("columns_type", NoData)
                 if (isinstance(c, type)
                     and issubclass(c, pd.Index)
                     and not isinstance(value.columns, c)):
-                    raise AttributeError(
+                    raise AttributeError( # noqa: TRY004
                         f"Invalid columns type ({type(value.columns).__name__}); expecting {c}"
                     )
 

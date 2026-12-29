@@ -1216,7 +1216,7 @@ Example:
 @signal_reduce.register(types.FunctionType)
 @signal_reduce.register(functools.partial)
 @signal_reduce.register(types.NoneType)
-def _signal_reduce_(loc: typing.Union[typing.Sequence[numbers.Number],
+def _signal_reduce_(loc: typing.Union[typing.Sequence[numbers.Number],  # noqa: UP007
                                       typing.Sequence[pq.Quantity],
                                       DeferredSignalMeasure, # noqa
                                       typing.Callable,
@@ -1228,7 +1228,7 @@ def _signal_reduce_(loc: typing.Union[typing.Sequence[numbers.Number],
                                       typing.Sequence[typing.Sequence[types.FunctionType]],
                                       typing.Sequence[typing.Sequence[functools.partial]],
                                       typing.Sequence[
-                                                        typing.Union[
+                                                        typing.Union[  # noqa: UP007
                                                             numbers.Number,
                                                             pq.Quantity,
                                                             DeferredSignalMeasure,
@@ -1238,24 +1238,24 @@ def _signal_reduce_(loc: typing.Union[typing.Sequence[numbers.Number],
                                                      ],
                                       types.NoneType],
                     func: typing.Callable,
-                    signal: typing.Union[neo.AnalogSignal, DataSignal], /,
-                    channel: typing.Optional[int] = None,
-                    ) -> typing.Union[pq.Quantity, typing.Sequence[pq.Quantity]]:
+                    signal: typing.Union[neo.AnalogSignal, DataSignal], /,  # noqa: UP007
+                    channel: int | None = None,
+                    ) -> typing.Union[pq.Quantity, typing.Sequence[pq.Quantity]]:  # noqa: UP007
                     # relative: bool = True) -> typing.Union[pq.Quantity, typing.Sequence[pq.Quantity]]:
 
     if loc is None:
         return __do_reduce__(func, signal, channel)
 
-    elif isinstance(loc, (DeferredSignalMeasure, DeferredComputation)): # noqa
+    elif isinstance(loc, (DeferredSignalMeasure, DeferredComputation)):
         sg = loc(signal)
-        if not isinstance(sg, typing.Union[neo.AnalogSignal, DataSignal]):
+        if not isinstance(sg, typing.Union[neo.AnalogSignal, DataSignal]):  # noqa: UP007
             raise ValueError(f"The supplied location measure ({loc}) did not return a signal")
 
         return __do_reduce__(func, sg, channel)
 
     elif isinstance(loc, typing.Sequence) and all(isinstance(loc_, (numbers.Number, pq.Quantity, typing.Callable)) for loc_ in loc):
         if len(loc) == 1:
-            if isinstance(loc[0], (DeferredSignalMeasure, np.ufunc)): # noqa
+            if isinstance(loc[0], (DeferredSignalMeasure, np.ufunc)):
                 sg = loc[0](signal)
 
             elif isinstance(loc, (types.FunctionType, functools.partial, typing.Callable)):
