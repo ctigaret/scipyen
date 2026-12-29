@@ -42,6 +42,11 @@ from inspect import (getmro, ismodule, isclass, isbuiltin, isfunction, # noqa: F
                      )
 from sys import getsizeof
 # import weakref
+import xml.etree
+import xml.etree.ElementTree as ET # the default parsers in here are from xml.parsers.expat,
+                                   # see documentation for xml.etree.ElementTree.XMLParser
+import xml.dom
+import xml.dom.minidom
 
 import qtpy # noqa
 from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, ) # noqa
@@ -501,11 +506,23 @@ class ObjectSummary:
             self.Icon = getIcon("graphics")
 
         elif strutils.is_xml(obj) or strutils.is_html(obj):
-            self.Icon = getIcon("format-text-code")
+            self.Icon = getIcon("draw-text")
+            # self.Icon = getIcon("format-text-code")
 
         else:
             self.Icon = getIcon("typewriter")
             # self.Icon = getIcon("draw-text")
+
+    @_summarizeObject_.register(xml.dom.minidom.Document)
+    @_summarizeObject_.register(QtXml.QDomDocument)
+    def __summarizeObject__(self, obj: xml.dom.minidom.Document | QtXml.QDomDocument):
+        self.Icon = getIcon("view-web-browser-dom-tree")
+
+    @_summarizeObject_.register(xml.etree.ElementTree.Element)
+    @_summarizeObject_.register(xml.dom.Node)
+    @_summarizeObject_.register(QtXml.QDomNode)
+    def __summarizeObject__(self, obj: xml.etree.ElementTree.Element | xml.dom.Node | QtXml.QDomNode):
+        self.Icon = getIcon("format-text-code")
 
     @_summarizeObject_.register(int)
     @_summarizeObject_.register(float)
