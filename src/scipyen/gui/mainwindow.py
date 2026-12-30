@@ -1043,8 +1043,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 if __has_PyQt6__:
                     cls._instance = super(ScipyenWindow, cls).__new__(cls, parent) # noqa
                 else:
-                    cls._instance = super(ScipyenWindow, cls).__new__(cls, parent,
-                                                                      *args, **kwargs) # noqa
+                    cls._instance = super(ScipyenWindow, cls).__new__(cls, parent, *args, **kwargs) # noqa: UP008
+
 
             # print(f"\t{cls.__name__}._instance = {cls._instance}")
 
@@ -4393,7 +4393,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             self.executionCount = self.ipkernel.shell.execution_count
 
             # access history database independently of the shell
-            self.historyAccessor = HistoryAccessor()
+            self.historyAccessor = HistoryAccessor() # imported from IPython.core.history
             # should not interfere with the history
 
             hist = self.historyAccessor.search('*')
@@ -7072,7 +7072,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         # A new item (row) will be added with every statement executed at the
         # console, REGARDLESS of whether the execution was succesful or not.
         #
-        self.historyTreeWidget.setHeaderLabels(["Session & Line:", "Session Date & Time or Expression:"])
+        self.historyTreeWidget.setHeaderLabels(["Session or Line:", "Session Date & Time or Expression:"])
         self.historyTreeWidget.itemActivated[QtWidgets.QTreeWidgetItem, int].connect(self.slot_historyItemActivated)
         self.historyTreeWidget.customContextMenuRequested[QtCore.QPoint].connect(self.slot_historyContextMenuRequest)
         self.historyTreeWidget.itemClicked[QtWidgets.QTreeWidgetItem, int].connect(self.slot_historyItemSelected)
@@ -8322,7 +8322,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             if mostRecentItem:
                 self.historyTreeWidget.scrollToItem(mostRecentItem)
 
-        except:
+        except:  # noqa: E722
             self.historyTreeWidget.setSelectionMode(original_selection_mode)
 
     @Slot()

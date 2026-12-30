@@ -45,7 +45,7 @@ import psygnal
 # from psygnal import evented
 
 from scipy import optimize # noqa
-from treelib import (Tree, Node)
+from treelib import (Tree, Node)  # noqa: F401
 
 # import qtpy
 from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, ) # noqa
@@ -478,7 +478,7 @@ class SynapticStimulusChannel(ScipyenDataclass):
 
     """
     name: str = "stim"
-    channel: int | str | = 0
+    channel: int | str = 0
     dig: bool = True
 
     def __eq__(self, other) -> bool:
@@ -1729,16 +1729,16 @@ class PathwaysStimulationLayout:
             if isinstance(sweeps, int):
                 self.embedEpochInData(epochs, data, sweeps)
             else:
-                for sweep in sweeps:
-                    self.embedEpochInData(epochs, data, sweep)
+                for sw in sweeps:
+                    self.embedEpochInData(epochs, data, sw)
 
         elif isinstance(epochs, dict):
-            for sweep, ep in epochs.items():
+            for sw, ep in epochs.items():
                 if isinstance(ep, neo.Epoch):
-                    self.embedEpochInData(ep, data, sweep)
+                    self.embedEpochInData(ep, data, sw)
                 else:
                     for e in ep:
-                        self.embedEpochInData(e, data, sweep)
+                        self.embedEpochInData(e, data, sw)
 
     def getProtocolEpochs(self, pathway: int | SynapticPathway, /, sweep: int | None = None) -> tuple:
         if isinstance(pathway, int):
@@ -1940,12 +1940,6 @@ class PathwaysStimulationLayout:
 
             else:
                 return [self._protocol_.getNeoEpoch(epoch=e[0], dac=pathway.dac, sweep=sweep) if asNeoEpoch else e[0] for e in epochs_roles]
-                # return list( # noqa
-                #     map(
-                #         lambda e: self._protocol_.getNeoEpoch(epoch=e[0], dac=pathway.dac, sweep=sweep) if asNeoEpoch else e[0],
-                #         epochs_roles
-                #         )
-                #     )
 
         else:
             e = epochs_roles[0][0]
