@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>400</width>
-    <height>300</height>
+    <width>399</width>
+    <height>315</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -41,12 +41,18 @@
       </widget>
      </item>
      <item row="1" column="1">
-      <widget class="LineEdit" name="measureName">
+      <widget class="LineEdit" name="measureNameLineEdit">
        <property name="sizePolicy">
         <sizepolicy hsizetype="MinimumExpanding" vsizetype="Fixed">
          <horstretch>0</horstretch>
          <verstretch>0</verstretch>
         </sizepolicy>
+       </property>
+       <property name="placeholderText">
+        <string>Enter measure name</string>
+       </property>
+       <property name="clearButtonEnabled">
+        <bool>true</bool>
        </property>
       </widget>
      </item>
@@ -62,20 +68,53 @@
        <layout class="QHBoxLayout" name="horizontalLayout_2">
         <item>
          <widget class="QRadioButton" name="locationManualRadioButton">
+          <property name="toolTip">
+           <string>Create location(s) manually</string>
+          </property>
+          <property name="statusTip">
+           <string>Create location(s) manually</string>
+          </property>
+          <property name="whatsThis">
+           <string>Create location(s) manually</string>
+          </property>
           <property name="text">
            <string>Manual</string>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QRadioButton" name="locationFromProtocolRadioButton">
+         <widget class="QRadioButton" name="locationFromStimLayoutRadioButton">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="toolTip">
+           <string>Use stiimulus layout to extract locations from acquisition protocol</string>
+          </property>
+          <property name="statusTip">
+           <string>Use stiimulus layout to extract locations from acquisition protocol</string>
+          </property>
+          <property name="whatsThis">
+           <string>Use stiimulus layout to extract locations from acquisition protocol</string>
+          </property>
           <property name="text">
-           <string>Protocol</string>
+           <string>Stimulus Layout</string>
           </property>
          </widget>
         </item>
         <item>
          <widget class="QRadioButton" name="locationFromSignalViewerRadioButton">
+          <property name="toolTip">
+           <string>Use Signal Viewer to obtain location from data (e.g. Epochs, Trigger events) or from the Signal Viewer itself (SignalCursors)</string>
+          </property>
+          <property name="statusTip">
+           <string>Use Signal Viewer to obtain location</string>
+          </property>
+          <property name="whatsThis">
+           <string>Use Signal Viewer to obtain location from data (e.g. Epochs, Trigger events) or from the Signal Viewer itself (SignalCursors)</string>
+          </property>
           <property name="text">
            <string>Signal Viewer</string>
           </property>
@@ -83,6 +122,15 @@
         </item>
         <item>
          <widget class="QRadioButton" name="locationFromLocatorRadioButton">
+          <property name="toolTip">
+           <string>Use a deferred computation to generate the location</string>
+          </property>
+          <property name="statusTip">
+           <string>Use a deferred computation to generate the location</string>
+          </property>
+          <property name="whatsThis">
+           <string>Use a deferred computation to generate the location</string>
+          </property>
           <property name="text">
            <string>Locator</string>
           </property>
@@ -114,17 +162,21 @@
          </layout>
         </item>
         <item>
-         <spacer name="verticalSpacer">
-          <property name="orientation">
-           <enum>Qt::Orientation::Vertical</enum>
+         <widget class="QStackedWidget" name="locationSpecStackedWidget">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
           </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>20</width>
-            <height>40</height>
-           </size>
+          <property name="currentIndex">
+           <number>0</number>
           </property>
-         </spacer>
+          <widget class="QWidget" name="manualLocationPage"/>
+          <widget class="QWidget" name="locationFromLayoutPage"/>
+          <widget class="QWidget" name="locationFromSignalViewerPage"/>
+          <widget class="QWidget" name="locationFromLocatorPage"/>
+         </widget>
         </item>
        </layout>
       </item>
@@ -149,9 +201,9 @@
  </customwidgets>
  <tabstops>
   <tabstop>measurementFunctionComboBox</tabstop>
-  <tabstop>measureName</tabstop>
+  <tabstop>measureNameLineEdit</tabstop>
   <tabstop>locationManualRadioButton</tabstop>
-  <tabstop>locationFromProtocolRadioButton</tabstop>
+  <tabstop>locationFromStimLayoutRadioButton</tabstop>
   <tabstop>locationFromSignalViewerRadioButton</tabstop>
   <tabstop>locationFromLocatorRadioButton</tabstop>
   <tabstop>locationTypeComboBox</tabstop>

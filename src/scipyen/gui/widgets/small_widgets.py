@@ -171,7 +171,7 @@ class ElidedPushButton(UrlNavigatorButtonBase):
         # painter.drawText(textRect, textFlags, self.plainText())
         painter.drawText(textRect, textFlags, text)
 
-    def enterEvent(self, evt:QtGui.QEnterEvent):
+    def enterEvent(self, evt: QtGui.QEnterEvent):
         super().enterEvent(evt)
 
         if self.isTextClipped():
@@ -179,7 +179,7 @@ class ElidedPushButton(UrlNavigatorButtonBase):
 
         evt.accept()
 
-    def leaveEvent(self, evt:QtCore.QEvent):
+    def leaveEvent(self, evt: QtCore.QEvent):
         super().leaveEvent(evt)
 
         self.setToolTip("")
@@ -192,7 +192,7 @@ class ElidedPushButton(UrlNavigatorButtonBase):
         font = self.font()
         return QtGui.QFontMetrics(font).size(QtCore.Qt.TextSingleLine, self._text_).width() >= availableWidth
 
-    def drawHoverBackground(self, painter:QtGui.QPainter):
+    def drawHoverBackground(self, painter: QtGui.QPainter):
         backgroundColor = self.palette().color(QtGui.QPalette.Highlight) if self.isHighlighted else QtCore.Qt.transparent
         if not self._active_ and self.isHighlighted:
             backgroundColor.setAlpha(128)
@@ -209,7 +209,7 @@ class ElidedPushButton(UrlNavigatorButtonBase):
         painter.setBackground(backgroundColor)
         self.style().drawPrimitive(primitive, option, painter, self)
 
-    def setText(self, text:str):
+    def setText(self, text: str):
         self._text_ = text
         super().setText(self._text_)
         self.updateMinimumWidth()
@@ -423,7 +423,7 @@ class QuantityChooserWidget(QtWidgets.QWidget, Ui_QuantityChooserWidget):
         return self._currentUnitsFamilyName
 
     @unitFamily.setter
-    def unitFamily(self, value:typing.Optional[str]=None):
+    def unitFamily(self, value: str | None = None):
         if value in scq.UNITS_DICT:
             self._unitFamilies = [value]
             self._currentUnitsFamilyName = value
@@ -436,7 +436,7 @@ class QuantityChooserWidget(QtWidgets.QWidget, Ui_QuantityChooserWidget):
         return self._units_
 
     @units.setter
-    def units(self, value:typing.Optional[typing.Union[pq.UnitQuantity, pq.Quantity]]=None):
+    def units(self, value: pq.Quantity | None = None):
         if value is None:
             value = pq.dimensionless
 
@@ -457,7 +457,7 @@ class QuantityChooserWidget(QtWidgets.QWidget, Ui_QuantityChooserWidget):
         r"""For compatibilty with qd.QuickDialog"""
         return self.units
 
-    def setValue(self, value:typing.Optional[pq.Quantity]=None):
+    def setValue(self, value: pq.Quantity | None = None):
         r"""For compatibilty with qd.QuickDialog"""
         if value is None:
             value = pq.dimensionless
@@ -467,7 +467,7 @@ class QuantityChooserWidget(QtWidgets.QWidget, Ui_QuantityChooserWidget):
         r"""For compatibilty with qd.QuickDialog"""
         return True
 
-    def restrictToCurrentUnitFamily(self, value:bool=False):
+    def restrictToCurrentUnitFamily(self, value: bool = False):
         self.unitFamilyComboBox.setEnabled(value)
 
     @property
@@ -475,7 +475,7 @@ class QuantityChooserWidget(QtWidgets.QWidget, Ui_QuantityChooserWidget):
         return self._restrictedToFamily_
 
     @familyRestriction.setter
-    def familyRestriction(self, value:typing.Optional[str] = None):
+    def familyRestriction(self, value: str | None = None):
         if isinstance(value, str):
             if value not in self._family_names:
                 scipywarn(f"Family of units named {value} not found")
@@ -496,7 +496,7 @@ class QuantityChooserWidget(QtWidgets.QWidget, Ui_QuantityChooserWidget):
 class LazyLineEdit(QtWidgets.QLineEdit):
     sig_textChanged = Signal(str, name="sig_textChanged")
 
-    def __init__(self, parent:typing.Optional[QtWidgets.QWidget] = None):
+    def __init__(self, parent: QtWidgets.QWidget | None = None):
         super().__init__(parent=parent)
 
     def keyPressEvent(self, event):
@@ -515,11 +515,13 @@ class LineEdit(QtWidgets.QLineEdit):
     sig_textChanged = Signal(str, name="sig_textChanged")
     sig_lazy = Signal(bool, name="sig_lazy")
 
-    def __init__(self, parent: typing.Optional[QtWidgets.QWidget] = None,
-                 contents: typing.Optional[str] = None,
+    def __init__(self, parent: QtWidgets.QWidget | None = None,
+                 contents: str | None = None,
                  lazy: bool = False,
-                 validator: typing.Optional[QtGui.QValidator] = None):
+                 validator: QtGui.QValidator | None = None):
         contents_ = None
+        parent_ = None
+
         if isinstance(parent, QtWidgets.QWidget):
             parent_ = parent
             contents_ = contents
@@ -534,9 +536,6 @@ class LineEdit(QtWidgets.QLineEdit):
             parent_.addWidget(self)
 
         self._variable_ = contents_
-        # if not isinstance(contents_, str):
-        #     self._variable_ = contents
-        # else:
 
         self._lazy_: bool = lazy is True
         self._custom_menu_: typing.Optional[QtWidgets.QMenu] = None
@@ -567,7 +566,7 @@ class LineEdit(QtWidgets.QLineEdit):
     def text(self) -> str:
         return self.value()
 
-    def setText(self, val:str):
+    def setText(self, val: str):
         self.setValue(val)
 
     def focusInEvent(self, event):
@@ -643,7 +642,7 @@ class LineEdit(QtWidgets.QLineEdit):
         return self._validator_
 
     @validator.setter
-    def validator(self, val:QtGui.QValidator):
+    def validator(self, val: QtGui.QValidator):
         if not isinstance(val, QtGui.QValidator):
             self._validator_ = None
 
@@ -709,9 +708,7 @@ class ArrayEditorWidget(QtWidgets.QFrame):
     sig_valueChanged = Signal(object, name = "sig_valueChanged")
 
     def __init__(self, parent = None,
-                 value: typing.Optional[ # noqa
-                        typing.Union[np.ndarray, typing.Sequence, typing.Set] # noqa
-                        ] = None,
+                 value: np.ndarray | typing.Sequence | typing.Set | None = None,
                  ):
         value_ = None
 
@@ -722,6 +719,7 @@ class ArrayEditorWidget(QtWidgets.QFrame):
             if (isinstance(parent, np.ndarray) and issubclass(parent.dtype.type, np.number)
                 or (isinstance(parent, (typing.Sequence, typing.Set)) and all(isinstance(v, numbers.Number) for v in parent))):
                 value_ = parent
+
             parent_ = None
 
         super().__init__(parent = parent_)
@@ -734,6 +732,8 @@ class ArrayEditorWidget(QtWidgets.QFrame):
         if value_ is None and (isinstance(value, np.ndarray) and issubclass(value.dtype.type, np.number)
                 or (isinstance(value, (typing.Sequence, typing.Set)) and all(isinstance(v, numbers.Number) for v in value))):
                 value_ = value
+
+        self._value_ = value_
 
         self._configureUI_()
 
@@ -805,7 +805,7 @@ class ArrayEditorWidget(QtWidgets.QFrame):
             self._value_ = te.value()
 
     @Slot(bool)
-    def _slot_lazyTextChanges(self, val:bool):
+    def _slot_lazyTextChanges(self, val: bool):
         if not isinstance(self._inputWidget_, LineEdit):
             return
         if val is True:
@@ -1143,7 +1143,7 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
         self.sig_valueChanged.emit(self.value())
 
     @Slot(str)
-    def _slot_valueTextChanged(self, s:str):
+    def _slot_valueTextChanged(self, s: str):
         # print(f"{self.__class__.__name__}._slot_valueTextChanged({s!r}) -> valid: {self._validText_}")
         if self._validText_ == QtGui.QValidator.Acceptable:
             try:
@@ -1208,7 +1208,7 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
         resetAction.triggered.connect(self._slot_reset)
         cm.popup(self.mapToGlobal(evt.pos()))
 
-    def setMinimum(self, value:typing.Optional[typing.Union[float, pq.Quantity]]=None):
+    def setMinimum(self, value: float | pq.Quantity | None = None):
         r"""Overloads QDoubleSpinBox.setMinimum, to accept:
         • a None
         • a float
@@ -1233,7 +1233,7 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
 
         self._internal_minimum = super().minimum()
 
-    def setMaximum(self, value:typing.Optional[typing.Union[float, pq.Quantity]]=None):
+    def setMaximum(self, value: float | pq.Quantity | None = None):
         r"""Overloads QDoubleSpinBox.setMaximum, to accept:
         • a None
         • a float
@@ -1258,7 +1258,8 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
 
         self._internal_maximum = super().maximum()
 
-    def setRange(self, minimum:typing.Optional[typing.Union[float, pq.Quantity]]=None, maximum:typing.Optional[typing.Union[float, pq.Quantity]]=None):
+    def setRange(self, minimum: float | pq.Quantity | None = None,
+                 maximum: float | pq.Quantity | None = None):
         r"""Overloads QDoubleSpinBox.setRange to accept:
         • floats
         • scalar Quantity
@@ -1382,7 +1383,7 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
         super().setDecimals(self._decimals_)
         self._update_()
 
-    def validate(self, text:str, pos:int):
+    def validate(self, text: str, pos: int):
         validator = InftyDoubleValidator(parent=self)
         validator.suffix = self.suffix()
         validator.prefix = self.prefix()
@@ -1422,7 +1423,7 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
 
         event.accept()
 
-    def valueFromText(self, text:str) -> float | pq.Quantity:
+    def valueFromText(self, text: str) -> float | pq.Quantity:
         # print(f"{self.__class__.__name__}.valueFromText({text})")
         suffix = self._suffix_
         prefix = self._prefix_
@@ -1466,7 +1467,7 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
 
         return ret
 
-    def textFromValue(self, value:typing.Union[float, pq.Quantity, np.ndarray]):
+    def textFromValue(self, value: float | pq.Quantity | np.ndarray):
         # print(f"{self.__class__.__name__}.textFromValue({value})")
         # print(f"\n my value is {self.value()} with magnitude {self._magnitude_} and units {self._units_}")
 
@@ -1696,7 +1697,7 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
             return self._restrictedToFamily_
 
     @familyRestriction.setter
-    def familyRestriction(self, value:typing.Optional[typing.Union[str, bool]] = None):
+    def familyRestriction(self, value: str | bool | None = None):
         if self._keepDimensionless_ or self._forceDimensionless_:
             return
 
@@ -1763,11 +1764,11 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
                 self.setStepType(stepType)
 
     @Slot(bool)
-    def _slot_toggleImmutableUnits(self, val:bool):
+    def _slot_toggleImmutableUnits(self, val: bool):
         self.disableUnitChange = val
 
     @Slot(bool)
-    def _slot_familyRestrictionChanged(self, value:bool):
+    def _slot_familyRestrictionChanged(self, value: bool):
         if self._keepDimensionless_ or self._forceDimensionless_:
             return
 
@@ -1845,7 +1846,7 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
         self.units = self._default_units_
         self._magnitude_ = 0.
 
-    def _calculateAdaptiveDecimalStep(self, steps:int) -> float:
+    def _calculateAdaptiveDecimalStep(self, steps: int) -> float:
         """Subject to future teaks, this is almost exactly what
     QAbstractSpinBox.calculateAdaptiveDecimalStep() does.
     The difference is that we use self._magnitude_ instead of self.value()
@@ -1917,7 +1918,7 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
         else:
             return ret * self.units
 
-    def setSingleStep(self, value:float|pq.Quantity):
+    def setSingleStep(self, value: float | pq.Quantity):
         if isinstance(value, pq.Quantity):
             if value.size != 1:
                 raise TypeError("Scalar quantity expected")
@@ -1948,7 +1949,7 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
         return self._keepDimensionless_
 
     @keepDimensionless.setter
-    def keepDimensionless(self, val:bool):
+    def keepDimensionless(self, val: bool):
         self._keepDimensionless_ = val
 
         if self._keepDimensionless_ or self._forceDimensionless_:
@@ -1966,7 +1967,7 @@ class QuantitySpinBox(QtWidgets.QDoubleSpinBox):
         return self._forceDimensionless_
 
     @forceDimensionless.setter
-    def forceDimensionless(self, val:bool):
+    def forceDimensionless(self, val: bool):
         self._forceDimensionless_ = val
         self.update()
 
@@ -1977,24 +1978,24 @@ class ComplexSpinBox(QtWidgets.QFrame):
     _default_internal_minimum_real = _default_internal_minimum_imag = -math.inf
     _default_internal_maximum_real = _default_internal_maximum_imag =  math.inf
 
-    def __init__(self, parent:typing.Optional[QtWidgets.QWidget]=None,
-                 units:typing.Optional[typing.Union[pq.Quantity, float, complex, int]]=None,
-                 singleStepReal:typing.Optional[float]=None,
-                 singleStepImag:typing.Optional[float]=None,
-                 stepTypeReal:typing.Optional[QtWidgets.QAbstractSpinBox.StepType] = None,
-                 stepTypeImag:typing.Optional[QtWidgets.QAbstractSpinBox.StepType] = None,
-                 decimals:typing.Optional[int]=None,
-                 decimalsReal:typing.Optional[int]=None,
-                 decimalsImag:typing.Optional[int]=None,
-                 minimumImag:typing.Optional[typing.Union[pq.Quantity, float]]=None,
-                 maximumReal:typing.Optional[typing.Union[pq.Quantity, float]]=None,
-                 maximumImag:typing.Optional[typing.Union[pq.Quantity, float]]=None,
-                 minimumReal:typing.Optional[typing.Union[pq.Quantity, float]]=None,
-                 useQuantities:bool=False,
-                 unitsFamily:typing.Optional[str]=None,
-                 fixUnitFamily:typing.Optional[typing.Union[str, bool]]=None,
-                 rescaleWithUnitsChange:bool=False,
-                 keepDimensionless:bool=False,
+    def __init__(self, parent: QtWidgets.QWidget | None = None,
+                 units: pq.Quantity | float | complex | int | None = None,
+                 singleStepReal: float | None = None,
+                 singleStepImag: float | None = None,
+                 stepTypeReal:  QtWidgets.QAbstractSpinBox.StepType | None = None,
+                 stepTypeImag: QtWidgets.QAbstractSpinBox.StepType | None = None,
+                 decimals: int | None = None,
+                 decimalsReal: int | None = None,
+                 decimalsImag: int | None = None,
+                 minimumImag: pq.Quantity | float | None = None,
+                 maximumReal: pq.Quantity | float | None = None,
+                 maximumImag: pq.Quantity | float | None = None,
+                 minimumReal: pq.Quantity | float | None = None,
+                 useQuantities: bool = False,
+                 unitsFamily: str | None = None,
+                 fixUnitFamily: str | bool | None = None,
+                 rescaleWithUnitsChange: bool = False,
+                 keepDimensionless: bool = False,
                  ):
 
         units_ = None
@@ -2239,7 +2240,7 @@ class ComplexSpinBox(QtWidgets.QFrame):
     def decimals(self, value:tuple[int]):
         self.setDecimals(value)
 
-    def setDecimals(self, value:typing.Union[int, typing.Sequence[int]]):
+    def setDecimals(self, value: int | typing.Sequence[int]):
         if isinstance(value, typing.Sequence) and all(isinstance(v, int) for v in value):
             if any (v<0 for v in value):
                 raise ValueError("Decimals must be >= 0")
@@ -2460,13 +2461,13 @@ class ComplexSpinBox(QtWidgets.QFrame):
             self.units = quantityWidget.units
 
     @Slot(bool)
-    def _slot_rescaleValueChanged(self, value:bool):
+    def _slot_rescaleValueChanged(self, value: bool):
         if self._keepDimensionless_ or self._forceDimensionless_:
             return
         self._rescaleOnUnitChange_ = value
 
     @Slot(bool)
-    def _slot_familyRestrictionChanged(self, value:bool):
+    def _slot_familyRestrictionChanged(self, value: bool):
         if self._keepDimensionless_ or self._forceDimensionless_:
             return
 
@@ -2477,7 +2478,7 @@ class ComplexSpinBox(QtWidgets.QFrame):
             self._restrictedToFamily_ = None
 
     @Slot(object)
-    def _slot_valueChanged(self, val_:object):
+    def _slot_valueChanged(self, val_: object):
         self.sig_valueChanged.emit(self.value())
 
     @Slot()
@@ -2492,7 +2493,7 @@ class ComplexSpinBox(QtWidgets.QFrame):
             return self._units_
 
     @units.setter
-    def units(self, value:typing.Optional[pq.Quantity] = None):
+    def units(self, value: pq.Quantity | None = None):
         if self._keepDimensionless_ or self._forceDimensionless_:
             return
 
@@ -2545,7 +2546,7 @@ class ComplexSpinBox(QtWidgets.QFrame):
         return self._keepDimensionless_
 
     @keepDimensionless.setter
-    def keepDimensionless(self, val:bool):
+    def keepDimensionless(self, val: bool):
         self._keepDimensionless_ = val
         if self._keepDimensionless_ or self._forceDimensionless_:
             super().setSuffix("")
@@ -2561,7 +2562,7 @@ class ComplexSpinBox(QtWidgets.QFrame):
         return self._forceDimensionless_
 
     @forceDimensionless.setter
-    def forceDimensionless(self, val:bool):
+    def forceDimensionless(self, val: bool):
         self._forceDimensionless_ = val
         self.update()
 
@@ -2572,7 +2573,7 @@ class ComplexSpinBox(QtWidgets.QFrame):
         return self._rescaleOnUnitChange_
 
     @rescaleOnUnitChange.setter
-    def rescaleOnUnitChange(self, val:bool):
+    def rescaleOnUnitChange(self, val: bool):
         if not (self._keepDimensionless_ or self._forceDimensionless_):
             self._rescaleOnUnitChange_ = val
 
@@ -2598,9 +2599,7 @@ class GenericInputWidget(QtWidgets.QFrame):
                 ] = dataclasses.MISSING,
                 default = dataclasses.MISSING,
                  value = dataclasses.MISSING,
-                 valueChoices: typing.Optional[
-                     typing.Union[typing.Set, typing.Sequence]
-                     ] = None,
+                 valueChoices: typing.Set | typing.Sequence | None = None,
 
                  ):
         if isinstance(parent, QtWidgets.QWidget):
@@ -2784,7 +2783,7 @@ class GenericInputWidget(QtWidgets.QFrame):
     @Slot(pq.UnitQuantity)
     @Slot(pq.Quantity)
     @Slot(QtCore.Qt.CheckState)
-    def _slot_inputValueChanged(self, val:object):
+    def _slot_inputValueChanged(self, val: object):
         if isinstance(self._vartype_, type):
             self._current_vartype_ = self._vartype_
         else:
@@ -2813,7 +2812,7 @@ class GenericInputWidget(QtWidgets.QFrame):
         self.sig_valueChanged.emit(self._cached_value_[self._current_vartype_])
 
     @Slot(int)
-    def _slot_valueChoiceIndexChanged(self, ndx:int):
+    def _slot_valueChoiceIndexChanged(self, ndx: int):
         if len(self._value_choices_) == 0:
             return
         choices =  self._value_choices_.get(self._current_vartype_, list())
@@ -3002,9 +3001,7 @@ class GenericInputWidget(QtWidgets.QFrame):
 
                     self._cached_value_[self._current_vartype_] = self._inputWidget_.value()
 
-    def _createInputWidget_(self, t: typing.Union[type, type(dataclasses.MISSING)],
-                            c: typing.Optional[typing.Sequence] = None
-                            ) -> QtWidgets.QWidget:
+    def _createInputWidget_(self, t: type,c: typing.Sequence | None = None) -> QtWidgets.QWidget:
         value = self._default_ if self._value_ is dataclasses.MISSING else self._value_
 
         if t in self._value_choices_ and len(self._value_choices_[t]):

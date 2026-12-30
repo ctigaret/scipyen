@@ -441,11 +441,6 @@ class SynapticPathwayType(TypeEnum):
                     # • present throughout
     UserDefined = 4 # can associate any episode type, EXCEPT for Tracking (see above)
 
-# class __BaseSynStimChannel__(typing.NamedTuple):
-#     name: str = "stim"
-#     channel: typing.Union[int, str] = 0
-#     dig: bool=True
-
 @dataclass
 class SynapticStimulusChannel(ScipyenDataclass):
     r"""Logical association between digital or analog outputs and synaptic stimulation.
@@ -455,27 +450,35 @@ class SynapticStimulusChannel(ScipyenDataclass):
     :name: the name of this synaptic simulus; default is 'stim'
 
     :channel: index or name of the output channel sending TTL triggers for a
-        synaptic stimulation device e.g. stimulus isolation box, uncaging laser m
-        odulator, LED device, 𝑒𝑡𝑐,
+        synaptic stimulation device e.g. stimulus isolation box, uncaging laser
+        modulator, LED device, 𝑒𝑡𝑐,
         Optional; default is 0
 
-    :dig: indicates the type of the triggering channel
-       (used when the 'channel' field is an int):
-       when True, the channel is a digital output,
-       when False, the channel is a DAC that emulates TTL triggers
-       Optional; default is True
+        Channel indices are expected to be >= 0 and correspond to the
+            logical channel indices in the acquisition protocol.
+            To use in experiments THAT DO NOT USE synaptic stimuli, set
+            `channel` to -1.
 
-    Channel indices are expected to be >= 0 and correspond to the
-        logical channel indices in the acquisition protocol.
-    Channel names are as assigned in the acquisition protocol (if available).
+        Alternatively, specifying here a str (channel name) implies that the
+        stimulus is emulated via a named DAC channel (usually as an analog boxcar
+        waveform). This is because, at least in ABF acquisition protocols, only
+        DAC channels can be named.
 
-    NOTE: The order of parameters matters, unless they are given as name↦value pairs.
+        NOTE that in GUI only integer values are used, to keep things simple.
 
-    Since only DAC channels can be named in a protocol, specifying a str as 'channel'
-       implied the stimulus is a DAC channel and not a DIG output channel.
-"""
+
+    :dig: indicates the type of the digital trigger channel when the 'channel'
+        field is an int:
+
+        When True, the channel is a digital output,
+        When False, the channel is a DAC that emulates TTL triggers; this is
+            implied when `channel` is a str.
+
+        Optional; default is True
+
+    """
     name: str = "stim"
-    channel: int | str = 0
+    channel: int | str | = 0
     dig: bool = True
 
     def __eq__(self, other) -> bool:
@@ -1458,13 +1461,13 @@ class SweepPathCommands(ScipyenDataclass):
 class PathwaysStimulationLayout:
     r"""Represents the sequence of pathway stimulations per recorded sweep.
 
-Applies to electrophysiology recordings obtained with episodic stimulation (i.e.
-in 'sweeps')
+    Applies to electrophysiology recordings obtained with episodic stimulation (i.e.
+    in 'sweeps')
 
     .. |nbsp| unicode:: 0xA0
         :trim:
 
-    This function helps identifying cases where an protocol is configured to |nbsp|
+    This helps identifying cases where an protocol is configured to |nbsp|
     digitally stimulate more than one synaptic pathway during the same sweep.
 
     This strategy is typically used to test cross-talk, or overlap, between two synaptic |nbsp|
@@ -1490,7 +1493,7 @@ in 'sweeps')
 
     .. note::
         The fundamental difference from the ``getPathwayStimulationSequence`` function |nbsp|
-    is that this function reports *which synaptic pathway* is stimulated during every |nbsp|
+    is that this class reports *which synaptic pathway* is stimulated during every |nbsp|
     protocol sweep, and *when* is that pathway stimulated, relative to the start of that sweep. |nbsp|
     In contrast, the ``getPathwayStimulationSequence`` function reports the sweep number(s) |nbsp|
     where a given ``SynapticPathway`` is stimulated, and the stimulation times within that sweep.
@@ -2236,16 +2239,19 @@ in 'sweeps')
                     print(f"{p.name} sweep {ks} command {kc}:\n")
                     print(f"{''.join(trace)}\n\n")
 
-
-
-
 # @evented
 @dataclass
 class SynapticPathway(ScipyenDataclass):
     r"""Logical association of a SynapticStimulusChannel with a recording configuration.
 
-    Also specifies the "type" of the SynapticPathway, which represents the role
+    Specifies the "type" of the SynapticPathway, which represents the role
     of the SynapticPathway in an experiment.
+
+    NOTE: This is all notional.
+
+    An experiment may not actually stimulate any synapses. In this case, the
+    SynapticPathway type may be a SynapticPathwayType.Null and/or its
+    SynapticStimulus channel be set to -1.
 
     """
     name: str = "pathway"

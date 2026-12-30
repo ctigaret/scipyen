@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'synapticstimuluswidget.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.11.1
+## Created by: Qt User Interface Compiler version 6.12.1
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -25,7 +25,7 @@ class Ui_SynapticStimulusChannelWidget(object):
     def setupUi(self, SynapticStimulusChannelWidget):
         if not SynapticStimulusChannelWidget.objectName():
             SynapticStimulusChannelWidget.setObjectName(u"SynapticStimulusChannelWidget")
-        SynapticStimulusChannelWidget.resize(213, 99)
+        SynapticStimulusChannelWidget.resize(283, 99)
         self.gridLayout = QGridLayout(SynapticStimulusChannelWidget)
         self.gridLayout.setObjectName(u"gridLayout")
         self.nameDescriptionWidget = NameDescriptionWidget(SynapticStimulusChannelWidget)
@@ -47,6 +47,7 @@ class Ui_SynapticStimulusChannelWidget(object):
         sizePolicy.setVerticalStretch(0)
         sizePolicy.setHeightForWidth(self.outputChannelSpinBox.sizePolicy().hasHeightForWidth())
         self.outputChannelSpinBox.setSizePolicy(sizePolicy)
+        self.outputChannelSpinBox.setMinimum(-1)
 
         self.horizontalLayout.addWidget(self.outputChannelSpinBox)
 
@@ -85,6 +86,15 @@ class Ui_SynapticStimulusChannelWidget(object):
     def retranslateUi(self, SynapticStimulusChannelWidget):
         SynapticStimulusChannelWidget.setWindowTitle(QCoreApplication.translate("SynapticStimulusChannelWidget", u"Form", None))
         self.label_2.setText(QCoreApplication.translate("SynapticStimulusChannelWidget", u"Channel:", None))
+#if QT_CONFIG(tooltip)
+        self.outputChannelSpinBox.setToolTip(QCoreApplication.translate("SynapticStimulusChannelWidget", u"Index of trigger channel; -1 means no trigger channel is used", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(statustip)
+        self.outputChannelSpinBox.setStatusTip(QCoreApplication.translate("SynapticStimulusChannelWidget", u"Index of trigger channel; -1 means no trigger channel is used", None))
+#endif // QT_CONFIG(statustip)
+#if QT_CONFIG(whatsthis)
+        self.outputChannelSpinBox.setWhatsThis(QCoreApplication.translate("SynapticStimulusChannelWidget", u"Index of trigger channel; -1 means no trigger channel is used", None))
+#endif // QT_CONFIG(whatsthis)
         self.isDigitalCheckBox.setText(QCoreApplication.translate("SynapticStimulusChannelWidget", u"Digital", None))
         self.createObjectPushButton.setText(QCoreApplication.translate("SynapticStimulusChannelWidget", u"New", None))
     # retranslateUi

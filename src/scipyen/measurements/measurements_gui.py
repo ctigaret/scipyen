@@ -315,6 +315,7 @@ from measurements.BasicSignalMeasurementWidget_ui import Ui_BasicSignalMeasureme
 class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget):
     # TODO: 2026-12-30 01:04:43
     # if location source is:    -> populate locationTypeComboBox as follows:
+    #
     # protocol                      Epoch (protocol epoch -> neo.Epoch)
     #                               TriggerEvent (DIG patterns to neo.TriggerEvent)
     #
@@ -332,6 +333,24 @@ class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget)
     #
     # locator                       supply a deferred locator functor (e.g. peak/trough finder, feature finder)
     #
+
+    # ### BEGIN design
+    #
+    # manual location page -> decide to use either:
+    #   1. TableEditorWidget
+    #       requires location specs as tabular data (array/matrix etc) which may
+    #       not always be the case
+    #   2. OR a custom ListWidget - to be defined
+    #       use small_widgets.ArrayEditorWidget as item delegate for each item
+    #       context menu to allow addition, removal, sorting
+    #       ALTERNATIVELY this can be a TableEditorWidget with a single column
+    #       using ArrayEditorWidget as item delegate
+    #
+    # location from layout page -> might need self.signalViewer to visualize the locations on data
+    #
+    #
+    # ### END   design
+
     def __init__(self, parent: QtWidgets.QWidget | None = None, /,
                  signalViewer = None,
                  protocol = None,
@@ -381,24 +400,35 @@ class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget)
 
         self._locationSource_ = "manual"
 
+        self._signalMeasurementFcn_ = None
+
+        self._measureName_ = None
+
+        self._deferredMeasure_ = None
+
         self._configureUI_()
 
     def _configureUI_(self):
         super().setupUi(self)
-        # self.measurementFunctionComboBox.addItems(list(self.plainSignalMeasurementFunctions) + list(self.signalMeasurementFunctionFunctions))
         self.measurementFunctionComboBox.addItems(list(self.plainSignalMeasurementFunctions))
+        self.measurementFunctionComboBox.currentTextChanged.connect(self._slot_measurementFunctionChanged)
+
+        self.measureNameLineEdit.undoAvailable=True
+        self.measureNameLineEdit.redoAvailable=True
+        self.measureNameLineEdit.sig_textChanged.connect(self._slot_measureNameChanged)
+
         self.locationSourceRadioButtonsGroup = QtWidgets.QButtonGroup(self)
-        self.locationFromProtocolRadioButton.setEnabled(self._protocol_ is not None)
+        self.locationFromStimLayoutRadioButton.setEnabled(self._protocol_ is not None)
         self.locationFromSignalViewerRadioButton.setEnabled(self._signalViewer_ is not None)
 
-        # self.locationFromProtocolRadioButton.toggled.connect(self._slot_locationFromProtocolCheckStateChanged)
+        # self.locationFromStimLayoutRadioButton.toggled.connect(self._slot_locationFromProtocolCheckStateChanged)
         # self.locationFromSignalViewerRadioButton.toggled.connect(self._slot_locationFromSignalViewerCheckStateChanged)
         # self.locationFromLocatorRadioButton.toggled.connect(self._slot_locationFromLocator)
 
         for k, rb in enumerate(
             (
                 self.locationManualRadioButton,
-                self.locationFromProtocolRadioButton,
+                self.locationFromStimLayoutRadioButton,
                 self.locationFromSignalViewerRadioButton,
                 self.locationFromLocatorRadioButton,
             )
@@ -408,11 +438,23 @@ class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget)
         self.locationSourceRadioButtonsGroup.setExclusive(True)
         self.locationSourceRadioButtonsGroup.buttonToggled.connect(self._slot_locationSourceChanged)
 
+    def _makeDeferredMeasure_(self):
+        if not isinstance(self._signalMeasurementFcn_, prog.CALLABLE_TYPES):
+            selFcnName = self.measurementFunctionComboBox.currentText()
+            if selFcnName in self.plainSignalMeasurementFunctions:
+                self._signalMeasurementFcn_ = self.plainSignalMeasurementFunctions[selFcnName]
+            else:
+                return
+
+        if not isinstance(self._measureName_, str) or len(self._measureName_.strip()) == 0:
+            name = self.measurementFunctionComboBox.currentText()
+
+
     @Slot(QtWidgets.QAbstractButton, bool)
     def _slot_locationSourceChanged(self, button, state):
         if state is True:
-            if button is self.locationFromProtocolRadioButton:
-                self.locationSource = "protocol"
+            if button is self.locationFromStimLayoutRadioButton:
+                self.locationSource = "layout"
             elif button is self.locationFromSignalViewerRadioButton:
                 self.locationSource = "viewer"
             elif button is self.locationFromLocatorRadioButton:
@@ -420,6 +462,33 @@ class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget)
             else:
                 self.locationSource = "manual"
 
+    @Slot(str)
+    def _slot_measurementFunctionChanged(self, name: str):
+        if name in self.plainSignalMeasurementFunctions:
+            self._signalMeasurementFcn_ = self.plainSignalMeasurementFunctions[name]
+
+            with qtutils.SignalBlocker(self.measureNameLineEdit):
+                if not isinstance(self._measureName_, str) or len(self._measureName_.strip()) == 0:
+                    self.measureNameLineEdit.setText(name)
+                    self._measureName_ = name
+
+        else:
+            self._signalMeasurementFcn_ = None
+
+    @Slot(str)
+    def _slot_measureNameChanged(self, name:str):
+        self.measureName = name
+
+    @property
+    def measureName(self):
+        return self._measureName_
+
+    @measureName.setter
+    def measureName(self, name:str):
+        if not isinstance(name, str) or len(name.strip()) == 0:
+            self._measureName_ = None
+        else:
+            self._measureName_ = name
 
     @property
     def protocol(self):
@@ -432,7 +501,7 @@ class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget)
         else:
             self._protocol_ = None
 
-        self.locationFromProtocolRadioButton.setEnabled(self._protocol_ is not None)
+        self.locationFromStimLayoutRadioButton.setEnabled(self._protocol_ is not None)
 
     @property
     def signalViewer(self):
@@ -445,7 +514,7 @@ class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget)
         else:
             self._signalViewer_ = None
 
-        self.locationFromSignalViewerRadioButton.setEnabled(self._signalviewer_ is not None)
+        self.locationFromSignalViewerRadioButton.setEnabled(self._signalViewer_ is not None)
 
     @property
     def locator(self):
@@ -464,14 +533,30 @@ class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget)
         if not isinstance(value, str) or len(value.strip()) == 0:
             return
 
-        if value.lower() in ("manual", "protocol", "viewer", "locator"):
+        if value.lower() in ("manual", "layout", "viewer", "locator"):
             self._locationSource_ = value.lower()
 
-            # TODO: 2026-12-30 01:04:09
             # select UI page to define the location
 
+            if self._locationSource_ == "manual":
+                ndx = self.locationSpecStackWidget.indexOf(self.manualLocationPage)
+            elif self._locationSource_ == "layout":
+                ndx = self.locationSpecStackWidget.indexOf(self.locationFromLayoutPage)
+            elif self._locationSource_ == "viewer":
+                ndx = self.locationSpecStackWidget.indexOf(self.locationFromSignalViewerPage)
+            elif self._locationSource_ == "locator":
+                ndx = self.locationSpecStackWidget.indexOf(self.locationFromLocatorPage)
+            else:
+                return
+
+            self.locationSpecStackWidget.setCurrentIndex(ndx)
+
+            # TODO: 2026-12-30 10:17:23
+            # repopulate the location type combo box
+
+    @property
     def locationSourceObject(self):
-        if self.locationSource == "protocol":
+        if self.locationSource == "layout":
             return self.protocol
         elif self.locationSource == "viewer":
             return self.signalViewer

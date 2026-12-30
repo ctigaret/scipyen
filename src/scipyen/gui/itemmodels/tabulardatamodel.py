@@ -1693,7 +1693,7 @@ class TabularDataModel(QtCore.QAbstractTableModel):
     @_makeModelData_.register(list)
     @_makeModelData_.register(tuple)
     @_makeModelData_.register(deque)
-    def __makeModelData__(self, data: typing.Sequence): # noqa
+    def __makeModelData__(self, data: list | tuple | deque): # noqa
         if len(data):
             if all(isinstance(d, ephys_pathways.RecordingSource) for d in data):
                 self._modelData_ = data
@@ -1713,7 +1713,7 @@ class TabularDataModel(QtCore.QAbstractTableModel):
                     )
                 self._modelDataColumns_ = len(self._modelDataColumnHeaders_)
 
-            elif all(isinstance(d, typing.Sequence) for d in data):
+            elif all(isinstance(d, (list, tuple. deque)) for d in data):
                 # NOTE: 2026-06-07 21:59:50 Row-major !!!
                 # i.e., access is data[row][column] ≡ data[y][x]
                 assert all(len(d) == len(data[0]) for d in data[1:]), "Sequences with non-rectangular shape are not supported"
@@ -1786,8 +1786,6 @@ class TabularDataModel(QtCore.QAbstractTableModel):
                     self._makeColumnHeadersForTabularElement_(type(data[0]))
                     self._modelDataColumns_ = len(self._modelDataColumnHeaders_)
                     self._modelDataRowIndexName_ = "Index"
-
-
 
                 else:
                     scipywarn(f"{self.__class__.__name__} <with parent widget: {self.parent().objectName() if isinstance(self.parent(), QtWidgets.QWidget) else None}>: Unsupported sequence element types")

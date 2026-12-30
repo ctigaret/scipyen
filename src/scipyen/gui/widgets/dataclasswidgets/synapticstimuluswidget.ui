@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>213</width>
+    <width>283</width>
     <height>99</height>
    </rect>
   </property>
@@ -36,6 +36,18 @@
          <horstretch>0</horstretch>
          <verstretch>0</verstretch>
         </sizepolicy>
+       </property>
+       <property name="toolTip">
+        <string>Index of trigger channel; -1 means no trigger channel is used</string>
+       </property>
+       <property name="statusTip">
+        <string>Index of trigger channel; -1 means no trigger channel is used</string>
+       </property>
+       <property name="whatsThis">
+        <string>Index of trigger channel; -1 means no trigger channel is used</string>
+       </property>
+       <property name="minimum">
+        <number>-1</number>
        </property>
       </widget>
      </item>
