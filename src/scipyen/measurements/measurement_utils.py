@@ -122,6 +122,14 @@ from ephys.ephys_protocol import ElectrophysiologyProtocol
 
 #### END pict.core modules
 
+LOCATOR_TYPES = (SignalCursor, DataCursor, neo.Epoch, DataZone, Interval, neo.Event, type(MISSING))
+
+LocatorTypeVar = typing.TypeVar('LocatorTypeVar', *LOCATOR_TYPES)
+
+LOCATOR_SEQUENCE = typing.Sequence[LocatorTypeVar]
+
+
+
 @decorator
 def signalmeasurement(f: typing.Callable, title: str):
     r"""Decorator to tag a function as a 1D signal measurement function.

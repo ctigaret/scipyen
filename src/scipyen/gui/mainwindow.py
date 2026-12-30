@@ -5728,6 +5728,14 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                     act1.triggered.connect(self.slot_useDataViewer)
                     act1.setIcon(guiutils.getIcon("view-private"))
 
+            if isinstance(obj, types.ModuleType):
+                reloadModuleAction = cm.addAction("Reload Module")
+                reloadModuleAction.setToolTip("Reload this module")
+                reloadModuleAction.setStatusTip("Reload this module")
+                reloadModuleAction.setWhatsThis("Reload this module. You may require to reload other modules that depent on it, or restart Scipyen for full effect")
+                reloadModuleAction.setIcon(guiutils.getIcon("view-refresh"))
+                reloadModuleAction.triggered.connect(self.slot_reloadSelectedModule)
+
         else:
             # several variables selected
             viewVars = cm.addAction("View")
@@ -5842,6 +5850,29 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         clearWs.triggered.connect(self._slot_clearInternalWorkspace)
         clearWs.hovered.connect(self._slot_showActionStatusMessage_)
         clearWs.setIcon(guiutils.getIcon("delete"))
+
+    @Slot()
+    def slot_reloadSelectedModule(self):
+        varname = self.currentVarItemName
+
+        if varname is None:
+            indexList = self.workspaceView.selectedIndexes()
+
+            if len(indexList) == 0:
+                return
+
+            item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+
+            if varname is None or isinstance(varname, str) and len(varname.strip()) == 0:
+                return
+
+            if varname not in self.workspace:
+                return
+
+        variable = self.workspace[varname]
+
+        if isinstance(variable, types.ModuleType):
+            self.console.execute(f"reload({varname})", hidden=True)
 
     @Slot("QPoint")
     @safewrapper

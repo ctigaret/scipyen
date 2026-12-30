@@ -1266,11 +1266,15 @@ def needs_function_parameter(func: typing.Callable | types.FunctionType | types.
     sigdict = signature_as_dict(func)
 
     if isinstance(kind, str) and kind in ("positional", "named", "kwonly"):
-        paramTypes = list(itertools.chain.from_iterable(tuple(unwind_type_sig(v) for v in sigdict[kind].values())))
+        if kind == "positional":
+            paramTypes = list(itertools.chain.from_iterable(tuple(unwind_type_sig(v) for v in sigdict[kind].values())))
+        else:
+            paramTypes = list(itertools.chain.from_iterable(tuple(unwind_type_sig(v[1]) for v in sigdict[kind].values())))
+
         # print(f"paramTypes = {paramTypes}")
-        return any(issubclass(val,
+        return any(val is typing.Callable or issubclass(val,
                               (
-                                  typing.Callable, types.FunctionType, types.BuiltinFunctionType,
+                                  types.FunctionType, types.BuiltinFunctionType,
                                   types.MethodType, types.BuiltinMethodType, partial
                                   )
                               ) for val in paramTypes)
@@ -1278,10 +1282,14 @@ def needs_function_parameter(func: typing.Callable | types.FunctionType | types.
         if returnKind:
             ret = []
             for paramKind in ("positional", "named", "kwonly"):
-                paramTypes = list(itertools.chain.from_iterable(tuple(unwind_type_sig(v) for v in sigdict[paramKind].values())))
-                if any(issubclass(val,
+                if paramKind == "positional":
+                    paramTypes = list(itertools.chain.from_iterable(tuple(unwind_type_sig(v) for v in sigdict[paramKind].values())))
+                else:
+                    paramTypes = list(itertools.chain.from_iterable(tuple(unwind_type_sig(v[1]) for v in sigdict[paramKind].values())))
+
+                if any(val is typing.Callable or issubclass(val,
                               (
-                                  typing.Callable, types.FunctionType, types.BuiltinFunctionType,
+                                  types.FunctionType, types.BuiltinFunctionType,
                                   types.MethodType, types.BuiltinMethodType, partial
                               )
                             ) for val in paramTypes):
@@ -1296,10 +1304,15 @@ def needs_function_parameter(func: typing.Callable | types.FunctionType | types.
         else:
             paramTypes = []
             for paramKind in ("positional", "named", "kwonly"):
-                paramTypes.extend(list(itertools.chain.from_iterable(tuple(unwind_type_sig(v) for v in sigdict[paramKind].values()))))
-            return any(issubclass(val,
+                if paramKind == "positional":
+                    paramTypes.extend(list(itertools.chain.from_iterable(tuple(unwind_type_sig(v) for v in sigdict[paramKind].values()))))
+                else:
+                    paramTypes.extend(list(itertools.chain.from_iterable(tuple(unwind_type_sig(v[1]) for v in sigdict[paramKind].values()))))
+            paramTypes = [p for p in paramTypes if p is not inspect.Signature.empty]
+            # print(f"paramTypes: {paramTypes}")
+            return any(val is typing.Callable or issubclass(val,
                                 (
-                                    typing.Callable, types.FunctionType, types.BuiltinFunctionType,
+                                    types.FunctionType, types.BuiltinFunctionType,
                                     types.MethodType, types.BuiltinMethodType, partial
                                     )
                                 ) for val in paramTypes)
@@ -2328,7 +2341,7 @@ def get_positional_named_annotations(f: types.BuiltinFunctionType | types.Builti
         raise TypeError(f"Expecting one of {CALLABLE_TYPES} object got {type(f).__name__} instead")
 
     return [(i[0], i[1]) for i in funcSignature["positional"].items()] + \
-            [(i[0], compress_annot(tuple(set(i[1]) - inspect.empty))) for i in funcSignature["named"].items()]
+            [(i[0], compress_annot(tuple(set(i[1]) - inspect.Signature.empty))) for i in funcSignature["named"].items()]
 
 def parent_types(data):
     r"""Returns a tuple of the immediate ancestor types of data.

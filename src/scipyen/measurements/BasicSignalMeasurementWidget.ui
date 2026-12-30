@@ -13,38 +13,34 @@
   <property name="windowTitle">
    <string>Form</string>
   </property>
-  <layout class="QGridLayout" name="gridLayout_2">
+  <layout class="QGridLayout" name="gridLayout">
    <item row="0" column="0">
-    <layout class="QVBoxLayout" name="verticalLayout_4">
-     <item>
+    <layout class="QFormLayout" name="formLayout">
+     <item row="0" column="0">
       <widget class="QLabel" name="label">
        <property name="text">
-        <string>Measure</string>
+        <string>Measurement</string>
        </property>
       </widget>
      </item>
-     <item>
-      <widget class="QComboBox" name="basicMeasureComboBox">
+     <item row="0" column="1">
+      <widget class="QComboBox" name="measurementFunctionComboBox">
        <property name="sizePolicy">
         <sizepolicy hsizetype="MinimumExpanding" vsizetype="Fixed">
-         <horstretch>0</horstretch>
+         <horstretch>1</horstretch>
          <verstretch>0</verstretch>
         </sizepolicy>
        </property>
       </widget>
      </item>
-    </layout>
-   </item>
-   <item row="0" column="1">
-    <layout class="QVBoxLayout" name="verticalLayout_5">
-     <item>
+     <item row="1" column="0">
       <widget class="QLabel" name="label_2">
        <property name="text">
         <string>Name</string>
        </property>
       </widget>
      </item>
-     <item>
+     <item row="1" column="1">
       <widget class="LineEdit" name="measureName">
        <property name="sizePolicy">
         <sizepolicy hsizetype="MinimumExpanding" vsizetype="Fixed">
@@ -56,49 +52,45 @@
      </item>
     </layout>
    </item>
-   <item row="1" column="0" colspan="2">
+   <item row="1" column="0">
     <widget class="QGroupBox" name="groupBox">
      <property name="title">
       <string>Location</string>
      </property>
-     <layout class="QGridLayout" name="gridLayout">
-      <item row="0" column="0">
-       <layout class="QVBoxLayout" name="verticalLayout_2">
+     <layout class="QVBoxLayout" name="verticalLayout">
+      <item>
+       <layout class="QHBoxLayout" name="horizontalLayout_2">
         <item>
-         <layout class="QVBoxLayout" name="verticalLayout">
-          <item>
-           <widget class="QRadioButton" name="locationFromSignalViewerRadioButton">
-            <property name="text">
-             <string>From Signal Viewer</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QRadioButton" name="locationFromProtocolRadioButton">
-            <property name="text">
-             <string>From Protocol</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QRadioButton" name="locationFromLocatorRadioButton">
-            <property name="text">
-             <string>From Locator</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
+         <widget class="QRadioButton" name="locationManualRadioButton">
+          <property name="text">
+           <string>Manual</string>
+          </property>
+         </widget>
         </item>
         <item>
-         <widget class="QCheckBox" name="dynamicLocationCheckBox">
+         <widget class="QRadioButton" name="locationFromProtocolRadioButton">
           <property name="text">
-           <string>Dynamic</string>
+           <string>Protocol</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QRadioButton" name="locationFromSignalViewerRadioButton">
+          <property name="text">
+           <string>Signal Viewer</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QRadioButton" name="locationFromLocatorRadioButton">
+          <property name="text">
+           <string>Locator</string>
           </property>
          </widget>
         </item>
        </layout>
       </item>
-      <item row="0" column="1">
+      <item>
        <layout class="QVBoxLayout" name="verticalLayout_3">
         <item>
          <layout class="QHBoxLayout" name="horizontalLayout">
@@ -136,6 +128,13 @@
         </item>
        </layout>
       </item>
+      <item>
+       <widget class="QCheckBox" name="dynamicLocationCheckBox">
+        <property name="text">
+         <string>Dynamic</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -148,6 +147,16 @@
    <header location="global">gui.widgets.small_widgets</header>
   </customwidget>
  </customwidgets>
+ <tabstops>
+  <tabstop>measurementFunctionComboBox</tabstop>
+  <tabstop>measureName</tabstop>
+  <tabstop>locationManualRadioButton</tabstop>
+  <tabstop>locationFromProtocolRadioButton</tabstop>
+  <tabstop>locationFromSignalViewerRadioButton</tabstop>
+  <tabstop>locationFromLocatorRadioButton</tabstop>
+  <tabstop>locationTypeComboBox</tabstop>
+  <tabstop>dynamicLocationCheckBox</tabstop>
+ </tabstops>
  <resources/>
  <connections/>
 </ui>

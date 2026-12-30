@@ -2070,7 +2070,7 @@ def _parseObject_(obj: types.ModuleType, # noqa: F811
 
     if isinstance(mname, str) and len(mname.strip()):
         if objName != mname:
-            alias = f" (aliased as {objname})"
+            alias = f" (aliased as {objName})"
         else:
             alias = ""
     else:
@@ -3095,18 +3095,36 @@ def filterAttribute(attrName, obj,
                     includePrivate = False,
                     includeCallables = False,
                     includeTypeMembers = False) -> bool:
-    if not hasattr(obj, attrName):
-        return False
+    if isinstance(obj, types.ModuleType):
+        # print(f"attrName: {attrName} -> {type(attrName)}")
+        if not isinstance(attrName, str) or not hasattr(obj, attrName):
+            return False
 
-    if not includePrivate and not check_public_attribute(attrName):
-        return False
+        if not includePrivate and not check_public_attribute(attrName):
+            return False
 
-    value = getattr(obj, attrName)
+        value = getattr(obj, attrName)
 
-    if not includeCallables and type(value) in FUNCTION_TYPES:
-        return False
+        if not includeTypeMembers and type in inspect.getmro(type(value)):
+            return False
 
-    return not (not includeTypeMembers and type in inspect.getmro(type(value)))
+        return (not includeCallables and type(value) in FUNCTION_TYPES)
+
+    else:
+        if (
+            # not isinstance(attrName, str) or
+            # len(attrName.strip()) == 0 or
+            (isinstance(attrName, str) and not hasattr(obj, attrName))
+            or (not includePrivate and not check_public_attribute(attrName))
+            ):
+            return False
+
+        value = getattr(obj, attrName) if isinstance(attrName, str) and len(attrName.strip()) else obj.__dict__[attrName]
+
+        if not includeCallables and type(value) in FUNCTION_TYPES:
+            return False
+
+        return not (not includeTypeMembers and type in inspect.getmro(type(value)))
 
 @singledispatch
 def introspectObject(obj, /,
@@ -3201,7 +3219,8 @@ def _introspectObject_(obj: taxonbridge.Taxon, /, # noqa: F811
                             includeCallables = includeCallables,
                             includeTypeMembers = includeTypeMembers)
 
-    children = tuple(key for key in obj.__dict__ if fcn(getattr(obj, key)))
+    children = tuple(key for key in obj.__dict__ if fcn(key))
+    # children = tuple(key for key in obj.__dict__ if fcn(getattr(obj, key)))
 
     children += ("common_name", "rank", "scientific_name", "url", "wikidata_id", "wikidata_url")
 
@@ -3218,8 +3237,7 @@ def _introspectObject_(obj: os.stat_result, /, # noqa: F811
     return tuple(t for t in oDict if any(t.startswith(s) for s in ("n_", "st_")))
 
 @introspectObject.register(types.ModuleType)
-@introspectObject.register(types.SimpleNamespace)
-def _introspectObject_(obj: types.ModuleType | types.SimpleNamespace, /, # noqa: F811
+def _introspectObject_(obj: types.ModuleType, /, # noqa: F811
                      predicate = None,
                      includePrivate = False,
                      includeCallables = False,
@@ -3231,8 +3249,25 @@ def _introspectObject_(obj: types.ModuleType | types.SimpleNamespace, /, # noqa:
                             includeCallables = includeCallables,
                             includeTypeMembers = includeTypeMembers)
 
-    return tuple(key for key in obj.__dict__ if fcn(getattr(obj, key)))
+    dd = dir(obj)
+    return tuple(key for key in dd if (isinstance(key, str) and fcn(key)))
+    # return tuple(key for key in obj.__dict__ if fcn(obj.__dict__[key]))
 
+@introspectObject.register(types.SimpleNamespace)
+def _introspectObject_(obj: types.SimpleNamespace, /, # noqa: F811
+                     predicate = None,
+                     includePrivate = False,
+                     includeCallables = False,
+                     includeTypeMembers = False) -> tuple:
+
+    fcn = functools.partial(filterAttribute,
+                            obj = obj,
+                            includePrivate = includePrivate,
+                            includeCallables = includeCallables,
+                            includeTypeMembers = includeTypeMembers)
+
+    return tuple(key for key in obj.__dict__ if fcn(key))
+    # return tuple(key for key in obj.__dict__ if fcn(obj.__dict__[key]))
 
 def generate_dict(obj, /, predicate = None,
                     introspect = False,

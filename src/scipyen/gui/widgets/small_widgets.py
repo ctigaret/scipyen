@@ -2676,7 +2676,7 @@ class GenericInputWidget(QtWidgets.QFrame):
             self._vartype_ = varType
 
         if self._vartype_ == dataclasses.MISSING:
-            self._vartype_names_ = list()
+            self._vartype_names_ = []
             self._current_vartype_ = dataclasses.MISSING
             self._default_ = dataclasses.MISSING
 
@@ -2704,7 +2704,7 @@ class GenericInputWidget(QtWidgets.QFrame):
 
                 self._current_vartype_ = self._vartype_[ndx]
 
-                self._vartype_names_ = list(map(lambda t: t.__name__, self._vartype_))
+                self._vartype_names_ = [t.__name__ for t in self._vartype_]
 
             if isinstance(valueChoices, set):
                 valueChoices = list(valueChoices)
@@ -2718,9 +2718,9 @@ class GenericInputWidget(QtWidgets.QFrame):
                      self._value_choices_ = {self._vartype_: valueChoices}
 
                 else:
-                     self._value_choices_ = dict(map(lambda t: (t, unique(list(filter(lambda c: isinstance(c, t), valueChoices)))), self._vartype_))
+                     self._value_choices_ = {t: unique(list(filter(lambda c: isinstance(c, t), valueChoices))) for t in self._vartype_}
         else:
-             self._value_choices_ = dict()
+             self._value_choices_ = {}
 
         self._validator_ = None
 

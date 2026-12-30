@@ -385,20 +385,19 @@ class ObjectInspector(ScipyenViewer):
     def slot_showIntrospect(self, value: bool):
         self.showIntrospection = value is True
 
-        if type(self._data_) not in self._supportedTypes_:
-            enable = (
-                self.showIntrospection
-                and onode.introspectable(self._data_)
-                )
-
-        else:
-            enable = True
-
-        actions = (self.showValuesOnlyAction,self.showCallablesAction,self.showPrivateMembersAction)
-        with qtutils.SignalBlocker(actions):
-            for action in actions:
-                action.setEnabled(enable)
-
+        # if type(self._data_) not in self._supportedTypes_:
+        #     enable = (
+        #         self.showIntrospection
+        #         and onode.introspectable(self._data_)
+        #         )
+        #
+        # else:
+        #     enable = True
+        #
+        # actions = (self.showValuesOnlyAction,self.showCallablesAction,self.showPrivateMembersAction)
+        # for action in actions:
+        #     action.setEnabled(enable)
+        # with qtutils.SignalBlocker(actions):
 
     @Slot(bool)
     @safewrapper

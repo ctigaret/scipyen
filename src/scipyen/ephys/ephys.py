@@ -173,7 +173,7 @@ import types
 # from abc import ABC
 # import dataclasses
 # from dataclasses import (dataclass, MISSING)
-from dataclasses import MISSING
+from dataclasses import MISSING  # noqa: F401
 #### END core python modules
 
 #### BEGIN 3rd party modules
@@ -229,31 +229,31 @@ import matplotlib as mpl  # noqa: I001
 #### BEGIN pict.core modules
 from core.basescipyen import BaseScipyenData
 # from core.traitcontainers import DataBag
-from core.prog import (safewrapper, with_doc, get_func_param_types, scipywarn, timefunc, decorator)
+from core.prog import (safewrapper, with_doc, get_func_param_types, scipywarn, timefunc, decorator)  # noqa: F401
 from core.datasignal import (DataSignal, IrregularlySampledDataSignal)
 from core.datazone import (DataZone, Interval)
-from core.triggerevent import (DataMark, MarkType, TriggerEvent, TriggerEventType, )
-from core.triggerprotocols import TriggerProtocol, TriggerProtocolList
+from core.triggerevent import (DataMark, MarkType, TriggerEvent, TriggerEventType, )  # noqa: F401
+from core.triggerprotocols import TriggerProtocol, TriggerProtocolList  # noqa: F401
 from core.typeenum import TypeEnum
-from core.scipyendataclasses import (Episode, Schedule, ScipyenDataclass)
+from core.scipyendataclasses import (Episode, Schedule, ScipyenDataclass)  # noqa: F401
 from core import datatypes
-from core.datatypes import (check_type, type2str)
-from core import workspacefunctions
+from core.datatypes import (check_type, type2str)  # noqa: F401
+from core import workspacefunctions  # noqa: F401
 from core import signalprocessing as sigp
-from core import utilities
+from core import utilities  # noqa: F401
 from core import neoutils
-from core import strutils
+from core import strutils  # noqa: F401
 from core import curvefitting as crvf
-from core import models as models
+from core import models
 
-from core.utilities import (reverse_mapping_lookup,
+from core.utilities import (reverse_mapping_lookup,  # noqa: F401
                             get_index_for_seq,
                             sp_set_loc,
                             normalized_index,
                             unique,
                             GeneralIndexType)
 
-from core.neoutils import (get_index_of_named_signal, concatenate_blocks)
+from core.neoutils import (get_index_of_named_signal, concatenate_blocks)  # noqa: F401
 from core import scipyen_quantities as scq
 from core.scipyen_quantities import (unitsConvertible, checkTimeUnits,
                              checkElectricalCurrentUnits,
@@ -270,7 +270,10 @@ from ephys.ephys_protocol import ElectrophysiologyProtocol
 from measurements.measurement_utils import (domainmeasurement,
                                             locationprocessor,
                                             signalmeasurement,
-                                            signalprocessor)
+                                            signalprocessor,
+                                            LOCATOR_TYPES,  # noqa: F401
+                                            LocatorTypeVar,  # noqa: F401
+                                            LOCATOR_SEQUENCE)  # noqa: F401
 
 #from .patchneo import neo
 
@@ -282,12 +285,6 @@ if __debug__:
     global __debug_count__  # noqa: PLW0604
 
     __debug_count__ = 0
-
-LOCATOR_TYPES = (SignalCursor, DataCursor, neo.Epoch, DataZone, Interval, type(MISSING))
-
-LocatorTypeVar = typing.TypeVar('LocatorTypeVar', *LOCATOR_TYPES)
-
-LOCATOR_SEQUENCE = typing.Sequence[LocatorTypeVar]
 
 REGULAR_SIGNAL_TYPES = (neo.AnalogSignal, DataSignal)
 IRREGULAR_SIGNAL_TYPES = (neo.IrregularlySampledSignal, IrregularlySampledDataSignal)
@@ -345,17 +342,17 @@ class EphysDataListener(QtCore.QObject): # FIXME 2026-06-13 22:05:16 Not used ?!
     @Slot(object)
     def slot_filesRemoved(self, removedItems):
         print(f"{self.__class__.__name__}.slot_filesRemoved {removedItems}")
-        # pass
+        pass # noqa: PIE790
 
     @Slot(object)
     def slot_filesChanged(self, changedItems):
         print(f"{self.__class__.__name__}.slot_filesChanged {changedItems}")
-        pass
+        pass  # noqa: PIE790
 
     @Slot(object)
     def slot_filesNew(self, newItems):
         print(f"{self.__class__.__name__}.slot_filesNew {newItems}")
-        # pass
+        pass # noqa: PIE790
 
 class Analysis(BaseScipyenData): # TODO 2026-05-31 21:15:19
     r"""TODO Finalize me !!!
@@ -404,7 +401,7 @@ def validatePAxS(val: dict):
     #     not all(isinstance(v, tuple) and all(isinstance(x, SynapticPathway) for x in v) for v in val.values()):
     #     raise ValueError("Argument must map ints or tuples of int keys to tuples of SynapticPathway objects")
 
-    keys = list(val) #list(val.keys())
+    # keys = list(val) #list(val.keys())
 
     int_keys = [x for x in val if isinstance(x, int)] # list(filter(lambda x: isinstance(x, int), keys))
     # int_keys = list(filter(lambda x: isinstance(x, int), keys))
@@ -510,7 +507,7 @@ def detectMembraneTest(command: neo.AnalogSignal | DataSignal, **kwargs) -> tupl
     elif boxduration is not None:
         raise TypeError(f"'boxduration' expected to be a 2-tuple or None; got {type(boxduration).__name__} instead")
 
-    u, d, test_amplitude, levels, labels, upward = sigp.detect_boxcar(command, up_first=up_first,
+    u, d, test_amplitude, levels, labels, upward = sigp.detect_boxcar(command, up_first=up_first,  # noqa: RUF059
                                                                         **kwargs)
 
     if u.size != d.size:
@@ -818,12 +815,11 @@ def _get_location_boundary_(loc: typing.Sequence[numbers.Number] | typing.Sequen
         assert len(loc) == 2, f"Expecting a pair of scalars; got {len(loc)} elements instead."
         return loc[0] if start else loc[1]
 
-    elif all(isinstance(l, (tuple, list, collections.deque)) and all(isinstance(ll, (numbers.Number, pq.Quantity)) for ll in l) for l in loc): # noqa
+    elif all(isinstance(l, (tuple, list, collections.deque)) and all(isinstance(ll, (numbers.Number, pq.Quantity)) for ll in l) for l in loc):
         if outer:
             return loc[0][0] if start else loc[-1][-1]
         else:
             return [l[0] if start else l[1] for l in loc]
-            # return list(map(lambda l: l[0] if start else l[1], loc)) # noqa
 
     else:
         raise ValueError("'loc' must be a sequence of two scalars or a sequence of scalar pairs")
@@ -884,7 +880,7 @@ def _get_location_boundary_(loc: DataCursor | SignalCursor, start: bool, _: bool
 def signal_fit(loc:object, model: typing.Callable, fitTable: pd.DataFrame,
                signal: neo.AnalogSignal | DataSignal,
                /,
-               adjustFitTable: dict = {}, channel: int | None = None,
+               adjustFitTable: dict | None = None, channel: int | None = None,
                ) -> tuple | typing.Sequence[tuple]:
     r"""
 Parameters:
@@ -989,19 +985,18 @@ def _signal_fit_(loc: typing.Union[typing.Sequence[numbers.Number],  # noqa: UP0
                  fitTable: pd.DataFrame,
                  signal: neo.AnalogSignal | DataSignal,
                  /,
-                 adjustFitTable: dict = {}, # noqa: B006
+                 adjustFitTable: dict | None = None,
                  channel: int | None =None,
                  ) -> tuple | typing.Sequence[tuple]:
     if not models.isModelFunction(model):
         raise ValueError(f"The supplied {model} function is NOT a model function")
 
-    # if not isinstance(fitTable, pd.DataFrame):
-    #     raise TypeError("'fitTable' must be a pandas DataFrame")
+    if not isinstance(adjustFitTable, dict):
+        adjustFitTable = {}
 
     if loc is None:
         return __do_fit__(signal, model, fitTable, adjustFitTable, channel)
 
-    # elif isinstance(loc, DeferredSignalMeasure):
     elif isinstance(loc, typing.Callable):
         if isinstance(loc, DeferredSignalMeasure):
             sg = loc(signal)
@@ -1013,7 +1008,6 @@ def _signal_fit_(loc: typing.Union[typing.Sequence[numbers.Number],  # noqa: UP0
 
         return __do_fit__(sg, model, fitTable, adjustFitTable, channel)
 
-    # elif all(isinstance(loc_, (numbers.Number, pq.Quantity, DeferredSignalMeasure)) for loc_ in loc):
     elif all(isinstance(loc_, (numbers.Number, pq.Quantity, typing.Callable)) for loc_ in loc):
         if len(loc) == 1:
             if isinstance(loc[0], DeferredSignalMeasure):
@@ -1047,17 +1041,17 @@ def _signal_fit_(loc: typing.Union[typing.Sequence[numbers.Number],  # noqa: UP0
         return np.vstack(result)
 
     else:
-        raise ValueError(f"'loc' must be a Location Measure, a pair of scalars or Location Measures, or a sequence of such pairs")
+        raise ValueError("'loc' must be a Location Measure, a pair of scalars or Location Measures, or a sequence of such pairs")
 
 @signal_fit.register(neo.Epoch)
 @signal_fit.register(DataZone)
 @signal_fit.register(Interval)
-def _signal_fit_(loc: neo.Epoch | DataZone, Interval,
+def _signal_fit_(loc: neo.Epoch | DataZone, Interval,  # noqa: F811
                  model: typing.Callable,
                  fitTable: pd.DataFrame,
                  signal: neo.AnalogSignal | DataSignal,
                  /,
-                 adjustFitTable: dict = {}, # noqa: B006
+                 adjustFitTable: dict | None = None,
                  channel: int | None = None,
                  ) -> tuple | typing.Sequence[tuple]:
     if loc.ndim > 0:
@@ -1087,6 +1081,9 @@ def _signal_fit_(loc: neo.Epoch | DataZone, Interval,
         if not isinstance(i, Interval):
             t1 = t0 + t1
 
+        if not isinstance(adjustFitTable, dict):
+            adjustFitTable = {}
+
         ret = signal_fit([t0, t1], func, fitTable, signal, adjustFitTable, channel) #, relative)
 
         result.append(ret)
@@ -1098,12 +1095,12 @@ def _signal_fit_(loc: neo.Epoch | DataZone, Interval,
 
 @signal_fit.register(DataCursor)
 @signal_fit.register(SignalCursor)
-def _signal_fit_(loc: DataCursor | SignalCursor,
+def _signal_fit_(loc: DataCursor | SignalCursor,  # noqa: F811
                  model: types.FunctionType,
                  fitTable: pd.DataFrame,
                  signal: neo.AnalogSignal | DataSignal,
                  /,
-                 adjustFitTable: dict = {},
+                 adjustFitTable: dict | None = None,
                  channel: int | None = None,
                  ) -> tuple | typing.Sequence[tuple]:
     if isinstance(loc, SignalCursor):
@@ -1122,6 +1119,9 @@ def _signal_fit_(loc: DataCursor | SignalCursor,
         raise TypeError(f"Incorrrect cursors specification; expecting a SignalCursor, DataCursor, or a 2-tuple of scalars; got {cursor} instead")
 
     t0, t1 = (coord - span/2, coord + span/2)
+
+    if not isinstance(adjustFitTable, dict):
+        adjustFitTable = {}
 
     return signal_fit([t0,t1], model, fitTable, signal, adjustFitTable, channel) #, relative)
 
@@ -1211,14 +1211,14 @@ Example:
 @signal_reduce.register(tuple)
 @signal_reduce.register(list)
 @signal_reduce.register(collections.deque)
-@signal_reduce.register(DeferredSignalMeasure) # noqa
-@signal_reduce.register(DeferredComputation) # noqa
+@signal_reduce.register(DeferredSignalMeasure)
+@signal_reduce.register(DeferredComputation)
 @signal_reduce.register(types.FunctionType)
 @signal_reduce.register(functools.partial)
 @signal_reduce.register(types.NoneType)
 def _signal_reduce_(loc: typing.Union[typing.Sequence[numbers.Number],  # noqa: UP007
                                       typing.Sequence[pq.Quantity],
-                                      DeferredSignalMeasure, # noqa
+                                      DeferredSignalMeasure,
                                       typing.Callable,
                                       types.FunctionType,
                                       functools.partial,
@@ -1264,7 +1264,7 @@ def _signal_reduce_(loc: typing.Union[typing.Sequence[numbers.Number],  # noqa: 
             else:
                 raise TypeError(f"When 'loc' is a sequence with one element, this element should be a Callable: function, partial, np.ufunc or DeferredMeasure; instead, got a {type(loc[0]).__name__}")
 
-            if not isinstance(sg, typing.Union[neo.AnalogSignal, DataSignal]):
+            if not isinstance(sg, (neo.AnalogSignal, DataSignal)):
                 raise ValueError(f"The supplied location measure ({loc}) did not return a signal")
 
             return __do_reduce__(func, sg, channel)
@@ -1280,7 +1280,7 @@ def _signal_reduce_(loc: typing.Union[typing.Sequence[numbers.Number],  # noqa: 
             raise ValueError(f"Expecting a pair of elements; got {len(loc)} elements instead.")
 
     elif all(isinstance(loc_, (tuple, list, collections.deque)) and all(isinstance(ll, (numbers.Number, pq.Quantity, typing.Callable)) for ll in loc_) for loc_ in loc):
-        result = list()
+        result = []
         for loc_ in loc:
             if isinstance(loc_, DeferredSignalMeasure):
                 sg = loc_(signal)
@@ -1315,22 +1315,22 @@ def _signal_reduce_(loc: typing.Union[typing.Sequence[numbers.Number],  # noqa: 
 @signal_reduce.register(neo.Epoch)
 @signal_reduce.register(DataZone)
 @signal_reduce.register(Interval)
-def _signal_reduce_(loc: typing.Union[neo.Epoch, DataZone, Interval], # noqa
+def _signal_reduce_(loc: neo.Epoch | DataZone | Interval, # noqa
                     func: typing.Callable,
-                    signal: typing.Union[neo.AnalogSignal, DataSignal], /,
-                    channel: typing.Optional[int] = None,
-                    ) -> typing.Union[pq.Quantity, typing.Sequence[pq.Quantity]]:
+                    signal: neo.AnalogSignal | DataSignal, /,
+                    channel: int | None = None,
+                    ) -> pq.Quantity | typing.Sequence[pq.Quantity]:
                     # relative: bool = True) -> typing.Union[pq.Quantity, typing.Sequence[pq.Quantity]]:
 
     if loc.ndim > 0:
-        intervals = list(sorted(list(map(lambda k: loc[k], range(loc.size))),
+        intervals = list(sorted(list(map(lambda k: loc[k], range(loc.size))),  # noqa: C413,C414,C417
                                 key = lambda i: i.times if isinstance(loc, (neo.Epoch, DataZone)) else i.t0))
     else:
         intervals = [loc]
 
     # print(f"\n»»»\n_signal_reduce_[{type(loc)}]\n\tintervals = \n")
 
-    result = list()
+    result = []
 
     for ki, i in enumerate(intervals):
         if isinstance(i, Interval):
@@ -1360,11 +1360,11 @@ def _signal_reduce_(loc: typing.Union[neo.Epoch, DataZone, Interval], # noqa
 
 @signal_reduce.register(DataCursor)
 @signal_reduce.register(SignalCursor)
-def _signal_reduce_(loc: typing.Union[DataCursor, SignalCursor], # noqa
+def _signal_reduce_(loc: DataCursor | SignalCursor, # noqa
                     func: types.FunctionType,
-                    signal: typing.Union[neo.AnalogSignal, DataSignal], /,
-                    channel: typing.Optional[int] = None,
-                    ) -> typing.Union[pq.Quantity, typing.Sequence[pq.Quantity]]:
+                    signal: neo.AnalogSignal | DataSignal, /,
+                    channel: int | None = None,
+                    ) -> pq.Quantity | typing.Sequence[pq.Quantity]:
                     # relative: bool = True) -> typing.Union[pq.Quantity, typing.Sequence[pq.Quantity]]:
     if isinstance(loc, SignalCursor):
         assert loc.cursorType != SignalCursorTypes.horizontal, "Only vertical and crossshair cursors are supported"
@@ -1862,7 +1862,7 @@ def _adapt_location_to_lower_domain_bounds_(obj: neo.Epoch | DataZone,
 @adapt_location_to_lower_domain_bounds.register(neo.Event)
 @adapt_location_to_lower_domain_bounds.register(DataMark)
 @adapt_location_to_lower_domain_bounds.register(TriggerEvent)
-def _adapt_location_to_lower_domain_bounds_(obj: neo.Event | DataMark | TriggerEvent,
+def _adapt_location_to_lower_domain_bounds_(obj: neo.Event | DataMark | TriggerEvent,  # noqa: F811
                                             old, new):
     new_times = [adapt_coordinate_to_lower_boundary(t, old, new) for t in obj.times]
 
@@ -1883,14 +1883,14 @@ def _adapt_location_to_lower_domain_bounds_(obj: neo.Event | DataMark | TriggerE
     return ret
 
 @adapt_location_to_lower_domain_bounds.register(DataCursor)
-def _adapt_location_to_lower_domain_bounds_(obj: DataCursor, old, new): # noqa
+def _adapt_location_to_lower_domain_bounds_(obj: DataCursor, old, new):   # noqa: F811
     new_coord = adapt_coordinate_to_lower_boundary(obj.coord, old, new)
 
     return DataCursor(new_coord, span = obj.span, name = obj.name)
 
 @adapt_location_to_lower_domain_bounds.register(SignalCursor)
-def _adapt_location_to_lower_domain_bounds_(obj: SignalCursor, old, new, # noqa
-                                            axis: int = None):
+def _adapt_location_to_lower_domain_bounds_(obj: SignalCursor, old, new,   # noqa: F811
+                                            axis: int | None = None):
 
     if obj.cursorType == SignalCursorTypes.vertical:
         currentBounds = obj.xBounds()
@@ -1910,7 +1910,7 @@ def _adapt_location_to_lower_domain_bounds_(obj: SignalCursor, old, new, # noqa
             currentCoord = obj.y
 
         else:
-            raise ValueError(f"For crosshair cursors an axis of 0 or 1 must be specified")
+            raise ValueError("For crosshair cursors an axis of 0 or 1 must be specified")
 
     new_coord = adapt_coordinate_to_lower_boundary(currentCoord, old, new)
     boundRange = currentBounds[1] - currentBounds[0]
@@ -1983,14 +1983,7 @@ def _adapt_location_to_lower_domain_bounds_(obj: SignalCursor, old, new, # noqa
 @adapt_location_to_lower_domain_bounds.register(Interval)
 def _adapt_location_to_lower_domain_bounds_(obj: Interval, old, new):  # noqa
 
-    new_times = list(
-        map(
-            lambda t: adapt_coordinate_to_lower_boundary(
-                t, old, new
-                ),
-            obj.times
-            )
-        )
+    new_times = [adapt_coordinate_to_lower_boundary(t, old, new) for t in obj.times]
 
     ret = Interval(times = new_times, units = obj.units, labels = obj.labels,
                     durations = obj.durations, extent = obj.extent,
@@ -2046,7 +2039,7 @@ def adjust_time_relative_to_signal(signal: neo.AnalogSignal | DataSignal, *args)
 
 
 @safewrapper
-def plot_signal_vs_signal(x: typing.Union[neo.AnalogSignal, neo.Segment, neo.Block], *args, **kwargs):
+def plot_signal_vs_signal(x: neo.AnalogSignal | neo.Segment | neo.Block, *args, **kwargs):
     r"""Useful for phase plots"""
     from plots import plots
 
@@ -2076,7 +2069,7 @@ def plot_spike_waveforms(x: neo.SpikeTrain, figure: mpl.figure.Figure | None = N
     import matplotlib.pyplot as plt
 
     if not isinstance(x, neo.SpikeTrain):
-        raise TypeError("Expected a neo.SpikeTrain object; got %s instead" % (type(x).__name__))
+        raise TypeError(f"Expected a neo.SpikeTrain object; got {type(x).__name__} instead")
 
     if (x.waveforms is None) or (not x.waveforms.size):
         return
@@ -2088,7 +2081,7 @@ def plot_spike_waveforms(x: neo.SpikeTrain, figure: mpl.figure.Figure | None = N
         plt.figure(figure.number)
 
     else:
-        raise TypeError("'figure' argument must be None or a matplotlib figure; got %s instead" % type(figure).__name__)
+        raise TypeError(f"'figure' argument must be None or a matplotlib figure; got {type(figure).__name__} instead")
 
     if new:
         plt.clf()
@@ -2097,7 +2090,7 @@ def plot_spike_waveforms(x: neo.SpikeTrain, figure: mpl.figure.Figure | None = N
 
     if legend:
         for k,l in enumerate(lines):
-            l.set_label("spike %d" % (k))
+            l.set_label(f"spike {k}")
 
         plt.legend()
 
@@ -2162,14 +2155,13 @@ def generate_ripple_trace(ripple_times, start, duration, sampling_frequency, spi
 
         order = int(np.log10(s_freq))
 
-        pwr = eval("1e%d" % order)
+        pwr = eval("1e%d" % order)  # noqa: UP031
 
         for k, ripple_time in enumerate(list(sp_times)):
             # generate spike train for one ripple
             #print("k, ripple_time", k, ripple_time)
-            if skip_invalid:
-                if ripple_time < start or ripple_time > (t0+t_duration):
-                    continue
+            if skip_invalid and (ripple_time < start or ripple_time > (t0+t_duration)):
+                continue
 
             clipped = int(ripple_time * pwr)/pwr
 
@@ -2194,29 +2186,27 @@ def generate_ripple_trace(ripple_times, start, duration, sampling_frequency, spi
 
             elif ndx.size == 0:
                 raise RuntimeError("spike time %g not found in the times array given start: %g, duration: %g, sampling frequency: %g and tolerances (atol: %g, rtol: %g). \nConsider increasing the tolerances or changing start and /or duration." \
-                    % (spike_time, t0, t_duration, s_freq, atol_, rtol_))
+                    % (spike_time, t0, t_duration, s_freq, atol_, rtol_))  # noqa: UP031
 
             else:
                 raise RuntimeError("ambiguous spike time found for %g, given start: %g, duration: %g, sampling frequency: %g and tolerances (atol: %g, rtol: %g). \nConsider decreasing the tolerances" \
-                    % (spike_time, t0, t_duration, s_freq, atol_, rtol_))
+                    % (spike_time, t0, t_duration, s_freq, atol_, rtol_))  # noqa: UP031
 
         return ripple_trace
-
-
 
     if np.any(np.isnan(ripple_times)):
         raise ValueError("ripple times array cannot contain NaN values")
 
     if duration < np.max(ripple_times):
         warnings.warn("Duration (%s) is less than the maximum spike times (%s)" \
-            % (float(duration), float(np.max(ripple_times))), RuntimeWarning)
+            % (float(duration), float(np.max(ripple_times))), RuntimeWarning)  # noqa: UP031
 
     if start > np.min(ripple_times):
         warnings.warn("Start time (%s) is greater than the minimum spike time (%s)" \
-            % (start, float(np.min(ripple_times))), RuntimeWarning)
+            % (start, float(np.min(ripple_times))), RuntimeWarning)  # noqa: UP031
 
     if spike_isi * sampling_frequency <= 1:
-        raise ValueError("Either sampling frequency %g is too small or spike isi %g is too large")
+        raise ValueError(f"Either sampling frequency {sampling_frequency} is too small or spike isi {spike_isi} is too large")
 
     times_array = np.arange(start, start+duration, step=1/sampling_frequency)
 
@@ -2232,7 +2222,7 @@ def generate_ripple_trace(ripple_times, start, duration, sampling_frequency, spi
         if isinstance(filename, str):
             np.savetxt(filename, ret)
 
-    except Exception as e:
+    except Exception:  # noqa: BLE001
         traceback.print_exc()
         return
 
@@ -2315,14 +2305,13 @@ def generate_spike_trace(spike_times, start, duration, sampling_frequency, spike
 
         order = int(np.log10(s_freq))
 
-        pwr = eval("1e%d" % order)
+        pwr = eval("1e%d" % order)  # noqa: UP031
 
         # take a slow for loop version otherwise we'd run out of memory pretty quickly
         # if we were to use numpy broadcasting here
         for k, spike_time in enumerate(sp_times):
-            if skip_invalid:
-                if spike_time < start or spike_time > (t0 + t_duration):
-                    continue
+            if skip_invalid and (spike_time < start or spike_time > (t0 + t_duration)):
+                continue
 
             clipped = int(spike_time * pwr) / pwr
 
@@ -2340,11 +2329,11 @@ def generate_spike_trace(spike_times, start, duration, sampling_frequency, spike
 
             elif ndx.size == 0:
                 raise RuntimeError("spike time %g not found in the times array given start: %g, duration: %g, sampling frequency: %g and tolerances (atol: %g, rtol: %g). \nConsider increasing the tolerances or changing start and /or duration." \
-                    % (spike_time, t0, t_duration, s_freq, atol_, rtol_))
+                    % (spike_time, t0, t_duration, s_freq, atol_, rtol_))  # noqa: UP031
 
             else:
                 raise RuntimeError("ambiguous spike time found for %g, given start: %g, duration: %g, sampling frequency: %g and tolerances (atol: %g, rtol: %g). \nConsider decreasing the tolerances" \
-                    % (spike_time, t0, t_duration, s_freq, atol_, rtol_))
+                    % (spike_time, t0, t_duration, s_freq, atol_, rtol_))  # noqa: UP031
 
         return spike_trace
 
@@ -2360,11 +2349,11 @@ def generate_spike_trace(spike_times, start, duration, sampling_frequency, spike
 
     if duration < np.max(spike_times):
         warnings.warn("Duration (%s) is less than the maximum spike times (%s)" \
-            % (float(duration), float(np.max(spike_times))), RuntimeWarning)
+            % (float(duration), float(np.max(spike_times))), RuntimeWarning)  # noqa: UP031
 
     if start > np.min(spike_times):
         warnings.warn("Start time (%s) is greater than the minimum spike time (%s)" \
-            % (start, float(np.min(spike_times))), RuntimeWarning)
+            % (start, float(np.min(spike_times))), RuntimeWarning)  # noqa: UP031
 
     times_array = np.arange(start, start+duration, step=1/sampling_frequency)
 
@@ -2376,10 +2365,10 @@ def generate_spike_trace(spike_times, start, duration, sampling_frequency, spike
     else:
         nSweeps = 1
 
-    result = list()
+    result = []
 
     if nSweeps > 1:
-        print("Generating %d traces ..." % nSweeps)
+        print(f"Generating {nSweeps} traces ...")
 
         for k in range(nSweeps):
             start_time = float(k * maxSweepDuration)
@@ -2398,16 +2387,16 @@ def generate_spike_trace(spike_times, start, duration, sampling_frequency, spike
                     result.append(neo.AnalogSignal(ret, units=spike_units,
                                                    t_start = start * time_units,
                                                    sampling_rate=sampling_frequency*pq.Hz,
-                                                   name="%s_%d" % (name, k),
+                                                   name=f"{name}_{k}",
                                                    description=description,
                                                    **annotations))
 
                 else:
                     result.append(ret)
 
-            except Exception as e:
+            except Exception:  # noqa: BLE001
+                print(f"In sub array {k}:")
                 traceback.print_exc()
-                print( "In sub  array %d k")
                 return
 
 
@@ -2434,7 +2423,7 @@ def generate_spike_trace(spike_times, start, duration, sampling_frequency, spike
             else:
                 result.append(ret)
 
-        except Exception as e:
+        except Exception:  # noqa: BLE001
             traceback.print_exc()
             return
 
@@ -2528,7 +2517,7 @@ def waveform_signal(extent, sampling_frequency, model_function, *args, **kwargs)
 
     import inspect
 
-    if any([v <= 0 for v in (extent, sampling_frequency)]):
+    if any(v <= 0 for v in (extent, sampling_frequency)):
         raise ValueError("Both extent and sampling_frequency must be strictly positive")
 
     nSamples = int(extent * sampling_frequency)
@@ -2537,13 +2526,13 @@ def waveform_signal(extent, sampling_frequency, model_function, *args, **kwargs)
 
     datasignal_param_names_list = ("units", "dtype", "copy", "origin", "sampling_rate", "sampling_period", "name", "file_origin", "description")
 
-    model_function_keyword_list = list()
+    model_function_keyword_list = []
 
-    signal_keyword_params = dict()
+    signal_keyword_params = {}
 
-    model_function_keyword_params = dict()
+    model_function_keyword_params = {}
 
-    annotation_keyword_params = dict()
+    annotation_keyword_params = {}
 
     # NOTE: 2018-09-13 10:18:44
     # when asSignal is True:
@@ -2557,7 +2546,7 @@ def waveform_signal(extent, sampling_frequency, model_function, *args, **kwargs)
 
     if domain_units is not None:
         if not isinstance(domain_units, (pq.UnitQuantity, pq.Quantity)):
-            raise TypeError("When specified, domain_units must be a Python UnitQuantity or Quantity object; got %s instead" % type(domain_units).__name__)
+            raise TypeError(f"When specified, domain_units must be a Python UnitQuantity or Quantity object; got {type(domain_units).__name__} instead")
 
 
         if checkTimeUnits(domain_units):
@@ -2570,7 +2559,7 @@ def waveform_signal(extent, sampling_frequency, model_function, *args, **kwargs)
         returnDataSignal = False
 
     if type(model_function).__name__ != "function":
-        raise TypeError("model_function expected to be a function; got %s instead" % type(model_function).__name__)
+        raise TypeError(f"model_function expected to be a function; got {type(model_function).__name__} instead")
 
     model_function_signature = inspect.signature(model_function)
 
@@ -2581,10 +2570,7 @@ def waveform_signal(extent, sampling_frequency, model_function, *args, **kwargs)
 
 
     for (key, value) in kwargs.items():
-        if key in analogsignal_param_names_list:
-            signal_keyword_params[key] = value
-
-        elif key in datasignal_param_names_list:
+        if key in analogsignal_param_names_list or key in datasignal_param_names_list:
             signal_keyword_params[key] = value
 
         elif key in model_function_keyword_list:
@@ -2601,12 +2587,12 @@ def waveform_signal(extent, sampling_frequency, model_function, *args, **kwargs)
     y = model_function(x, *args, **model_function_keyword_params)
 
     if asSignal:
-        signalkwargs = dict()
+        signalkwargs = {}
         signalkwargs.update(signal_keyword_params)
         signalkwargs.update(annotation_keyword_params)
 
         if returnDataSignal:
-            origin = 0*domain_units
+            origin = 0 * domain_units
             return  DataSignal(y, origin=origin, **signalkwargs)
 
         else:
@@ -2614,78 +2600,12 @@ def waveform_signal(extent, sampling_frequency, model_function, *args, **kwargs)
 
     return x, y
 
-# def event_amplitude_at_cursors(signal:typing.Union[neo.AnalogSignal, DataSignal],
-#                                cursors:typing.Union[typing.Sequence[tuple], typing.Sequence[SignalCursor]],
-#                                func:typing.Optional[typing.Callable] = None,
-#                                channel:typing.Optional[int] = None) -> list:
-#     r"""
-#     Measures the amplitude of events(s) using "cursors".
-#     Use this for evoked events e.g. EPSC or IPSC
-#
-#     Parameters:
-#     ----------
-#
-#     signal: a signal object where the event amplitude is measured
-#
-#     func: one (default) or callable with the signature
-#
-#         f(signal, cursor, channel) -> scalar (numeric or python Quantity)
-#
-#         the function to be applied to each cursor  See, e.g., cursors_measure(…)
-#
-#         When None, the function calls cursors_difference(…) on pairs of cursors
-#         taken every two cursors (see below)
-#
-#     cursors: a sequence of SignalCursor objects (cursorType vertical) or notional
-#         cursors: tuples of (t, w) with the time coordinate and x window size.
-#
-#         The sequence must contain an EVEN number of "cursors" (2 × the number of
-#         events in the signal) such that the signal measure determined at each
-#         cursor with EVEN index in the sequence (i.e. cursors 0, 2, etc) will be
-#         subtracted from the signal measure determined at the following cursor
-#         (with ODD index in the sequence).
-#
-#         E.g. for two E/IPSC events one would require four cursors:
-#         base_0, peak_0, base_1, peak_1 placed, respectively, on the signal baseline
-#         (just before the event - the "base" cursors) and on the event's "peak"
-#         (for upward events) or "nadir" (or "trough", for inward events).
-#
-#         The amplitude of the two events will be calculated as the difference
-#         between the signal measures¹ at peak_0, base_0 and peak_1, base_1, i.e.:
-#
-#         peak_0 - base_0
-#         peak_1 - base_1
-#
-#         ¹In this context, a signal measure is a scalar calculated from the signal
-#         data faling inside the cursor's x window, using the callable in 'func''
-#
-#     channel: int: index of the signal channel (i.e., index along axis 1 of the
-#         signal data array) or None
-#
-#
-#     WARNING: The parameters aren't checked for type and consistency
-#     """
-#     if len(cursors) % 2 > 0:
-#         raise ValueError(f"Expecting an even number of cursors; instead, got {len(cursors)}")
-#
-#     base_cursors = [cursors[k] for k in range(0, len(cursors), 2)]
-#     peak_cursors = [cursors[k] for k in range(1, len(cursors), 2)]
-#
-#     if func is None:
-#         return list(cursors_difference(signal, base_cursor, peak_cursor, channel=channel) for (base_cursor, peak_cursor) in zip(base_cursors, peak_cursors))
-#     elif isinstance(func, typing.Callable):
-#         # return peak - base
-#         return list(map(lambda x: func(signal, x[1], channel) - func(signal, x[0], channel), zip(base_cursors, peak_cursors)))
-#     else:
-#         raise TypeError("'func' must be a callable")
-
+# def event_amplitu
 
 # # NOTE: 2023-06-14 14:38:31
 # # migrating to single dispatch paradigm (dispatches on the locator type, which
 # # can be a cursor, an epoch, an interval, or NOTE: 2024-02-09 08:50:35 a scalar
 # # time quantity (TODO))
-
-
 
 def infer_clamp_mode(signal: neo.AnalogSignal | DataSignal,
                      command: neo.AnalogSignal | DataSignal | None = None) -> ClampMode | None:
@@ -2823,7 +2743,7 @@ command signal.
     return ClampMode.NoClamp
 
 
-def trials_sequence_info(*args, return_sorted:bool=False):
+def trials_sequence_info(*args, return_sorted: bool = False):
     r"""Reveals the temporal order of trials represented by neo.Block objects.
 
     Returns:
@@ -2854,11 +2774,11 @@ def trials_sequence_info(*args, return_sorted:bool=False):
 
     sorted_blocks = sorted(args, key = lambda x: x.rec_datetime)
 
-    trial_names_times = list(map(lambda x: (x.name, x.rec_datetime), sorted_blocks))
+    trial_names_times = [(x.name, x.rec_datetime) for x in sorted_blocks]
 
-    deltaMinutes = list(map(lambda x: (x[1] - trial_names_times[0][1]).seconds/60, trial_names_times))
+    deltaMinutes = [(x[1] - trial_names_times[0][1]).seconds/60 for x in trial_names_times]
 
-    ret = dict()
+    ret = {}
     ret["name"], ret["time"] = zip(*trial_names_times)
     ret["deltaMinutes"] = deltaMinutes
 
@@ -2867,8 +2787,7 @@ def trials_sequence_info(*args, return_sorted:bool=False):
 
     return pd.DataFrame(ret)
 
-
-def getProtocol(x:typing.Union[neo.Block, pab.pyabf.ABF]) -> ElectrophysiologyProtocol | None:
+def getProtocol(x: neo.Block | pab.pyabf.ABF) -> ElectrophysiologyProtocol | None:
     r"""Tries to retrieve the protocol used to record the data.
     The outcome depends on whether `x` is a `neo.Block` generated by reading
     a data file created by electrophysiology acquisition software.
@@ -2934,6 +2853,7 @@ def __slice_signal__(t0, t1, sg, ch): #, rel):
         scipywarn(f"__slice_signal__: t0 {t0} is earlier than signal's domain start {sg.t_start}",
                   with_traceback=True)
         return np.nan
+
     if t0 > sg.t_stop:
         scipywarn(f"__slice_signal__: t0 {t0} is later than signal's domain stop {sg.t_stop}",
                   with_traceback=True)
@@ -2944,16 +2864,18 @@ def __slice_signal__(t0, t1, sg, ch): #, rel):
                   with_traceback=True)
         return np.nan
 
-    if t1 > sg.t_stop:
-        # scipywarn(f"__slice_signal__: t1 {t1} is later than signal's domain stop {sg.t_stop}",
-        #           with_traceback=False)
-        t1 = sg.t_stop
+    t1 = min(t1, sg.t_stop)
+
+    # if t1 > sg.t_stop:
+    #     # scipywarn(f"__slice_signal__: t1 {t1} is later than signal's domain stop {sg.t_stop}",
+    #     #           with_traceback=False)
+    #     t1 = sg.t_stop
 
     # t0, t1 = sorted((t0,t1))
 
     # NOTE: 2026-05-04 22:12:55
     # make sure t0, t1 are "scalar-like" arrays
-    t0, t1 = tuple(map(lambda x: x.flatten()[0], sorted((t0, t1))))
+    t0, t1 = tuple(x.flatten()[0] for x in sorted((t0, t1)))
 
     # print(f"\n\t__slice_signal__ -> t0 = {t0}, t1 = {t1}:\n\tfor a signal with t_start = {sg.t_start}, t_stop = {sg.t_stop}\n***\n")
 
@@ -2964,7 +2886,7 @@ def __slice_signal__(t0, t1, sg, ch): #, rel):
         return sg.time_slice(t0,t1)
 
 def __do_reduce__(fn, sg, ch):
-    kw = dict()
+    kw = {}
 
     if not inspect.isbuiltin(fn):
         signature = inspect.signature(fn)
@@ -2991,11 +2913,8 @@ def __adjustFitTable__(sg, mdl, ft, ch, aft):
                     elif isinstance(actor, typing.Callable):
                         value = actor(sg[:,ch])
 
-                    elif (isinstance(actor, numbers.Number)
-                        or (isinstance(actor, pq.Quantity
-                                        and actor.size == 1)
-                            )
-                        ):
+                    elif (isinstance(actor, (numbers.Number, pq.Quantity))
+                          and actor.size == 1):
                         value = actor
 
                     else:
@@ -3083,14 +3002,14 @@ def __do_fit__(sg, mdl, fT, fTadj, ch):
             result.append((fCsig, fR))
 
         elif ch is None:
-            for ch in range(sg.shape[1]):
+            for chnl in range(sg.shape[1]):
                 if len(fTadj):
-                    fT = __adjustFitTable__(sg, mdl, fT, ch, fTadj)
+                    fT = __adjustFitTable__(sg, mdl, fT, chnl, fTadj)
                     initial, bounds = __get_initial_and_bounds__(fT)
 
-                fC, fR = crvf.fit_model(sg[:,ch], mdl, initial,
+                fC, fR = crvf.fit_model(sg[:,chnl], mdl, initial,
                                         bounds=bounds)
-                fCsig = _construct_signal_from_fitted_curve_(fC, fR, sg[:,ch])
+                fCsig = _construct_signal_from_fitted_curve_(fC, fR, sg[:,chnl])
                 result.append((fCsig, fR))
 
         else:
@@ -3101,38 +3020,3 @@ def __do_fit__(sg, mdl, fT, fTadj, ch):
 
     elif len(result) > 1:
         return result
-
-# # @timefunc
-# def groupTrialsByProtocol(*trials) -> ProtocolTrials:
-#     result = ProtocolTrials()
-#     if len(trials) == 1:
-#         if (
-#             isinstance(trials[0], typing.Sequence)
-#             and len(trials[0])>0
-#             and all(isinstance(t, neo.Block) for t in trials[0])
-#             ):
-#             trials = trials[0]
-#
-#         elif not isinstance(trials[0], neo.Block):
-#             raise TypeError("Expecting a neo.Block object or a homogeneous sequence of neo.Block objects")
-#
-#
-#     elif len(trials) == 0:
-#         return result
-#
-#     elif len(trials) > 1:
-#         if not all(isinstance(t, neo.Block) for t in trials):
-#             raise TypeError("Expecting a neo.Block object or a homogeneous sequence of neo.Block objects")
-#
-#     else:
-#         raise TypeError("Expecting a neo.Block object or a homogeneous sequence of neo.Block objects")
-#
-#
-#     for trial in trials:
-#         protocol = getProtocol(trial)
-#         complies = len(trial.segments) == protocol.nSweeps
-#         # print(f"{protocol.name} found: {protocol in result}")
-#         result.add(protocol, trial, complies)
-#
-#     return result
-

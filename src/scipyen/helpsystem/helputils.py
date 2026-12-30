@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # $Id: helputils.py $
 # SPDX-FileCopyrightText: 2025 Cezar M. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -210,19 +209,19 @@ class ReSTFormatter():
         elif level > 4:
             level = 4
         adornment = "".join([self._section_levels[level]]*len(title))
-        return "\n".join([title, adornment, clean_contents, ""])
+        return f"{title}\n{adornment}\n{clean_contents}\n"
 
     def render_title(self, title:str) -> str:
         if len(title):
             adornment = "".join([self._section_levels[0]]*len(title))
-            return "\n".join([adornment, title, adornment])
+            return f"{adornment}\n{title}\n{adornment}\n"
 
         return title
 
     def render_synopsis(self, txt:str):
         return "\n".join([self.section("Synopsis:", txt, 0)])
 
-    def render_latex(self, txt:str, imagedir:typing.Union[TemporaryDirectory, pathlib.Path, str]) -> str:
+    def render_latex(self, txt:str, imagedir: TemporaryDirectory | pathlib.Path | str) -> str:
         r"""Replace latex mathematical expressions with ReST image links"""
         from core import strutils
 
