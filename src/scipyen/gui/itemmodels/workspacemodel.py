@@ -70,6 +70,7 @@ else:
 from core.traitcontainers import DataBag  # noqa: I001
 from core.utilities import (summarize_object_properties,
                             reverse_mapping_lookup,
+                            unique
                             )
 
 from gui.itemmodels.datatree.objectsummary import STANDARD_OBJ_SUMMARY_HEADERS
@@ -2374,4 +2375,113 @@ class WorkspaceModel(QtGui.QStandardItemModel):
                 return items[0][0] if len(items) else None
         else:
             scipywarn("This method only supports the internal namespace, for now...")
+
+    def getVarItemAndName(self, index: QtCore.QModelIndex | QtGui.QStandardItem):
+        if isinstance(index, QtCore.QModelIndex):
+            if index.column() == 0:
+                item = self.itemFromIndex(index)
+            else:
+                item = self.item(index.row(), 0)
+        else:
+            item = index
+            ndx = self.indexFromItem(item)
+            if ndx.column() > 0:
+                item = self.item(ndx.row(), 0)
+
+        varname = item.text()
+
+        return item, varname
+
+    def selectedVarIndexes(self, view: QtWidgets.QAbstractItemView, workspace:str | None = "Internal") -> list:
+        r"""Returns the variable indexes given the selection"""
+        indexes = view.selectedIndexes()
+        if len(indexes) == 0:
+            return []
+
+        ret = [i for i in self.filterByWorkspace(indexes, workspace)]
+
+        return [self.getVarIndexForIndex(i) for i in ret]
+
+    def getVarIndexForIndex(self, index: QtCore.QModelIndex | QtGui.QStandardItem) -> QtCore.QModelIndex:
+        if isinstance(index, QtCore.QModelIndex):
+            if index.column() == 0:
+                return index
+            return self.indexFromItem(self.item(index.row(), 0))
+        else:
+            ndx = self.indexFromItem(index)
+            if ndx.column() > 0:
+                index = self.indexFromItem(self.item(ndx.row(), 0))
+            else:
+                index = ndx
+
+            return index
+
+    def selectedVarNames(self, view: QtWidgets.QAbstractItemView, workspace:str | None = "Internal") -> list:
+        indexes = self.selectedVarIndexes(view, workspace)
+        if len(indexes) == 0:
+            return []
+
+        return sorted([self.getVarName(i) for i in indexes])
+
+    def filterByWorkspace(self, indexes: list, workspace: str = "Internal") -> list[QtCore.QModelIndex]:
+        if len(indexes) == 0:
+            return []
+
+        if not all(isinstance(i, QtCore.QModelIndex | QtGui.QStandardItem) for i in indexes):
+            raise TypeError("Execting a list of QtCore.QModelIndex or QtGui.QStandardItem objects")
+
+        if not isinstance(workspace, str) or len(workspace.strip()) == 0:
+            return indexes
+
+        wscol = [self.headerData(c, QtCore.Qt.Horizontal) for c in
+                 range(self.columnCount())].index("Workspace")
+
+        ret = []
+
+        for i in indexes:
+            if workspace == "External":
+                if isinstance(i, QtCore.QModelIndex) and i.data(QtCore.Qt.DisplayRole) != "Internal":
+                    ret.append(self.indexFromItem(self.item(i.row(), wscol)))
+
+                elif isinstance(i, QtGui.QStandardItem):
+                    index = self.indexFromItem(i)
+                    if i.data(QtCore.Qt.DisplayRole) != "Internal":
+                        ret.append(index)
+            else:
+                if isinstance(i, QtCore.QModelIndex) and i.data(QtCore.Qt.DisplayRole) == workspace:
+                    ret.append(self.indexFromItem(self.item(i.row(), wscol)))
+
+                elif isinstance(i, QtGui.QStandardItem):
+                    index = self.indexFromItem(i)
+                    if i.data(QtCore.Qt.DisplayRole) == workspace:
+                        ret.append(index)
+
+        return ret
+
+        # return [self.indexFromItem(self.item(i.row(), wscol))
+        #         for i in indexes if (i.data(QtCore.Qt.DisplayRole) == workspace)]
+
+    def getVarItems(self, workspace: str | None = "Internal") -> list[QtGui.QStandardItem]:
+        nameCol = [self.headerData(c, QtCore.Qt.Horizontal) for c in
+                 range(self.columnCount())].index("Name")
+
+        wscol = [self.headerData(c, QtCore.Qt.Horizontal) for c in
+                range(self.columnCount())].index("Workspace")
+
+        if not isinstance(workspace, str) or len(workspace.strip()) == 0:
+            items = [self.item(row, nameCol) for row in range(self.rowCount())]
+
+        elif workspace == "External":
+            items = [self.item(row, nameCol) for row in range(self.rowCount())]
+            if len(items):
+                items = [item for item in items if self.item(item.row(), wscol) != "Internal"]
+
+        else:
+            items = self.findItems(workspace, column = wscol)
+            if len(items):
+                items = [self.item(i.row(), nameCol) for i in items]
+
+
+        return items
+
 

@@ -2657,6 +2657,7 @@ class GenericInputWidget(QtWidgets.QFrame):
         if isinstance(parent_, QtWidgets.QWidget) and hasattr(parent_, "addWidget"):
             parent_.addWidget(self)
 
+        self._unit_family_names, self._unit_families = zip(*list(scq.UNITS_DICT.items()))
         self._inputWidget_ = None
         self._typeCombo_ = None
         self._value_ = dataclasses.MISSING
@@ -2941,7 +2942,8 @@ class GenericInputWidget(QtWidgets.QFrame):
 
         elif isinstance(val, pq.UnitQuantity):
             default = val
-            # valueChoices =
+            # if val == pq.dimensionless:
+
 
         else:
             default = val

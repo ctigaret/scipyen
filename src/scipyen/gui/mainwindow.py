@@ -4845,12 +4845,15 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                                     self.workspaceView.selectionModel())):
 
             if varname is None:
-                indexList = self.workspaceView.selectedIndexes()
+                indexList = self.workspaceModel.selectedVarIndexes(self.workspaceView)
 
-                if len(indexList) != 1:
+                if len(indexList) == 0:
                     return
 
-                _, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+                # if any(i.column() != 0 for i in indexList):
+                #     indexList = [self.workspaceModel.item(indexList[0].row(), 0)]
+
+                _, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
                 if varname is None or isinstance(varname, str) and len(varname.strip()) == 0:
                     return
@@ -5517,7 +5520,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     def slot_variableItemPressed(self, ndx):
         r"""Triggered by single-click of lmb in workspace viewer.
         """
-        self.currentVarItem, self.currentVarItemName = self._getWorkspaceVarItemAndName_(ndx)
+        self.currentVarItem, self.currentVarItemName = self.workspaceModel.getVarItemAndName(ndx)
 
         try:
             obj = self.workspace[self.currentVarItemName]
@@ -5540,7 +5543,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             # TODO separate menu for variables in remote namespaces
             return # TODO 2025-06-24 22:17:01 FIXME -> copy variable to usr w'space or display in external console?
 
-        self.currentVarItem, self.currentVarItemName = self._getWorkspaceVarItemAndName_(ndx)
+        self.currentVarItem, self.currentVarItemName = self.workspaceModel.getVarItemAndName(ndx)
 
         try:
             obj = self.workspace[self.currentVarItemName]
@@ -5566,16 +5569,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         except: # noqa: E722
             traceback.print_exc()
-
-    def _getWorkspaceVarItemAndName_(self, index: QtCore.QModelIndex):
-        if index.column() == 0:
-            item = self.workspaceModel.itemFromIndex(index)
-        else:
-            item = self.workspaceModel.item(index.row(), 0)
-
-        varname = item.text()
-
-        return item, varname
 
     def showVariable(self, name: str, newWindow: bool = True, viewerType=None):
         r"""Shows obj in a suitable new window
@@ -5614,29 +5607,27 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         if not cm.isEmpty():
             cm.addSeparator()
 
-        # print(f"{self.__class__.__name__}._genInternalVarContextMenu: {len(indexList)} indexes")
-
         namestr = InflectEngine.plural('name', len(indexList))
 
         copyVarNames = cm.addAction(f"Copy {namestr}")
         copyVarNames.setToolTip(
             f"Copy variable {namestr} to clipboard.\nPress SHIFT to quote the {namestr}; press CTRL to have one name per line")
         copyVarNames.setStatusTip(
-            f"Copy variable {namestr} to clipboard.\nPress SHIFT to quote the {namestr}; press CTRL to have one name per line")
+            f"Copy variable {namestr} to clipboard.\nPress ALT to quote the {namestr}; press CTRL to have one name per line")
         copyVarNames.setWhatsThis(
-            f"Copy variable {namestr} to clipboard.\nPress SHIFT to quote the {namestr}; press CTRL to have one name per line")
-        copyVarNames.triggered.connect(self.slot_copyWorkspaceSelection)
+            f"Copy variable {namestr} to clipboard.\nPress ALT to quote the {namestr}; press CTRL to have one name per line")
+        copyVarNames.triggered.connect(self.slot_copyInternalWorkspaceSelection)
         copyVarNames.hovered.connect(self._slot_showActionStatusMessage_)
         # copyVarNames.setIcon(guiutils.getIcon("send_signal"))
         copyVarNames.setIcon(guiutils.getIcon("edit-copy-path"))
 
         varNamesToConsole = cm.addAction(f"Send {namestr} to console")
         varNamesToConsole.setToolTip(
-            f"Copy & paste variable {namestr} directly to console.\nPress SHIFT to quote the {namestr}; press CTRL to have one name per line")
+            f"Copy & paste variable {namestr} directly to console.\nPress ALT to quote the {namestr}; press CTRL to have one name per line")
         varNamesToConsole.setStatusTip(
-            f"Copy & paste variable {namestr} directly to console.\nPress SHIFT to quote the {namestr}; press CTRL to have one name per line")
+            f"Copy & paste variable {namestr} directly to console.\nPress ALT to quote the {namestr}; press CTRL to have one name per line")
         varNamesToConsole.setWhatsThis(
-            f"Copy & paste variable {namestr} directly to console.\nPress SHIFT to quote the {namestr}; press CTRL to have one name per line")
+            f"Copy & paste variable {namestr} directly to console.\nPress ALT to quote the {namestr}; press CTRL to have one name per line")
         varNamesToConsole.triggered.connect(self.slot_pasteWorkspaceSelection)
         varNamesToConsole.hovered.connect(self._slot_showActionStatusMessage_)
         varNamesToConsole.setIcon(guiutils.getIcon("text-field-framed"))
@@ -5647,7 +5638,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             renameVar.setToolTip("Rename variable")
             renameVar.setStatusTip("Rename variable")
             renameVar.setWhatsThis("Rename variable")
-            renameVar.triggered.connect(self.slot_renameWorkspaceVar)
+            renameVar.triggered.connect(self.slot_renameInternalWorkspaceVar)
             renameVar.hovered.connect(self._slot_showActionStatusMessage_)
             renameVar.setIcon(guiutils.getIcon("edit-rename"))
 
@@ -5691,7 +5682,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                     "Remove all variables from the internal workspace")
                 clearWs.triggered.connect(self._slot_clearInternalWorkspace)
                 clearWs.hovered.connect(self._slot_showActionStatusMessage_)
-                clearWs.setIcon(guiutils.getIcon("delete"))
+                clearWs.setIcon(guiutils.getIcon("edit-clear-all-symbolic"))
                 return
 
             else:
@@ -5860,12 +5851,12 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         varname = self.currentVarItemName
 
         if varname is None:
-            indexList = self.workspaceView.selectedIndexes()
+            indexList = self.workspaceModel.selectedVarIndexes(self.workspaceView)
 
             if len(indexList) == 0:
                 return
 
-            item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+            _, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
             if varname is None or isinstance(varname, str) and len(varname.strip()) == 0:
                 return
@@ -5884,11 +5875,24 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         r"""
         Contex menu requested by workspace viewer
         """
-        indexList = tuple(index for index in self.workspaceView.selectedIndexes() if index.column() == 0)
+        indexList = self.workspaceModel.selectedVarIndexes(self.workspaceView, workspace=None)
 
         if len(indexList) == 0:
             cm = QtWidgets.QMenu("Workspace", self)
             cm.setToolTipsVisible(True)
+            if self.workspaceModel.rowCount() > 0:
+                wsItems = self.workspaceModel.getVarItems(None)
+                internalWsItems = self.workspaceModel.getVarItems()
+                externalWsItems = [i for i in wsItems if i not in internalWsItems]
+                selectAllInWs = cm.addAction("Select all")
+                selectAllInWs.setIcon(guiutils.getIcon("selection"))
+                selectAllInWs.triggered.connect(self._slot_selectAllWorkspaceVariables)
+
+                if len(internalWsItems) < len(wsItems):
+                    selectAllInternal = cm.addAction("Select all internal workspace variables")
+                    selectAllInternal.setIcon(guiutils.getIcon("selection"))
+                    selectAllInternal.triggered.connect(self._slot_selectAllInternalWorkspaceVariables)
+
             clearWs = cm.addAction("Clear Workspace")
             clearWs.setToolTip(
                 "Remove all variables from the internal workspace")
@@ -5898,26 +5902,20 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 "Remove all variables from the internal workspace")
             clearWs.triggered.connect(self._slot_clearInternalWorkspace)
             clearWs.hovered.connect(self._slot_showActionStatusMessage_)
-
+            clearWs.setIcon(guiutils.getIcon("edit-clear-all-symbolic"))
             cm.popup(self.workspaceView.mapToGlobal(point))
 
             return
 
         internal_var_indices = tuple(ndx for ndx in indexList
                                 if self.workspaceModel.item(ndx.row(), STANDARD_OBJ_SUMMARY_HEADERS.index("Workspace")).text() == "Internal")
-        # internal_var_indices = tuple(ndx for ndx in indexList
-        #                         if (self.workspaceModel.item(ndx.row(), self._wspace_headers_.index("Workspace")).text() == "Internal"
-        #                             and ndx.column() == 0))
 
         external_var_indices = [
             ndx for ndx in indexList if ndx not in internal_var_indices]
 
         cm = QtWidgets.QMenu("Selected variables", self)
-        # icon = QtGui.QIcon.fromTheme("object")
         icon = guiutils.getIcon("object", "object-group")
-        # if icon.isNull():
-        #     themeName = guiutils.autoChooseThemeName()
-        #     icon = QtGui.QIcon(f":/icons/{themeName}/actions/object-group")
+
         cm.setIcon(icon)
         cm.setToolTipsVisible(True)
 
@@ -5942,7 +5940,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
                 # TODO separate menu for variables in remote namespaces
                 return
 
-            self.currentVarItem, self.currentVarItemName = self._getWorkspaceVarItemAndName_(
+            self.currentVarItem, self.currentVarItemName = self.workspaceModel.getVarItemAndName(
                 modelIndex)
 
             # obj = self.workspace[self.currentVarItemName]
@@ -5961,7 +5959,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         "Edit" key press (which on Unix/KDE and Windows is usually "F2").
 
         For the case when the variable name is changed via its context menu see
-        slot_renameWorkspaceVar().
+        slot_renameInternalWorkspaceVar().
 
         CAUTION: this is also called when variables are re-created!
 
@@ -6030,7 +6028,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
     @Slot()
     @safewrapper
-    def slot_renameWorkspaceVar(self):
+    def slot_renameInternalWorkspaceVar(self):
         r""" Renames workspace variables through GUI Menu action.
 
         Called when "Rename" menu item is called from the context menu of an
@@ -6041,12 +6039,13 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         Presents a dialog prompting for a new variable name.
         """
-        varIndexes = tuple(index for index in self.workspaceView.selectedIndexes() if index.column() == 0)
-
-        if len(varIndexes) != 1:
+#
+        varNames = self.workspaceModel.selectedVarNames(self.workspaceView, workspace="Internal")
+        if len(varNames) == 0:
             return
 
-        _, varName = self._getWorkspaceVarItemAndName_(varIndexes[0])
+        varName = varNames[0]
+        # varName = self.workspaceModel.getVarName(varIndexes[0])
 
         dlg = qd.QuickDialog(self, "Rename variable")
         dlg.addLabel(f"Rename {varName}")
@@ -6081,20 +6080,17 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         self.workspaceModel.rebindObjectInNamespace(varName, newVarNameOK)
 
-    def saveSelectedVariables(self, saver:typing.Callable):
-        indexList = self.workspaceView.selectedIndexes()
-        if len(indexList) == 0:
-            return
-        varSet = set()
-        for i in indexList:
-            varSet.add(self.workspaceModel.item(i.row(), 0).text())
-        varNames = sorted([n for n in varSet])
+    def saveSelectedVariables(self, saver: typing.Callable):
+        varNames = sorted(self.workspaceModel.selectedVarNames(self.workspaceView))
+
         self.setCursor(QtCore.Qt.WaitCursor)
+
         try:
             for n in varNames:
                 if not isinstance(self.workspace[n], (QtWidgets.QWidget)):
                     saver(self.workspace[n], n)
             self.unsetCursor()
+
         except Exception as e:
             traceback.print_exc()
             self.unsetCursor()
@@ -6138,15 +6134,10 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         Variables are selected by their workspace names (symbols) using the
         Workspace viewer GUI.
         """
-        # print(f"{self.__class__.__name__}.slot_deleteSelectedWorkspaceObjects")
-        indexList = [index for index in self.workspaceView.selectedIndexes() if index.column() == 0]
-        # print(f"{self.__class__.__name__}.slot_deleteSelectedWorkspaceObjects -> {len(indexList)} selected indexes")
+        varNames = self.workspaceModel.selectedVarNames(self.workspaceView)
 
-        if len(indexList) == 0:
+        if len(varNames) == 0:
             return
-
-        # print(f"{self.__class__.__name__}.slot_deleteSelectedWorkspaceObjects {indexList}")
-
 
         msgBox = QtWidgets.QMessageBox()
         msgBox.setIcon(QtWidgets.QMessageBox.Warning)
@@ -6156,14 +6147,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         msgBox.setDefaultButton(QtWidgets.QMessageBox.No)
 
-        if len(indexList) > 1:
-            varNames = []
-
-            varSet = {self.workspaceModel.getVarName(i) for i in indexList}
-
-            varNames = sorted(varSet)
-
-            prompt = f"Delete {len(varSet)} selected variables?"
+        if len(varNames) > 1:
+            prompt = f"Delete {len(varNames)} selected variables?"
             wintitle = "Delete variables"
             msgBox.setDetailedText("\n".join(varNames))
 
@@ -6195,18 +6180,17 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             # It is important to check of the symbol of the o
             #
 
-            windows = list(filter(lambda n: isinstance(self.workspace[n], QtWidgets.QMainWindow), varNames))
+            windows = [n for n in varNames if isinstance(self.workspace.get(n, None), QtWidgets.QMainWindow)]
             for w in windows:
                 obj = self.workspace[w]
                 obj.close()
                 self.deRegisterWindow(obj)
 
 
-            figures = list(filter(lambda n: isinstance(self.workspace.get(n, None), mpl.figure.Figure), varNames))
-            # figures = list(filter(lambda n: isinstance(self.workspace[n], mpl.figure.Figure), varNames))
+            figures = [n for n in varNames if isinstance(self.workspace.get(n, None), mpl.figure.Figure)]
             for f in figures:
                 obj = self.workspace[f]
-                if self.autoRemoveViewers and hasattr(f, "manager") or hasattr(f, "number"):
+                if self.autoRemoveViewers and hasattr(obj, "manager") or hasattr(obj, "number"):
                     plt.close(obj)
                 self.deRegisterWindow(obj)
 
@@ -6216,7 +6200,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             self.currentVarItemName = None
 
         else:
-            varName = self.workspaceModel.getVarName(indexList[0])
+            varName = varNames[0]
 
             prompt = f"Delete '{varName}'?"
             wintitle = "Delete variable"
@@ -6234,7 +6218,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             if isinstance(obj, (QtWidgets.QMainWindow, mpl.figure.Figure)):
                 if isinstance(obj, mpl.figure.Figure):
                     # also removes obj.number from plt.get_fignums()
-                    plt.close(obj)
+                    if self.autoRemoveViewers and hasattr(obj, "manager") or hasattr(obj, "number"):
+                        plt.close(obj)
 
                 else:
                     obj.close()
@@ -6244,6 +6229,8 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
             self.workspaceModel.unbindFromNamespace(varName) # single shot
 
+            self.currentVarItem = None
+            self.currentVarItemName = None
 
     @Slot(bool)
     @safewrapper
@@ -6258,65 +6245,21 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
     @Slot()
     @safewrapper
-    def slot_copyWorkspaceSelection(self):
+    def slot_copyInternalWorkspaceSelection(self):
         # NOTE: check out keyboard modifier WHEN this slot is called
-        selNdx = [i for i in self.workspaceView.selectedIndexes() if i.column() == 0]
+        varNames = self.workspaceModel.selectedVarNames(self.workspaceView, workspace="Internal")
 
-        if len(selNdx) == 0:
+        if len(varNames) == 0:
             return
 
-        items = [self.workspaceModel.item(i.row(), 0) for i in selNdx]
-        # items = list(map(lambda i: self.workspaceModel.item(i.row(), 0), selNdx))
-
-        if len(items) == 0:
-            return
-
-        # wscol = STANDARD_OBJ_SUMMARY_HEADERS.index("Workspace")
-        # wscol = self._wspace_headers_.index("Workspace")
-        wscol = [self.workspaceModel.headerData(c, QtCore.Qt.Horizontal) for c in
-                         range(self.workspaceModel.columnCount())].index("Workspace")
-        # wscol = list(map(lambda c: self.workspaceModel.headerData(c, QtCore.Qt.Horizontal),
-        #                  range(self.workspaceModel.columnCount()))).index("Workspace")
-
-        # if bool(QtWidgets.QApplication.keyboardModifiers() & QtCore.Qt.ShiftModifier):
         if bool(QtWidgets.QApplication.keyboardModifiers() & QtCore.Qt.AltModifier):
-            varnames = [f'"{i.text()}"' for i in items if self.workspaceModel.item(i.row(), wscol).text() == "Internal"]
-            # varnames = list(map(lambda i: f'"{i.text()}"', filter(lambda i: self.workspaceModel.item(i.row(), wscol).text() == "Internal", items)))
-
-        else:
-            varnames = [i.text() for i in items if self.workspaceModel.item(i.row(), wscol).text() == "Internal"]
-            # varnames = list(map(lambda i: i.text(), filter(lambda i: self.workspaceModel.item(i.row(), wscol).text() == "Internal", items)))
+            varNames = [f'"{v}"' for v in varNames]
 
         if bool(QtWidgets.QApplication.keyboardModifiers() & QtCore.Qt.ControlModifier):
-            self.app.clipboard().setText(",\n".join(varnames))
+            self.app.clipboard().setText(",\n".join(varNames))
 
         else:
-            self.app.clipboard().setText(", ".join(varnames))
-
-    @Slot()
-    @safewrapper
-    def slot_copyWorkspaceSelectionQuoted(self):
-        r"""
-        DEPRECATED
-        """
-        warnings.warn("DEPRECATED", DeprecationWarning)
-
-        indexList = [i for i in self.workspaceView.selectedIndexes()
-                     if i.column() == 0]
-        if len(indexList) == 0:
-            return
-
-        # wscol = STANDARD_OBJ_SUMMARY_HEADERS.index("Workspace")
-        wscol = self._wspace_headers_.index("Workspace")
-
-        varNames = []
-
-        for i in indexList:
-            if self.workspaceModel.item(i.row(), wscol).text() == "Internal":
-                varNames.append("'%s'" %
-                                self.workspaceModel.item(i.row(), 0).text())
-
-        self.app.clipboard().setText(", ".join(varNames))
+            self.app.clipboard().setText(", ".join(varNames))
 
     @Slot()
     @safewrapper
@@ -6328,18 +6271,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def slot_pasteWorkspaceSelection(self):
-        self.slot_copyWorkspaceSelection()
-        self.console.paste()
-
-    @Slot()
-    @safewrapper
-    def slot_pasteQuotedWorkspaceSelection(self):
-        r"""
-        DEPRECATED
-        """
-        warnings.warn("DEPRECATED", DeprecationWarning)
-
-        self.slot_copyWorkspaceSelectionQuoted()
+        self.slot_copyInternalWorkspaceSelection()
         self.console.paste()
 
     @Slot("QTreeWidgetItem*", int)
@@ -6857,9 +6789,9 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
         # ### BEGIN workspaceView actions (context menu, buttons, workspace dock, variable filters)
         #
-        self.copyVarnameToolBtn.clicked.connect(self.slot_copyWorkspaceSelection)
+        self.copyVarnameToolBtn.clicked.connect(self.slot_copyInternalWorkspaceSelection)
         self.sendVarnameToConsoleToolBtn.clicked.connect(self.slot_pasteWorkspaceSelection)
-        self.renameVarnameToolBtn.clicked.connect(self.slot_renameWorkspaceVar)
+        self.renameVarnameToolBtn.clicked.connect(self.slot_renameInternalWorkspaceVar)
         self.displayVariableToolBtn.setMenu(self.menuSelected_Image_or_Volume)
         self.displayVariableToolBtn.setIcon(guiutils.getIcon("quickview-symbolic", "view-visible"))
         self.saveVariableToolBtn.clicked.connect(self.slot_saveSelectedVariables)
@@ -9431,7 +9363,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
 
 
         """
-        selectedIndexes = [index for index in self.workspaceView.selectedIndexes() if index.column() == 0]
+        selectedIndexes = [index for index in self.workspaceModel.selectedVarIndexes(self.workspaceView) if index.column() == 0]
 
         if len(selectedIndexes) == 0:
             return
@@ -9770,8 +9702,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     def _slot_copyToExternalWS(self):
         from core.extipyutils_client import cmd_copy_to_foreign
         # get the model indices of the selected workspace model items
-        indexList = [i for i in self.workspaceView.selectedIndexes()
-                     if i.column() == 0]
+        indexList = [i for i in self.workspaceModel.selectedVarIndexes(self.workspaceView) if i.column() == 0]
         if len(indexList) == 0:
             return
         # headers = [k for k in STANDARD_OBJ_SUMMARY_HEADERS if k != "Icon"]
@@ -9793,8 +9724,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         from core.extipyutils_client import cmd_copies_from_foreign
 
         # get the model indices of the selected workspace model items
-        indexList = [i for i in self.workspaceView.selectedIndexes()
-                     if i.column() == 0]
+        indexList = [i for i in self.workspaceModel.selectedVarIndexes(self.workspaceView) if i.column() == 0]
         if len(indexList) == 0:
             return
 
@@ -10384,6 +10314,38 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         d = AboutDialog(txt, self, "Software Components")
 
     @Slot()
+    def _slot_selectAllWorkspaceVariables(self):
+        self.workspaceView.selectAll()
+
+    @Slot()
+    def _slot_selectAllInternalWorkspaceVariables(self):
+        originalSelectionBehaviour = self.workspaceView.selectionBehavior()
+        originalSelectionMode = self.workspaceView.selectionMode()
+
+        internalWsItems = self.workspaceModel.getVarItems("Internal")
+        if len(internalWsItems):
+            self.workspaceView.setSelectionMode(QtWidgets.QAbstractItemView.MultiSelection)
+
+            selectionModel = self.workspaceView.selectionModel()
+
+            index0 = self.workspaceModel.indexFromitem(internalWsItems[0])
+            newSelection = QtCore.QItemSelection(index0, index0)
+            for item in internalWsItems[1:]:
+                index = self.workspaceModel.indexFromItem(item)
+                newSelection.merge(QtCore.QItemSelection(index, index), QtCore.QItemSelectionModel.Select)
+
+
+            if selectionModel.hasSelection():
+                selection = selectionModel.selection()
+                selection.merge(newSelection,  QtCore.QItemSelectionModel.Select)
+
+            else:
+                selectionModel.select(newSelection, QtCore.QItemSelectionModel.Select)
+
+
+        # externalWsItems = self.workspaceModel.getVarItems("External")
+
+    @Slot()
     @safewrapper
     def _slot_set_Application_style(self):
         from .itemslistdialog import ItemsListDialog
@@ -10427,15 +10389,15 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def slot_exportSelectedVariablesText(self):
-        indexList = self.workspaceView.selectedIndexes()
+        indexList = [i for i in self.workspaceModel.selectedVarIndexes(self.workspaceView) if i.column() == 0]
 
         if len(indexList) == 0:
             return
 
-        item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+        item, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
         items, varnames = zip(
-            *list(self._getWorkspaceVarItemAndName_(index) for index in indexList))
+            *list(self.workspaceModel.getVarItemAndName(index) for index in indexList))
 
         if all([isinstance(self.workspace[v], str) for v in varnames]):
             for v in varnames:
@@ -10450,15 +10412,15 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def slot_exportSelectedVariablesAsHTML(self):
-        indexList = self.workspaceView.selectedIndexes()
+        indexList = [i for i in self.workspaceModel.selectedVarIndexes(self.workspaceView) if i.column() == 0]
 
         if len(indexList) == 0:
             return
 
-        item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+        item, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
         items, varnames = zip(
-            *list(self._getWorkspaceVarItemAndName_(index) for index in indexList))
+            *list(self.workspaceModel.getVarItemAndName(index) for index in indexList))
 
         if all([isinstance(self.workspace[v], str) for v in varnames]):
             for v in varnames:
@@ -10469,15 +10431,15 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def slot_exportSelectedVariablesAsMarkdown(self):
-        indexList = self.workspaceView.selectedIndexes()
+        indexList = [i for i in self.workspaceModel.selectedVarIndexes(self.workspaceView) if i.column() == 0]
 
         if len(indexList) == 0:
             return
 
-        item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+        item, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
         items, varnames = zip(
-            *list(self._getWorkspaceVarItemAndName_(index) for index in indexList))
+            *list(self.workspaceModel.getVarItemAndName(index) for index in indexList))
 
         if all([isinstance(self.workspace[v], str) for v in varnames]):
             for v in varnames:
@@ -10488,15 +10450,15 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def slot_exportSelectedVariablesAsReST(self):
-        indexList = self.workspaceView.selectedIndexes()
+        indexList = [i for i in self.workspaceModel.selectedVarIndexes(self.workspaceView) if i.column() == 0]
 
         if len(indexList) == 0:
             return
 
-        item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+        item, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
         items, varnames = zip(
-            *list(self._getWorkspaceVarItemAndName_(index) for index in indexList))
+            *list(self.workspaceModel.getVarItemAndName(index) for index in indexList))
 
         if all([isinstance(self.workspace[v], str) for v in varnames]):
             for v in varnames:
@@ -10507,15 +10469,15 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def slot_exportSelectedVariablesAsSVG(self):
-        indexList = self.workspaceView.selectedIndexes()
+        indexList = [i for i in self.workspaceModel.selectedVarIndexes(self.workspaceView) if i.column() == 0]
 
         if len(indexList) == 0:
             return
 
-        item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+        item, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
         items, varnames = zip(
-            *list(self._getWorkspaceVarItemAndName_(index) for index in indexList))
+            *list(self.workspaceModel.getVarItemAndName(index) for index in indexList))
 
         if all([isinstance(self.workspace[v], str) for v in varnames]):
             for v in varnames:
@@ -10527,15 +10489,15 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def slot_exportSelectedVariablesAsXML(self):
-        indexList = self.workspaceView.selectedIndexes()
+        indexList = [i for i in self.workspaceModel.selectedVarIndexes(self.workspaceView) if i.column() == 0]
 
         if len(indexList) == 0:
             return
 
-        item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+        item, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
         items, varnames = zip(
-            *list(self._getWorkspaceVarItemAndName_(index) for index in indexList))
+            *list(self.workspaceModel.getVarItemAndName(index) for index in indexList))
 
         if all([isinstance(self.workspace[v], str) for v in varnames]):
             for v in varnames:
@@ -10546,15 +10508,15 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def slot_multiExportToCsv(self):
-        indexList = self.workspaceView.selectedIndexes()
+        indexList = [i for i in self.workspaceModel.selectedVarIndexes(self.workspaceView) if i.column() == 0]
 
         if len(indexList) == 0:
             return
 
-        item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+        item, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
         items, varnames = zip(
-            *list(self._getWorkspaceVarItemAndName_(index) for index in indexList))
+            *list(self.workspaceModel.getVarItemAndName(index) for index in indexList))
         # varnames = [self.workspaceModel.item(indexList[k].row(),0).text() for k in range(len(indexList))]
 
         # if all([isinstance(self.workspace[v], (dict, pd.DataFrame, pd.Series, neo.basesignal.BaseSignal, neo.SpikeTrain))] for v in varnames):
@@ -10567,12 +10529,12 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def slot_exportToCsv(self):
-        indexList = self.workspaceView.selectedIndexes()
+        indexList = [i for i in self.workspaceModel.selectedVarIndexes(self.workspaceView) if i.column() == 0]
 
         if len(indexList) == 0:
             return
 
-        item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+        item, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
         if varname is None or len(varname.strip()) == 0:
             return
@@ -10616,12 +10578,12 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         varname = self.currentVarItemName
 
         if varname is None:
-            indexList = self.workspaceView.selectedIndexes()
+            indexList = self.workspaceModel.selectedVarIndexes(self.workspaceView)
 
             if len(indexList) == 0:
                 return
 
-            item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+            item, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
             if varname is None or isinstance(varname, str) and len(varname.strip()) == 0:
                 return
@@ -10656,12 +10618,12 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         varname = self.currentVarItemName
 
         if varname is None:
-            indexList = self.workspaceView.selectedIndexes()
+            indexList = self.workspaceModel.selectedVarIndexes(self.workspaceView)
 
             if len(indexList) == 0:
                 return
 
-            item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+            item, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
             if varname is None or isinstance(varname, str) and len(varname.strip()) == 0:
                 return
@@ -10688,12 +10650,12 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         varname = self.currentVarItemName
 
         if varname is None:
-            indexList = self.workspaceView.selectedIndexes()
+            indexList = self.workspaceModel.selectedVarIndexes(self.workspaceView)
 
             if len(indexList) == 0:
                 return
 
-            item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+            item, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
             # varname = self.workspaceModel.item(indexList[0].row(),0).text()
 
@@ -10747,12 +10709,12 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         varname = self.currentVarItemName
 
         if varname is None:
-            indexList = self.workspaceView.selectedIndexes()
+            indexList = self.workspaceModel.selectedVarIndexes(self.workspaceView)
 
             if len(indexList) == 0:
                 return
 
-            item, varname = self._getWorkspaceVarItemAndName_(indexList[0])
+            item, varname = self.workspaceModel.getVarItemAndName(indexList[0])
 
             if varname is None:
                 return
@@ -10767,27 +10729,27 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
     @Slot()
     @safewrapper
     def slot_viewSelectedVariables(self):
-        indexList = self.workspaceView.selectedIndexes()
+        indexList = self.workspaceModel.selectedVarIndexes(self.workspaceView)
         if len(indexList) == 0:
             return
 
         varNames = list()
 
         for i in indexList:
-            item, varname = self._getWorkspaceVarItemAndName_(i)
+            item, varname = self.workspaceModel.getVarItemAndName(i)
             if not self.viewVar(varname, True):
                 self.console.execute(varname)
 
     @Slot()
     @safewrapper
     def slot_consoleDisplaySelectedVariables(self):
-        indexList = self.workspaceView.selectedIndexes()
+        indexList = self.workspaceModel.selectedVarIndexes(self.workspaceView)
 
         if len(indexList) == 0:
             return
 
         items, varnames = zip(
-            *list(self._getWorkspaceVarItemAndName_(i) for i in indexList))
+            *list(self.workspaceModel.getVarItemAndName(i) for i in indexList if i.column() == 0))
         # varnames = [self.workspaceModel.item(i.row(),0).text() for i in indexList]
 
         for varname in varnames:
@@ -10806,12 +10768,14 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         varname = self.getCurrentVarName()
 
         if varname is None:  # workspaceModel dit not pick it up, try to get it from workspaceView
-            indexList = self.workspaceView.selectedIndexes()
+            indexList = self.workspaceModel.selectedVarIndexes(self.workspaceView)
 
             if len(indexList) == 0:
                 return
 
-            varname = self.workspaceModel.item(indexList[0].row(), 0).text()
+            _, varnme = self.workspaceModel.getVarItemAndName(indexList[0])
+
+            # varname = self.workspaceModel.item(indexList[0].row(), 0).text()
 
             if varname is None:
                 return
