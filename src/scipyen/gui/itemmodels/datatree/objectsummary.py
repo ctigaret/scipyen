@@ -587,7 +587,8 @@ class ObjectSummary:
     @_summarizeObject_.register(os.stat_result)
     def __summarizeObject__(self, obj: tuple | os.stat_result):  # noqa: F811
         self.Size.display = f"{len(obj)}"
-        self.Icon = getIcon("object", "object-group")
+        # self.Icon = getIcon("object", "object-group")
+        self.Icon = getIcon("format-list-ordered", "object-group")
         if is_namedtuple(obj):
             fields = getattr(obj, "_fields", None)
             if fields:
@@ -624,6 +625,7 @@ class ObjectSummary:
     @_summarizeObject_.register(frozenset)
     def __summarizeObject__(self, obj: set | frozenset):  # noqa: F811
         self.Size.display = f"{len(obj)}"
+        # self.Icon = getIcon("box", "object-group")
         self.Icon = getIcon("format-list-unordered", "object-group")
         if all(isinstance(v, (numbers.Number, np.integer, np.floating, np.complexfloating)) for v in obj):
             self.Minimum.display = f"{min(obj)}"

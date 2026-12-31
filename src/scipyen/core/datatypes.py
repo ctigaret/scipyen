@@ -501,13 +501,11 @@ def sequence_element_type(s):
     from core.utilities import unique
     return unique(tuple(type(e) for e in s))
 
-def check_type(t:typing.Union[type, typing.Sequence[type], typing.Set[type]],
-                ref:typing.Union[type, typing.Sequence[type], typing.Set[type], typing._UnionGenericAlias],
-                use_mro:bool = False,
-                use_ref_mro:bool = False
-                ) -> bool:
-                # check_elements:bool=False,
-                # check_keys:bool=False) -> bool:
+def check_type(t: type | typing.Sequence[type] | set[type],
+               ref: type | typing.Sequence[type] | set[type] | typing._UnionGenericAlias,
+               use_mro: bool = False,
+               use_ref_mro: bool = False
+               ) -> bool:
     r"""Checks a type in 't' against a reference type in 'ref'.
 
     't': a type, or a collection of types (i.e., tuple, list or set)

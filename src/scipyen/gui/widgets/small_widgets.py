@@ -844,7 +844,7 @@ class ArrayEditorWidget(QtWidgets.QFrame):
                 v = scq.str2quantity_2(value)
                 self._value_ = v
                 # self.sig_valueChanged.emit(self._value_)
-            except:
+            except:  # noqa: E722
                 traceback.print_exc()
                 return
             # # CAUTION: 2026-12-30 22:50:53 Brute force approach
@@ -2635,13 +2635,13 @@ class GenericInputWidget(QtWidgets.QFrame):
     # implement instantiation of objects with default (0-argument) c'tor -- maybe in a separate widget
 
     def __init__(self, parent = None, varType: typing.Union[  # noqa: UP007
-                set[type], typing.Sequence[type],
-                typing.Sequence[numbers.Number],
-                pq.UnitQuantity, pq.Quantity,
-                InputSpec, dataclasses.Field,
-                type(None),
-                type(dataclasses.MISSING)
-                ] = dataclasses.MISSING,
+                                                set[type], typing.Sequence[type],
+                                                typing.Sequence[numbers.Number],
+                                                pq.UnitQuantity, pq.Quantity,
+                                                InputSpec, dataclasses.Field,
+                                                type(None),
+                                                type(dataclasses.MISSING)
+                                                ] = dataclasses.MISSING,
                 default = dataclasses.MISSING,
                 value = dataclasses.MISSING,
                 valueChoices: set | typing.Sequence | None = None,
@@ -2659,21 +2659,26 @@ class GenericInputWidget(QtWidgets.QFrame):
         self._inputWidget_ = None
         self._typeCombo_ = None
         self._value_ = dataclasses.MISSING
+        self._vartypes_ = set()
+        self._vartype_names_ = []
 
         if not isinstance(varType, type):
             self._value_ = varType
-            self._vartype_ = type(self._value_)
+            self._vartypes_.add(type(self._value_))
+            self._vartype_names_.append(type(self._value_).__name__)
 
-        if varType == dataclasses.MISSING:
+        elif varType == dataclasses.MISSING:
             # NOTE: 2026-04-06 22:13:01
             # allow default c'tor, needed to use this by PythonItemDelegate
-            self._vartype_ = varType
+            self._vartypes_.add(type(varType))
 
         elif varType in (None, type(None)):
-            self._vartype_ = type(None)
+            self._vartypes_.add(type(None))
+            self._vartype_names_.append(type(None).__name__)
 
         elif varType in (pd.NA, type(pd.NA)):
-            self._vartype_ = type(pd.NA)
+            self._vartypes_.add(type(pd.NA))
+            self._vartype_names_.append(type(pd.NA).__name__)
 
         else:
             if isinstance(varType, InputSpec):
@@ -2701,83 +2706,76 @@ class GenericInputWidget(QtWidgets.QFrame):
             # print(f"{self.__class__.__name__}.__init__ -> varType is a {type(varType).__name__}: {varType}")
 
             if isinstance(varType, type) and varType in self.SUPPORTED_TYPES:
-                self._vartype_ = varType
+                self._vartypes_.add(varType)
+                self._vartype_names_.append(varType.__name__)
 
-            # elif isinstance(varType, (typing.Set, typing.Sequence)):
-            #     if len(varType):
-
-            if not ((isinstance(varType, type) and varType in self.SUPPORTED_TYPES)
-                    or (
-                        isinstance(varType, (set, typing.Sequence))
-                        and len(varType)>0
-                        and all(dt.check_type(v, self.SUPPORTED_TYPES).value for v in varType)
-                        # and all((isinstance(v, type) and dt.check_type(v, self.SUPPORTED_TYPES).value) for v in varType)
-                        )
-                    ):
+            elif (
+                    isinstance(varType, (set, typing.Sequence))
+                    and len(varType)>0
+                    and all(dt.check_type(v, self.SUPPORTED_TYPES).value for v in varType)
+                    # and all((isinstance(v, type) and dt.check_type(v, self.SUPPORTED_TYPES).value) for v in varType)
+                ):
+                self._vartypes_ |= set([v for v in varType])
+                self._vartype_names_ = [v.__name__ for v in self._vartypes_]
+            else:
                 raise TypeError(f"Expecting a type, or a non-empty set or sequence of types, with all types being one of {self.SUPPORTED_TYPES}; instead, got {varType}")
 
-            self._vartype_ = varType
+        if len(self._vartypes_) > 1 and type(dataclasses.MISSING) in self._vartypes_:
+            self._vartypes_.remove(type(dataclasses.MISSING))
 
-        if self._vartype_ == dataclasses.MISSING:
-            self._vartype_names_ = []
-            self._current_vartype_ = dataclasses.MISSING
-            self._default_ = dataclasses.MISSING
+        self._vartypes_ = tuple(self._vartypes_)
 
-        else:
-            if isinstance(self._vartype_, type):
-                self._vartype_names_ = self._vartype_.__name__
-                self._current_vartype_ = self._vartype_
-
-                if type(default) is self._vartype_:
-                    self._default_ = default
-
-                else:
-                    self._default_ = dataclasses.MISSING
+        if len(self._vartypes_) == 1:
+            if self._vartypes_[0] == dataclasses.MISSING:
+                self._current_vartype_ = dataclasses.MISSING
+                self._default_ = dataclasses.MISSING
 
             else:
-                if isinstance(self._vartype_, set):
-                    self._vartype_ = tuple(self._vartype_)
+                self._current_vartype_ = self._vartypes_[0]
 
-                ndx = 0
-                if type(default) in self._vartype_:
-                    ndx = self._vartype_.index(type(default))
+                if type(default) is self._vartypes_[0]:
                     self._default_ = default
+
                 else:
                     self._default_ = dataclasses.MISSING
 
-                self._current_vartype_ = self._vartype_[ndx]
+        else:
+            ndx = 0
+            if type(default) in self._vartypes_:
+                ndx = self._vartypes_.index(type(default))
+                self._default_ = default
+            else:
+                self._default_ = dataclasses.MISSING
 
-                self._vartype_names_ = [t.__name__ for t in self._vartype_]
+            self._current_vartype_ = self._vartypes_[ndx]
 
-            if isinstance(valueChoices, set):
-                valueChoices = list(valueChoices)
+        if isinstance(valueChoices, set):
+            valueChoices = list(valueChoices)
 
         # NOTE: 2026-04-06 15:52:20
         #  self._value_choices_ is the mapping value_type -> sequence of values of type 'value_type'
-        # print(f"{self.__class__.__name__}.__init__: _vartype_ = {self._vartype_}")
+        self._value_choices_ = {}
         if isinstance(valueChoices, typing.Sequence) and len(valueChoices):
-            if all(isinstance(c, self._vartype_) for c in valueChoices):
-                if isinstance(self._vartype_, type):
-                     self._value_choices_ = {self._vartype_: valueChoices}
-
-                else:
-                     self._value_choices_ = {t: unique(list(filter(lambda c: isinstance(c, t), valueChoices))) for t in self._vartype_}
-        else:
-             self._value_choices_ = {}
+            for v in self._vartypes_:
+                vChoices = [c for c in valueChoices if isinstance(c, v)]
+                self._value_choices_[v] = vChoices
 
         self._validator_ = None
 
         if value is not dataclasses.MISSING:
-            if dt.check_type(value, self._vartype_).value:
+            if any(dt.check_type(type(value), t) for t in self._vartype_):
                 self._value_ = value
+            # if dt.check_type(value, self._vartype_).value:
+            #     self._value_ = value
 
         else:
             self._value_ = self._default_
 
-        # print(f"{self.__class__.__name__}.__init__ -> _vartype_ = {self._vartype_}, _default_ = {self._default_}")
+        # print(f"{self.__class__.__name__}.__init__ -> _vartypes_ = {self._vartypes_}, _default_ = {self._default_}")
         self._configureUI_()
 
         self._cached_value_ = {self._current_vartype_: self._value_}
+        # print(f"\t cached_value: {self._cached_value_}\n\t _vartype_names_: {self._vartype_names_}")
 
     def _configureUI_(self):
         self._layout_ = QtWidgets.QHBoxLayout(self)
@@ -2788,25 +2786,27 @@ class GenericInputWidget(QtWidgets.QFrame):
         self._setup_widgets_()
 
     def _setup_widgets_(self):
-        if self._vartype_ == dataclasses.MISSING:
-            self._inputWidget_ = self._createInputWidget_(self._vartype_)
+        self._typeCombo_ = QtWidgets.QComboBox(parent=self)
+        self._typeCombo_.setEditable(False)
+        self._typeCombo_.insertItems(0, self._vartype_names_)
 
-        elif isinstance(self._vartype_, type):
-            self._inputWidget_ = self._createInputWidget_(self._vartype_)
-            self._typeCombo_ = None
+        if self._current_vartype_ in self._vartypes_:
+            ndx = self._vartypes_.index(self._current_vartype_)
+            self._typeCombo_.setCurrentIndex(ndx)
+
+        if len(self._vartypes_) == 1:
+            self._inputWidget_ = self._createInputWidget_(self._vartypes_[0])
+
+            if self._vartypes_[0] == type(dataclasses.MISSING):
+                self._typeCombo_.setVisible(False)
+
+            # else:
+            #     self._inputWidget_ = self._createInputWidget_(self._vartypes_[0])
 
         else:
-            self._typeCombo_ = QtWidgets.QComboBox(parent=self)
-            self._typeCombo_.setEditable(False)
-            self._typeCombo_.insertItems(0, self._vartype_names_)
-            if self._current_vartype_ in self._vartype_:
-                ndx = self._vartype_.index(self._current_vartype_)
-                self._typeCombo_.setCurrentIndex(ndx)
-            #     self._current_vartype_ = self._vartype_[0]
-            #     ndx = 0
-            # else:
             self._inputWidget_ = self._createInputWidget_(self._current_vartype_)
-            self._typeCombo_.currentIndexChanged.connect(self._slot_typeIndexChanged)
+
+        self._typeCombo_.currentIndexChanged.connect(self._slot_typeIndexChanged)
 
         if self._typeCombo_:
             self._layout_.addWidget(self._typeCombo_)
@@ -2829,15 +2829,15 @@ class GenericInputWidget(QtWidgets.QFrame):
     @Slot(pq.Quantity)
     @Slot(QtCore.Qt.CheckState)
     def _slot_inputValueChanged(self, val: object):
-        if isinstance(self._vartype_, type):
-            self._current_vartype_ = self._vartype_
+        if not isinstance(self._typeCombo_, QtWidgets.QComboBox):
+            return
+        if len(self._vartypes_) == 1:
+            self._current_vartype_ = self._vartypes_[0]
         else:
-            if not isinstance(self._typeCombo_, QtWidgets.QComboBox):
-                return
             ndx = self._typeCombo_.currentIndex()
-            if ndx < 0 or ndx >= len(self._vartype_):
+            if ndx < 0 or ndx >= len(self._vartypes_):
                 return
-            self._current_vartype_ = self._vartype_[ndx]
+            self._current_vartype_ = self._vartypes_[ndx]
 
         if isinstance(val, QtCore.Qt.CheckState):
             if self._current_vartype_  is Tribool:
@@ -2878,7 +2878,7 @@ class GenericInputWidget(QtWidgets.QFrame):
     def _slot_typeIndexChanged(self, val: int):
         if self._typeCombo_:
             self._layout_.removeWidget(self._inputWidget_)
-            self._current_vartype_ = self._vartype_[val]
+            self._current_vartype_ = self._vartypes_[val]
             if self._current_vartype_ in self._cached_value_:
                 cachedVal = self._cached_value_[self._current_vartype_]
             else:
@@ -2943,53 +2943,47 @@ class GenericInputWidget(QtWidgets.QFrame):
         if isinstance(val, InputSpec):
             default = val.default
             valueChoices = val.choices
-            self._vartype_ = val.type
+            self._vartypes_ += (val.type, )
+
         else:
             default = val
             valueChoices = None
-            self._vartype_ = type(val)
+            self._vartypes_ += (type(val), )
 
-        if isinstance(self._vartype_, type):
-            self._vartype_names_ = self._vartype_.__name__
-            self._current_vartype_ = self._vartype_
+        if len(self._vartypes_) > 1 and type(dataclasses.MISSING) in self._vartypes_:
+            self._vartypes_ = tuple(t for t in self._vartypes_ if t is not type(dataclasses.MISSING))
 
-            if type(default) is self._vartype_:
+        self._vartype_names_ = [t.__name__ for t in self._vartypes_]
+
+        if len(self._vartypes_)==1:
+            self._current_vartype_ = self._vartypes_[0]
+
+            if type(default) is self._vartypes_[0]:
                 self._default_ = default
 
             else:
                 self._default_ = dataclasses.MISSING
 
         else:
-            if isinstance(self._vartype_, set):
-                self._vartype_ = tuple(self._vartype_)
-
             ndx = 0
-            if type(default) in self._vartype_:
-                ndx = self._vartype_.index(type(default))
+            if type(default) in self._vartypes_:
+                ndx = self._vartypes_.index(type(default))
                 self._default_ = default
             else:
                 self._default_ = dataclasses.MISSING
 
-            self._current_vartype_ = self._vartype_[ndx]
+            self._current_vartype_ = self._vartypes_[ndx]
 
-            self._vartype_names_ = [t.__name__ for t in self._vartype_]
+            # self._vartype_names_ = [t.__name__ for t in self._vartype_]
 
         if isinstance(valueChoices, set):
             valueChoices = list(valueChoices)
 
-        # NOTE: 2026-04-06 15:52:20
-        #  self._value_choices_ is the mapping value_type -> sequence of values of type 'value_type'
+        self._value_choices_ = {}
         if isinstance(valueChoices, typing.Sequence) and len(valueChoices):
-            if all(isinstance(c, self._vartype_) for c in valueChoices):
-                if isinstance(self._vartype_, type):
-                     self._value_choices_ = {self._vartype_: valueChoices}
-
-                else:
-                     self._value_choices_ = {t: unique(list(filter(lambda c: isinstance(c, t), valueChoices))) for t in self._vartype_}
-                     # self._value_choices_ = dict(map(lambda t: (t, unique(list(filter(lambda c: isinstance(c, t), valueChoices)))), self._vartype_))
-
-        else:
-            self._value_choices_ = {}
+            for v in self._vartypes_:
+                vChoices = [c for c in valueChoices if isinstance(c, v)]
+                self._value_choices_[v] = vChoices
 
         if self._inputWidget_:
             self._layout_.removeWidget(self._inputWidget_)
@@ -3004,7 +2998,7 @@ class GenericInputWidget(QtWidgets.QFrame):
         with qtutils.SignalBlocker(self._inputWidget_):
             if not isinstance(self._inputWidget_, QtWidgets.QLabel):
                 if self._typeCombo_:
-                    self._current_vartype_ = self._vartype_[self._typeCombo_.currentIndex()]
+                    self._current_vartype_ = self._vartypes_[self._typeCombo_.currentIndex()]
 
                 if self._current_vartype_ in self._cached_value_:
                     cachedVal = self._cached_value_[self._current_vartype_]
@@ -3049,7 +3043,18 @@ class GenericInputWidget(QtWidgets.QFrame):
 
                     self._cached_value_[self._current_vartype_] = self._inputWidget_.value()
 
-    def _createInputWidget_(self, t: type,c: typing.Sequence | None = None) -> QtWidgets.QWidget:
+    def setValueTypes(self, typ: type | typing.Sequence[type] | set[type]):
+        if isinstance(typ, type):
+            if typ not in self._vartypes_:
+                self._vartypes_ = (typ, )
+
+        elif isinstance(typ, (typing.Sequence , set)) and all (isinstance(t, type) for t in typ):
+            self._vartypes_ = tuple(set(typ))
+
+        # TODO  2026-12-31 10:53:16 finalize me !!!
+
+
+    def _createInputWidget_(self, t: type, c: typing.Sequence | None = None) -> QtWidgets.QWidget:
         value = self._default_ if self._value_ is dataclasses.MISSING else self._value_
 
         if t in self._value_choices_ and len(self._value_choices_[t]):
@@ -3170,7 +3175,7 @@ class GenericInputWidget(QtWidgets.QFrame):
                 w = QtWidgets.QLabel(parent=self)
                 w.setText(f"{value}")
 
-            elif t is dataclasses.MISSING:
+            elif t is type(dataclasses.MISSING):
                 # FIXME: 2026-04-06 22:10:42
                 # what to do with unsupported types?
                 # currently uses a QLabel with no text, as a placeholder

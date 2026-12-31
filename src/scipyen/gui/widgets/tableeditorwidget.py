@@ -348,7 +348,7 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
             self.currentSlice = self.currentSlice + 1
 
     def _proposeNewRowObject_(self, row:int):
-        if (isinstance(self._data_, (list, deque)) and len(self._data_):
+        if (isinstance(self._data_, (list, deque)) and len(self._data_)
             and (all(
                     isinstance(d,
                                    (int, float, str, bool, complex,
@@ -365,15 +365,15 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
             elif isinstance(obj, (np.integer, np.floating, np.complexfloating,
                                     np.character, np.bool)):
                 if isinstance(obj, np.integer):
-                    return np.array([int()])[0]
+                    return np.array([0])[0]
                 if isinstance(obj, np.floating):
-                    return np.array([float()])[0]
+                    return np.array([0.])[0]
                 if isinstance(obj, np.complexfloating):
-                    return np.array([complex()])[0]
+                    return np.array([0j])[0]
                 if isinstance(obj, np.bool):
-                    return np.array([bool()])[0]
+                    return np.array([False])[0]
                 if isinstance(obj, np.character):
-                    return np.array([str()])[0]
+                    return np.array([''])[0]
 
             elif isinstance(obj, pq.Quantity):
                 if isinstance(obj, pq.UnitQuantity):
