@@ -2646,7 +2646,8 @@ class GenericInputWidget(QtWidgets.QFrame):
                 default = dataclasses.MISSING,
                 value = dataclasses.MISSING,
                 valueChoices: set | typing.Sequence | None = None,
-                 ):
+                **kwargs
+                ):
         if isinstance(parent, QtWidgets.QWidget):
             parent_ = parent
         else:
@@ -2663,6 +2664,16 @@ class GenericInputWidget(QtWidgets.QFrame):
         self._value_ = dataclasses.MISSING
         self._vartypes_ = set()
         self._vartype_names_ = []
+
+        self._alwaysUseArrayEditor_ = kwargs.pop("alwaysUseArrayEditor", False)
+
+        if not isinstance(self._alwaysUseArrayEditor_, bool):
+            self._alwaysUseArrayEditor_ = False
+
+        self._alwaysUseQuantitySpinbox_ = kwargs.pop("alwaysUseQuantitySpinbox", False)
+
+        if not isinstance(self._alwaysUseQuantitySpinbox_, bool):
+            self._alwaysUseQuantitySpinbox_ = False
 
         if not isinstance(varType, type):
             self._value_ = varType
@@ -2943,12 +2954,15 @@ class GenericInputWidget(QtWidgets.QFrame):
         elif isinstance(val, pq.UnitQuantity):
             default = val
             # if val == pq.dimensionless:
+            valueChoices = None
+            self._vartypes_ += (type(val),)
 
 
         else:
             default = val
             valueChoices = None
             self._vartypes_ += (type(val), )
+
 
         if len(self._vartypes_) > 1 and type(dataclasses.MISSING) in self._vartypes_:
             self._vartypes_ = tuple(t for t in self._vartypes_ if t is not type(dataclasses.MISSING))
@@ -2990,7 +3004,8 @@ class GenericInputWidget(QtWidgets.QFrame):
         if self._typeCombo_:
             self._layout_.removeWidget(self._typeCombo_)
 
-        self._cached_value_.clear()
+        # self._cached_value_.clear()
+        self._cached_value_[type(val)] = val
 
         self._setup_widgets_()
 
@@ -3001,8 +3016,10 @@ class GenericInputWidget(QtWidgets.QFrame):
 
                 if self._current_vartype_ in self._cached_value_:
                     cachedVal = self._cached_value_[self._current_vartype_]
+
                 else:
-                    cachedVal = dataclasses.MISSING
+                    cachedVal = self._proposeValue_(self._current_vartype_)
+                    # cachedVal = dataclasses.MISSING
 
                 if isinstance(self._inputWidget_, QtWidgets.QComboBox):
                     if self._current_vartype_ in self._value_choices_:
@@ -3042,6 +3059,27 @@ class GenericInputWidget(QtWidgets.QFrame):
 
                     self._cached_value_[self._current_vartype_] = self._inputWidget_.value()
 
+    def _proposeValue_(self, valType: type):
+        if valType in (bool, Tribool, int, float, complex, str):
+            new_value = valType()
+        elif valType is np.character:
+            new_value = np.array([''])[0]
+        elif valType is np.integer:
+            new_value = np.array([0])[0]
+        elif valType is np.floating:
+            new_value = np.array([0.])[0]
+        elif valType is np.complexfloating:
+            new_value = np.array([0j])[0]
+        elif valType is np.character:
+            new_value = np.array([''])[0]
+        elif valType is pq.UnitQuantity:
+            new_value = pq.dimensionless
+        elif valType is pq.Quantity:
+            new_value = np.array([0])[0]*pq.dimensionless
+        else:
+            new_value = dataclasses.MISSING
+        return new_value
+
     def valuetypes(self):
         return self._vartypes_
 
@@ -3079,20 +3117,7 @@ class GenericInputWidget(QtWidgets.QFrame):
                 if not self._typeCombo_.isVisible():
                     self._typeCombo_.setVisible(True)
 
-            if self._current_vartype_ in (bool, Tribool, int, float, complex, str):
-                new_value = self._current_vartype_()
-            elif self._current_vartype_ is np.character:
-                new_value = np.array([''])[0]
-            elif self._current_vartype_ is np.integer:
-                new_value = np.array([0])[0]
-            elif self._current_vartype_ is np.floating:
-                new_value = np.array([0.])[0]
-            elif self._current_vartype_ is np.complexfloating:
-                new_value = np.array([0j])[0]
-            elif self._current_vartype_ is pq.UnitQuantity:
-                new_value = pq.dimensionless
-            elif self._current_vartype_ is pq.Quantity:
-                new_value = np.array([0])[0]*pq.dimensionless
+            new_value = self._proposeValue_(self._current_vartype_)
 
 
 
@@ -3110,6 +3135,7 @@ class GenericInputWidget(QtWidgets.QFrame):
             if isinstance(value, t) and value in  self._value_choices_[t]:
                 ndx =  self._value_choices_[t].index(self._default_)
                 w.setCurrentIndex(ndx)
+
             else:
                 w.setCurrentIndex(0)
 
@@ -3146,12 +3172,21 @@ class GenericInputWidget(QtWidgets.QFrame):
                 w.valueChanged.connect(self._slot_inputValueChanged)
 
             elif t in (float, np.floating):
-                w = QtWidgets.QDoubleSpinBox(parent = self)
+                if self.alwaysUseQuantitySpinbox:
+                    w = QuantitySpinBox(parent=self)
+
+                elif self.alwaysUseArrayEditor:
+                    w = ArrayEditorWidget(parent=self)
+
+                else:
+                    w = QtWidgets.QDoubleSpinBox(parent = self)
+
                 w.setMinimum(sys.float_info.min)
                 w.setMaximum(sys.float_info.max)
 
                 if isinstance(value, t):
                     w.setValue(value)
+
                 w.valueChanged.connect(self._slot_inputValueChanged)
 
             elif t == (complex, np.complexfloating):
@@ -3194,7 +3229,7 @@ class GenericInputWidget(QtWidgets.QFrame):
 
             elif t in (pq.Quantity, np.ndarray):
                 if isinstance(value, t):
-                    if value.size == 1:
+                    if value.size == 1 and not self.alwaysUseArrayEditor:
                         w = QuantitySpinBox(parent=self)
 
                     else:
@@ -3203,7 +3238,10 @@ class GenericInputWidget(QtWidgets.QFrame):
                     w.setValue(value)
 
                 else:
-                    w = QuantitySpinBox(parent=self)
+                    if self.alwaysUseArrayEditor:
+                        w = ArrayEditorWidget(parent=self)
+                    else:
+                        w = QuantitySpinBox(parent=self)
 
                 w.sig_valueChanged.connect(self._slot_inputValueChanged)
 
@@ -3266,3 +3304,28 @@ class GenericInputWidget(QtWidgets.QFrame):
 
     def validate(self, *args) -> bool:
         return True # for now...
+
+    @property
+    def alwaysUseArrayEditor(self) -> bool:
+        return self._alwaysUseArrayEditor_
+
+    @alwaysUseArrayEditor.setter
+    def alwaysUseArrayEditor(self, val: bool):
+        oldVal = self._alwaysUseArrayEditor_
+        self._alwaysUseArrayEditor_ = val is True
+        # if val is True and not isinstance(self._inputWidget_, ArrayEditorWidget):
+        # TODO: 2026-12-31 19:09:02 finish me:
+        # switch input widget ot the new type ONLY WHERE APPROPRIATE
+        # i.e., check the type of the current value
+
+    @property
+    def alwaysUseQuantitySpinbox(self) -> bool:
+        return self._alwaysUseQuantitySpinbox_
+
+    @alwaysUseQuantitySpinbox.setter
+    def alwaysUseQuantitySpinbox(self, val: bool):
+        oldVal = self._alwaysUseQuantitySpinbox_
+        self._alwaysUseQuantitySpinbox_ = val is True
+        # TODO: 2026-12-31 19:09:02 finish me
+        # switch input widget ot the new type ONLY WHERE APPROPRIATE
+        # i.e., check the type of the current value
