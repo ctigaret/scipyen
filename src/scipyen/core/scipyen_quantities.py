@@ -408,17 +408,21 @@ def getConstants():
 
     return ret
 
-def getUnits() -> dict:
+def getUnits() -> tuple:
     r"""Collects all physical unit definitions available to Scipyen.
     Units are defined in the Python Quantities package and augmented in this module.
 
     Returns:
     ========
-    A nested dictionary structure containing the mapping {family name ↦ value}
+    A tuple of units, irreducible and derived dict objects as follows
+    1. 'units' is the mapping {family name ↦ value}
         where 'value' is a mapping with two elements:
             "irreducible" ↦ set of irreducible UnitQuantity objects
             "derived" ↦ set of derived UnitQuantity objects — are defined by an
                         algebraic expression using other UnitQuantity objects.
+    2. 'irreducible' is a mapping {unit quantity ↦ set of family names}
+    3. 'derived' is a mapping {derived unit quantity ↦ set of family names}
+
     """
 
     unitsmodules = [(k,v) for (k,v) in pq.units.__dict__.items() if inspect.ismodule(v)] # + [pq.unitquantity]

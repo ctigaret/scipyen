@@ -361,6 +361,14 @@ class ObjectNode(Node):
         def getitem(obj, item, default=None):
             try:
                 return obj.__getitem__(item)
+
+            except:  # noqa: E722
+                return default
+
+        def getchilditem(obj, item, default=None):
+            try:
+                return tuple(obj).__getitem__(item)
+
             except:  # noqa: E722
                 return default
 
@@ -377,11 +385,11 @@ class ObjectNode(Node):
             len(self.objectInfo.children) == 0
             # or not node.objectInfo.indirect
             or self.objectInfo.objDataAsChild
-            or len(self.objectInfo.memberAccess) == 0
+            # or len(self.objectInfo.memberAccess) == 0
             or len(self.successors(tree.identifier)) > 0
             ):
             # TODO: 2026-09-21 14:16:58
-            # check if ALL children in objectInfo hve a corresponding successor
+            # check if ALL children in objectInfo have a corresponding successor
             # node in this node; else, add missing nodes up to max number of children
             # we want to "populate"
             return []
@@ -397,6 +405,9 @@ class ObjectNode(Node):
             and self.objectInfo.accessType == "index"
             ):
             accessor = getitem
+
+        elif self.objectInfo.accessType == "index":
+            accessor = getchilditem
 
         else:
             scipywarn(f"Unclear access method for children of data for this node ('{self.tag}' with '{self.identifier}')")
@@ -1772,13 +1783,33 @@ def _parseObject_(obj: typing.Union[list, tuple, deque,  # noqa: UP007,F811
         accessType = "attribute"
         readOnlyChildren = True
 
+    elif isinstance(obj, (set, frozenset)):
+        children = tuple(range(len(obj)))
+        # children = tuple(obj)
+        indirect = True
+
+#         if introspect:
+#             children = introspectObject(obj, predicate=predicate,
+#                                         includePrivate=includePrivate,
+#                                         includeCallables=includeCallables,
+#                                         includeTypeMembers=includeTypeMembers)
+#             indirect = True
+#         else:
+#             children = tuple(range(len(obj)))
+#             indirect = False
+#
+        memberAccess = () # access to the element of obj; set is not subscriptable hence this is an empty tuple here
+        accessType = "index" # access type to the internal representation when intriect is True
+
     else:
-        if introspect:
-            children = tuple(range(len(obj)))
-            indirect = True
-        else:
-            children = ()
-            introspect = False
+        children = tuple(range(len(obj)))
+        indirect = True
+        # if introspect:
+        #     children = tuple(range(len(obj)))
+        #     indirect = True
+        # else:
+        #     children = ()
+        #     introspect = False
 
         memberAccess = ("[","]")
         accessType = "index"

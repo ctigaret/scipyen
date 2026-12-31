@@ -2627,9 +2627,10 @@ class GenericInputWidget(QtWidgets.QFrame):
 
     sig_valueChanged = Signal(object, name = "sig_valueChanged")
 
-    SUPPORTED_TYPES = (bool, Tribool, int, float, complex,
+    SUPPORTED_TYPES = (bool, Tribool, int, float, complex, str,
                        np.integer, np.floating, np.complexfloating,
-                       pq.UnitQuantity, pq.Quantity, str, type(None), type(pd.NA))
+                       np.character,
+                       pq.UnitQuantity, pq.Quantity, type(None), type(pd.NA))
 
     # TODO: 2026-04-09 01:14:54
     # implement instantiation of objects with default (0-argument) c'tor -- maybe in a separate widget
@@ -2763,10 +2764,8 @@ class GenericInputWidget(QtWidgets.QFrame):
         self._validator_ = None
 
         if value is not dataclasses.MISSING:
-            if any(dt.check_type(type(value), t) for t in self._vartype_):
+            if any(dt.check_type(type(value), t) for t in self._vartypes_):
                 self._value_ = value
-            # if dt.check_type(value, self._vartype_).value:
-            #     self._value_ = value
 
         else:
             self._value_ = self._default_
@@ -2796,12 +2795,7 @@ class GenericInputWidget(QtWidgets.QFrame):
 
         if len(self._vartypes_) == 1:
             self._inputWidget_ = self._createInputWidget_(self._vartypes_[0])
-
-            if self._vartypes_[0] == type(dataclasses.MISSING):
-                self._typeCombo_.setVisible(False)
-
-            # else:
-            #     self._inputWidget_ = self._createInputWidget_(self._vartypes_[0])
+            self._typeCombo_.setVisible(False)
 
         else:
             self._inputWidget_ = self._createInputWidget_(self._current_vartype_)
@@ -2945,6 +2939,10 @@ class GenericInputWidget(QtWidgets.QFrame):
             valueChoices = val.choices
             self._vartypes_ += (val.type, )
 
+        elif isinstance(val, pq.UnitQuantity):
+            default = val
+            # valueChoices =
+
         else:
             default = val
             valueChoices = None
@@ -2955,7 +2953,7 @@ class GenericInputWidget(QtWidgets.QFrame):
 
         self._vartype_names_ = [t.__name__ for t in self._vartypes_]
 
-        if len(self._vartypes_)==1:
+        if len(self._vartypes_) == 1:
             self._current_vartype_ = self._vartypes_[0]
 
             if type(default) is self._vartypes_[0]:
@@ -2974,12 +2972,11 @@ class GenericInputWidget(QtWidgets.QFrame):
 
             self._current_vartype_ = self._vartypes_[ndx]
 
-            # self._vartype_names_ = [t.__name__ for t in self._vartype_]
-
         if isinstance(valueChoices, set):
             valueChoices = list(valueChoices)
 
         self._value_choices_ = {}
+
         if isinstance(valueChoices, typing.Sequence) and len(valueChoices):
             for v in self._vartypes_:
                 vChoices = [c for c in valueChoices if isinstance(c, v)]
@@ -3043,13 +3040,59 @@ class GenericInputWidget(QtWidgets.QFrame):
 
                     self._cached_value_[self._current_vartype_] = self._inputWidget_.value()
 
+    def valuetypes(self):
+        return self._vartypes_
+
     def setValueTypes(self, typ: type | typing.Sequence[type] | set[type]):
         if isinstance(typ, type):
             if typ not in self._vartypes_:
                 self._vartypes_ = (typ, )
 
         elif isinstance(typ, (typing.Sequence , set)) and all (isinstance(t, type) for t in typ):
+            if len(typ) == 0:
+                scipywarn("Passing an empty collection of value types is forbidden")
+                return
             self._vartypes_ = tuple(set(typ))
+
+        else:
+            raise ValueError(f"Expecting a type or a collection of types; instead got a {type(typ).__name__}")
+
+        self._vartype_names_ = [t.__name__ for t in self._vartypes_]
+
+        if self._current_vartype_ in self._vartypes_:
+            ndx = self._vartypes_.index(self._current_vartype_)
+            with qtutils.SignalBlocker(self._typeCombo_):
+                self._typeCombo_.setCurrentIndex(ndx)
+                if not self._typeCombo_.isVisible():
+                    self._typeCombo_.setVisible(True)
+
+        else:
+            old_cached_value = self._cached_value_[self._current_vartype_]
+            self._cached_value_.pop(self._current_vartype_)
+            self._current_vartype_ = self._vartypes_[0]
+            with qtutils.SignalBlocker(self._typeCombo_):
+                self._typeCombo_.clear()
+                self._typeCombo_.insertItems(0, self._vartype_names_)
+                self._typeCombo_.setCurrentIndex(0)
+                if not self._typeCombo_.isVisible():
+                    self._typeCombo_.setVisible(True)
+
+            if self._current_vartype_ in (bool, Tribool, int, float, complex, str):
+                new_value = self._current_vartype_()
+            elif self._current_vartype_ is np.character:
+                new_value = np.array([''])[0]
+            elif self._current_vartype_ is np.integer:
+                new_value = np.array([0])[0]
+            elif self._current_vartype_ is np.floating:
+                new_value = np.array([0.])[0]
+            elif self._current_vartype_ is np.complexfloating:
+                new_value = np.array([0j])[0]
+            elif self._current_vartype_ is pq.UnitQuantity:
+                new_value = pq.dimensionless
+            elif self._current_vartype_ is pq.Quantity:
+                new_value = np.array([0])[0]*pq.dimensionless
+
+
 
         # TODO  2026-12-31 10:53:16 finalize me !!!
 
