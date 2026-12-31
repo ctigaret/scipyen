@@ -16,6 +16,9 @@ import os
 # import traceback
 import typing
 
+from copy import deepcopy
+from collections import deque
+
 # import warnings
 # from collections import deque
 #### END core python modules
@@ -159,6 +162,11 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
         if not isinstance(self._decimals_, int) or self._decimals_ < 0:
             self._decimals_ = None
 
+        self._useInlineArrayEditor_ = kwargs.pop("useInlineArrayEditor", False)
+
+        if not isinstance(self._useInlineArrayEditor_, bool):
+            self._useInlineArrayEditor_ = False
+
         # NOTE: 2021-10-18 09:32:45
         # ### BEGIN keep this  - you may re-enable the possibility to use other custom tabular
         # data models
@@ -181,7 +189,8 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
         self._editItemDelegate_ = PythonItemDelegate(
             parent=self,
             enforceFloat = self._enforceFloat_,
-            decimals = self._decimals_)
+            decimals = self._decimals_,
+            useInlineArrayEditor = self._useInlineArrayEditor_)
 
         self._editItemDelegate_.sig_indexRowColChanged.connect(self.sig_indexRowColChanged)
 
@@ -337,6 +346,40 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
             and self._data_.ndim > 2
             and self.currentSlice <= self._data_.shape[self._slicingAxis_] -1 ):
             self.currentSlice = self.currentSlice + 1
+
+    def _proposeNewRowObject_(self, row:int):
+        if (isinstance(self._data_, (list, deque)) and len(self._data_):
+            and (all(
+                    isinstance(d,
+                                   (int, float, str, bool, complex,
+                                    np.integer, np.floating, np.complexfloating,
+                                    np.character, np.bool,
+                                    pq.Quantity)
+                                )
+                    for d in self._data_
+                    ))):
+            obj = self._data_[row]
+            if isinstance(obj, (int, float, str, bool, complex)):
+                return type(obj())
+
+            elif isinstance(obj, (np.integer, np.floating, np.complexfloating,
+                                    np.character, np.bool)):
+                if isinstance(obj, np.integer):
+                    return np.array([int()])[0]
+                if isinstance(obj, np.floating):
+                    return np.array([float()])[0]
+                if isinstance(obj, np.complexfloating):
+                    return np.array([complex()])[0]
+                if isinstance(obj, np.bool):
+                    return np.array([bool()])[0]
+                if isinstance(obj, np.character):
+                    return np.array([str()])[0]
+
+            elif isinstance(obj, pq.Quantity):
+                if isinstance(obj, pq.UnitQuantity):
+                    return deepcopy(obj)
+
+                return 0*obj.units
 
     def _getCategoricalDataColumnIndexes_(self):
         if isinstance(self._dataModel_._modelData_, pd.DataFrame):
@@ -584,7 +627,14 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
             self.setEditableToolButton.setIcon(QtGui.QIcon.fromTheme("object-unlocked"))
             self.setEditableToolButton.setToolTip("Editing enabled; toggle to disable")
 
+        self.useInlineArrayEditorToolButton.setChecked(self._useInlineArrayEditor_)
+        self.useInlineArrayEditorToolButton.toggled.connect(self._slot_useInlineArrayEditor)
+
         self.setEditableToolButton.toggled.connect(self._slot_setEditable)
+
+    @Slot(bool)
+    def _slot_useInlineArrayEditor(self, value: bool):
+        self.useInlineArrayEditor = value is True
 
     @Slot(bool)
     def _slot_setEditable(self, value: bool):
@@ -1059,7 +1109,8 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
         modelIndexes = self.tableView.selectedIndexes()
         index = modelIndexes[0]
         row = index.row()
-        if model.insertModelRow(row, None, QtCore.QModelIndex()):
+        newObj = self._proposeNewRowObject_(row)
+        if model.insertModelRow(row, newObj, QtCore.QModelIndex()):
             self._data_ = model._modelData_
             self.sig_dataChanged.emit()
 
@@ -1072,7 +1123,8 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
         modelIndexes = self.tableView.selectedIndexes()
         index = modelIndexes[-1]
         row = index.row()+1
-        if model.insertModelRow(row, None, QtCore.QModelIndex()):
+        newObj = self._proposeNewRowObject_(index.row())
+        if model.insertModelRow(row, newObj, QtCore.QModelIndex()):
             self._data_ = model._modelData_
             self.sig_dataChanged.emit()
 
@@ -1084,10 +1136,25 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
 
         row = model.rowCount()
 
-        if row < model.rowCount():
-            row = row+1
+        # if row < model.rowCount():
+        #     row = row+1
 
-        if model.insertModelRow(row, None, QtCore.QModelIndex()):
+        # NOTE: 2026-12-30 23:59:43 FIXME
+        # below, row_value (2nd parameter) is passed as None
+        # but the tabular data model will create an instance of
+        # the appropriate type given the model data
+        #
+        # The problem is that when model data is a standard list, the type
+        # homogeneity of its elements is not guaranteed.
+        #
+        # This is where self._proposeNewRowObject_ comes in play, covering
+        # the almost general case of POD scalar values and Quantity objects
+        #
+        # Special cases are handled by the tabular data model via its
+        # _insertDataRow_ method
+        #
+        newObj = self._proposeNewRowObject_(row-1)
+        if model.insertModelRow(row, newObj, QtCore.QModelIndex()):
             self._data_ = model._modelData_
             self.sig_dataChanged.emit()
 
@@ -1100,6 +1167,13 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
         if index >= len(model.rowCount()):
             index = model.rowCount()
             insert = True
+
+        if obj is None:
+            if index == model.rowCount():
+                obj = self._proposeNewRowObject_(index-1)
+            else:
+                obj = self._proposeNewRowObject_(index)
+
 
         if (
             insert
@@ -1327,6 +1401,15 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
 
         if isinstance(self._editItemDelegate_, PythonItemDelegate):
             self._editItemDelegate_.decimals = self._decimals_
+
+    @property
+    def useInlineArrayEditor(self) -> bool:
+        return self._useInlineArrayEditor_
+
+    @useInlineArrayEditor.setter
+    def useInlineArrayEditor(self, val: bool):
+        self._useInlineArrayEditor_ = val is True
+        self._editItemDelegate_.useInlineArrayEditor = self._useInlineArrayEditor_
 
     @property
     def dataModel(self) -> QtCore.QAbstractTableModel:

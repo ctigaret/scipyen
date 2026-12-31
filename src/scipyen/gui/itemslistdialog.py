@@ -1,23 +1,22 @@
-# -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2024 Cezar M. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
-import os, sys
+import os, sys  # noqa: I001,F401
 import numpy as np
 import typing
-import qtpy
-from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, )
-from qtpy.QtCore import (Signal, Slot, Property,)
+# import qtpy
+from qtpy import (QtCore, QtGui, QtWidgets) #, QtSvg, QtXml, QtNetwork, )
+from qtpy.QtCore import (Signal, Slot, Property,)  # noqa: F401
 __has_PySide6__ = False
 __has_PyQt6__ = False
 __has_sip__ = False
 if os.environ["QT_API"] == "pyside6":
     __has_PySide6__ = True
-    import PySide6
-    from PySide6 import Shiboken
+    # import PySide6
+    # from PySide6 import Shiboken
     # from PySide6.QtCore import (Signal, Slot, Property,)
-    from PySide6.QtUiTools import loadUiType # -- A-HA!
+    # from PySide6.QtUiTools import loadUiType # -- A-HA!
     QAction = QtGui.QAction
     QActionGroup = QtGui.QActionGroup
     QShortcut = QtGui.QShortcut
@@ -25,8 +24,8 @@ else:
     if os.environ["QT_API"] == "pyqt6":
         __has_PyQt6__ = True
 
-    from qtpy import sip
-    from qtpy.uic import loadUiType
+    # from qtpy import sip
+    # from qtpy.uic import loadUiType
     QAction = QtWidgets.QAction
     QActionGroup = QtWidgets.QActionGroup
     QShortcut = QtWidgets.QShortcut
@@ -35,20 +34,15 @@ else:
 
 # NOTE: 2023-07-14 16:32:06
 # necessary to adapt to the situation where Scipyen is bundled
-from core.sysutils import adapt_ui_path
-from gui import guiutils
+# from core.sysutils import adapt_ui_path
+from gui import guiutils  # noqa: F401,I001
 from core.prog import scipywarn
 
 __module_path__ = os.path.abspath(os.path.dirname(__file__))
 
 
 # print(f"__ui_path__ {__ui_path__}")
-try:
-    from gui.itemslistdialog_ui import Ui_ItemsListDialog
-
-except:
-    __ui_path__ = adapt_ui_path(__module_path__, "itemslistdialog.ui")
-    Ui_ItemsListDialog, _ = loadUiType(__ui_path__)
+from gui.itemslistdialog_ui import Ui_ItemsListDialog
 
 
 class ItemsListDialog(QtWidgets.QDialog, Ui_ItemsListDialog):
@@ -62,8 +56,8 @@ class ItemsListDialog(QtWidgets.QDialog, Ui_ItemsListDialog):
         super(Ui_ItemsListDialog, self).__init__()
         self.setupUi(self)
         self.setModal(modal)
-        self.preSelected = list()
-        self._currentlySelected_ = list()
+        self.preSelected = []
+        self._currentlySelected_ = []
 
         self.searchLineEdit.undoAvailable=True
         self.searchLineEdit.redoAvailable=True
@@ -104,12 +98,12 @@ class ItemsListDialog(QtWidgets.QDialog, Ui_ItemsListDialog):
         self.selectionMode = selectmode
 
         if isinstance(itemsList, (tuple, list)) and \
-            all([isinstance(i, str) for i in itemsList]):
+            all(isinstance(i, str) for i in itemsList):
 
             if isinstance(preSelected, str) and preSelected in itemsList:
                 self.preSelected = [preSelected]
 
-            elif isinstance(preSelected, (tuple, list)) and all([(isinstance(s, str) and len(s.strip()) and s in itemsList) for s in preSelected]):
+            elif isinstance(preSelected, (tuple, list)) and all((isinstance(s, str) and len(s.strip()) and s in itemsList) for s in preSelected):
                 self.preSelected = preSelected
 
             # print(f"{self.__class__.__name__}.__init__ -> self.preSelected = {self.preSelected}")
@@ -151,10 +145,11 @@ class ItemsListDialog(QtWidgets.QDialog, Ui_ItemsListDialog):
     def validateItems(self, itemsList):
         # 2016-08-10 11:51:07
         # NOTE: in python3 all str are unicode
-        if itemsList is None or isinstance(itemsList, list) and (len(itemsList) == 0 or not all([isinstance(x,(str)) for x in itemsList])):
-            # QtWidgets.QMessageBox.critical(None, "Error", "Argument must be a list of string or unicode items.")
-            return False
-        return True
+        return not (itemsList is None or isinstance(itemsList, list) and (len(itemsList) == 0 or not all(isinstance(x,(str)) for x in itemsList)))
+        # if itemsList is None or isinstance(itemsList, list) and (len(itemsList) == 0 or not all([isinstance(x,(str)) for x in itemsList])):
+        #     # QtWidgets.QMessageBox.critical(None, "Error", "Argument must be a list of string or unicode items.")
+        #     return False
+        # return True
 
     @property
     def selectedItemsText(self):
@@ -169,17 +164,17 @@ class ItemsListDialog(QtWidgets.QDialog, Ui_ItemsListDialog):
     @selectionMode.setter
     def selectionMode(self, selectmode):
         if not isinstance(selectmode, (int, QtWidgets.QAbstractItemView.SelectionMode, str)):
-            raise TypeError("Expecting an int or a QtWidgets.QAbstractItemView.SelectionMode; got %s instead" % type(selectmode).__name__)
+            raise TypeError(f"Expecting an int or a QtWidgets.QAbstractItemView.SelectionMode; got {type(selectmode).__name__} instead")
 
         if isinstance(selectmode, int):
             if selectmode not in range(5):
-                raise ValueError("Invalid selection mode:  %d" % selectmode)
+                raise ValueError(f"Invalid selection mode: {selectmode}")
 
         elif isinstance(selectmode, str):
             if selectmode.strip().lower() not in ("single", "multi"):
-                raise ValueError("Invalid selection mode %s", selectmode)
+                raise ValueError(f"Invalid selection mode {selectmode}")
 
-            if selectmode == single:
+            if selectmode == "single":
                 selectmode = QtWidgets.QAbstractItemView.SingleSelection
 
             else:
@@ -196,14 +191,14 @@ class ItemsListDialog(QtWidgets.QDialog, Ui_ItemsListDialog):
             self.listWidget.clear()
             self.listWidget.addItems(itemsList)
 
-            if isinstance(preSelected, (tuple, list)) and len(preSelected) and all([(isinstance(s, str) and len(s.strip()) and s in itemsList) for s in preSelected]):
+            if isinstance(preSelected, (tuple, list)) and len(preSelected) and all((isinstance(s, str) and len(s.strip()) and s in itemsList) for s in preSelected):
                 self.preSelected=preSelected
 
             elif isinstance(preSelected, str) and len(preSelected.strip()) and preSelected in itemsList:
                 self.preSelected = [preSelected]
 
             else:
-                self.preSelected = list()
+                self.preSelected = []
 
             longestItemNdx = np.argmax([len(i) for i in itemsList])
             longestItem = itemsList[longestItemNdx]
@@ -258,7 +253,7 @@ class ItemsListDialog(QtWidgets.QDialog, Ui_ItemsListDialog):
     def selection(self) -> list[str]:
         items = self.selectedItems
         if len(items):
-            ret = list(map(lambda i: i.text(), items))
+            ret = [i.text() for i in items]
 
             if len(ret) == 1:
                 return ret[0]
@@ -267,5 +262,5 @@ class ItemsListDialog(QtWidgets.QDialog, Ui_ItemsListDialog):
                 return ret
 
         else:
-            return list()
+            return []
 

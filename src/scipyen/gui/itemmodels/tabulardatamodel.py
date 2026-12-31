@@ -585,7 +585,7 @@ class TabularDataModel(QtCore.QAbstractTableModel):
     @_insertDataRow_.register(deque)
     def __insertDataRow__(self, mdata: (list, deque), # noqa
                        row: int,
-                       obj: typing.Optional[object] = None) -> bool:
+                       obj: object | None = None) -> bool:
         if len(mdata):
             if all(isinstance(o, ephys_pathways.RecordingSource) for o in mdata):
                 if obj is None:
@@ -608,18 +608,23 @@ class TabularDataModel(QtCore.QAbstractTableModel):
             else:
                 if (all(
                     isinstance(d,
-                                    (int, float, str, bool,
+                                    (int, float, str, bool, complex,
                                     np.integer, np.floating, np.complexfloating,
                                     np.character, np.bool,
                                     pq.Quantity)
                                 )
                     for d in mdata
                     )
-                    and not isinstance(obj, ((int, float, str, bool,
+                    and not isinstance(obj, ((int, float, str, bool, complex,
                                     np.integer, np.floating, np.complexfloating,
                                     np.character, np.bool,
                                     pq.Quantity, types.NoneType)))):
                     return False
+
+                # if obj is None:
+                #     # create a default instance of the row above or below
+                #     if row == self.rowCount():
+                #         objType = type(self._modelData_[row-1])
 
         else:
             return False
@@ -735,22 +740,22 @@ class TabularDataModel(QtCore.QAbstractTableModel):
                                 return qVariant(str(self._modelData_.columns[section]))
 
                         elif role in (QtCore.Qt.ToolTipRole, QtCore.Qt.AccessibleDescriptionRole):
-                            if "%s" % self._modelData_.iloc[:,section].dtype == "category":
+                            if f"{self._modelData_.iloc[:,section].dtype}" == "category":
                                 if len(self._modelData_.iloc[:,section].cat.categories) > 6:
-                                    ret = "\n".join(["%d categories:" % len(self._modelData_.iloc[:,section].cat.categories)] + \
-                                                    ["%s" % v for v in self._modelData_.iloc[:,section].cat.categories[0:3]] + \
+                                    ret = "\n".join([f"{len(self._modelData_.iloc[:,section].cat.categories)} categories:"] + \
+                                                    [f"{v}" for v in self._modelData_.iloc[:,section].cat.categories[0:3]] + \
                                                     ["..."] + \
-                                                    ["%s" % v for v in self._modelData_.iloc[:,section].cat.categories[-3:]])
+                                                    [f"{v}" % v for v in self._modelData_.iloc[:,section].cat.categories[-3:]])
 
                                 else:
                                     ret = "\n".join(["categories:"] + \
-                                                    ["%s" % v for v in self._modelData_.iloc[:,section].cat.categories])
+                                                    [f"{v}" for v in self._modelData_.iloc[:,section].cat.categories])
                                 #print(ret)
 
                                 return qVariant(ret)
 
                             else:
-                                return qVariant("%s" % self._modelData_.iloc[:, section].dtype)
+                                return qVariant(f"{self._modelData_.iloc[:, section].dtype}")
 
                         else:
                             return qVariant()
@@ -765,21 +770,21 @@ class TabularDataModel(QtCore.QAbstractTableModel):
                             return qVariant(str(self._modelData_.index[section]))
 
                         elif role in (QtCore.Qt.ToolTipRole, QtCore.Qt.AccessibleDescriptionRole):
-                            if "%s" % self._modelData_.iloc[section,:].dtype == "category":
+                            if f"{self._modelData_.iloc[section,:].dtype}" == "category":
                                 if len(self._modelData_.iloc[section,:].cat.categories) > 6:
-                                    ret = " ".join(["%s" % v for v in self._modelData_.index.names] + \
-                                                ["%d categories:" % len(self._modelData_.iloc[section,:].cat.categories)] + \
-                                                ["%s" % v for v in self._modelData_.iloc[section,:].cat.categories[0:3]] + \
+                                    ret = " ".join([f"{v}" for v in self._modelData_.index.names] + \
+                                                [f"{len(self._modelData_.iloc[section,:].cat.categories)} categories:"] + \
+                                                [f"{v}" for v in self._modelData_.iloc[section,:].cat.categories[0:3]] + \
                                                 ["..."] +\
-                                                ["%s" % v for v in self._modelData_.iloc[section,:].cat.categories[-3:]])
+                                                [f"{v}" for v in self._modelData_.iloc[section,:].cat.categories[-3:]])
 
                                 else:
-                                    ret = " ".join(["%s" % v for v in self._modelData_.index.names] + \
+                                    ret = " ".join([f"{v}" for v in self._modelData_.index.names] + \
                                                 ["categories:"] + \
-                                                ["%s" % v for v in self._modelData_.iloc[section,:].cat.categories])
+                                                [f"{v}" for v in self._modelData_.iloc[section,:].cat.categories])
 
                             else:
-                                ret = " ".join(["%s" % v for v in self._modelData_.index.names] + ["(%s)" % self._modelData_.iloc[section,:].dtype])
+                                ret = " ".join([f"{v}" for v in self._modelData_.index.names] + [f"({self._modelData_.iloc[section,:].dtype})"])
 
                             return qVariant(ret)
 
@@ -794,19 +799,19 @@ class TabularDataModel(QtCore.QAbstractTableModel):
                                 return qVariant()
 
                         elif role in (QtCore.Qt.ToolTipRole, QtCore.Qt.AccessibleDescriptionRole):
-                            if "%s" % self._modelData_.iloc[section,:].dtype == "category":
+                            if f"{self._modelData_.iloc[section,:].dtype}":
                                 if len(self._modelData_.iloc[section,:].cat.category) > 6:
-                                    ret = " ".join(["%d categories:" % len(self._modelData_.iloc[section,:].cat.categories)] + \
-                                                    ["%s" % v for v in self._modelData_.iloc[section,:].cat.categories[0:3]] + \
+                                    ret = " ".join([f"{len(self._modelData_.iloc[section,:].cat.categories)} categories:"] + \
+                                                    [f"{v}" for v in self._modelData_.iloc[section,:].cat.categories[0:3]] + \
                                                     ["..."] + \
-                                                    ["%s" % v for v in self._modelData_.iloc[section,:].cat.categories[-3:]])
+                                                    [f"{v}" for v in self._modelData_.iloc[section,:].cat.categories[-3:]])
 
                                 else:
                                     ret = " ".join(["categories:"] + \
-                                                    ["%s" % v for v in self._modelData_.iloc[section,:].cat.categories])
+                                                    [f"{v}" for v in self._modelData_.iloc[section,:].cat.categories])
 
                             else:
-                                ret = "%s" % self._modelData_.iloc[section,:].dtype # the type of the data row, not of its index !
+                                ret = f"{self._modelData_.iloc[section,:].dtype}"  # the type of the data row, not of its index !
 
                             if section < self._modelData_.index.size:
                                 return qVariant(ret)
@@ -828,21 +833,21 @@ class TabularDataModel(QtCore.QAbstractTableModel):
                             return qVariant(str(self._modelData_.columns[section]))
 
                     elif role in (QtCore.Qt.ToolTipRole, QtCore.Qt.AccessibleDescriptionRole):
-                        if "%s" % self._modelData_.dtype == "category":
+                        if f"{self._modelData_.dtype}" == "category":
                             if len(self._modelData_.cat.categories) > 6:
-                                ret = "\n".join(["%d categories:" % len(self._modelData_.cat.categories)] + \
-                                                ["%s" % v for v in self._modelData_.cat.categories[0:3]] + \
+                                ret = "\n".join([f"{len(self._modelData_.cat.categories)} categories:"] + \
+                                                [f"{v}" for v in self._modelData_.cat.categories[0:3]] + \
                                                 ["..."] + \
-                                                ["%s" % v for v in self._modelData_.cat.categories[-3:]])
+                                                [f"{v}" for v in self._modelData_.cat.categories[-3:]])
 
                             else:
                                 ret = "\n".join(["categories:"] + \
-                                                ["%s" % v for v in self._modelData_.cat.categories])
+                                                [f"{v}" for v in self._modelData_.cat.categories])
 
                             return qVariant(ret)
 
                         else:
-                            return qVariant("%s" % self._modelData_.dtype)
+                            return qVariant(f"{self._modelData_.dtype}")
 
                     else:
                         return qVariant()
@@ -857,17 +862,17 @@ class TabularDataModel(QtCore.QAbstractTableModel):
 
                         elif role in (QtCore.Qt.ToolTipRole, QtCore.Qt.AccessibleDescriptionRole):
                             try:
-                                if "%s" % self._modelData_.iloc[section].dtype == "category":
+                                if f"{self._modelData_.iloc[section].dtype}" == "category":
                                     if len(self._modelData_.iloc[section].cat.categories) > 6:
-                                        ret = " ".join(["%s" % v for v in self._modelData_.index.names] +\
-                                                    ["%d categories:" % len(self._modelData_.iloc[section].cat.categories)] + \
-                                                    ["%s" % v for v in self._modelData_.iloc[section].cat.categories[0:3]] + \
+                                        ret = " ".join([f"{v}" for v in self._modelData_.index.names] +\
+                                                    [f"{len(self._modelData_.iloc[section].cat.categories)} categories:"] + \
+                                                    [f"{v}" for v in self._modelData_.iloc[section].cat.categories[0:3]] + \
                                                     ["..."] + \
-                                                    ["%s" % v for v in self._modelData_.iloc[section].cat.categories[-3:]])
+                                                    [f"{v}" for v in self._modelData_.iloc[section].cat.categories[-3:]])
 
                                     else:
                                         ret = " ".join(["categories:"] +\
-                                                    ["%s" % v for v in self._modelData_.iloc[section].cat.categories])
+                                                    [f"{v}" for v in self._modelData_.iloc[section].cat.categories])
                                 return qVariant(ret)
 
                             except: # noqa
@@ -887,21 +892,21 @@ class TabularDataModel(QtCore.QAbstractTableModel):
                                 return qVariant(str(self._modelData_.index[section]))
 
                             elif role in (QtCore.Qt.ToolTipRole, QtCore.Qt.AccessibleDescriptionRole):
-                                if "%s" % self._modelData_.iloc[section].dtype == "category":
+                                if f"{self._modelData_.iloc[section].dtype}" == "category":
                                     if len(self._modelData_.iloc[section].cat.categories) > 6:
-                                        ret = " ".join(["%d categories:" % len(self._modelData_[section].cat.categories)] + \
-                                                    ["%s" % v for v in self._modelData_[section].cat.categories[0:3]] + \
+                                        ret = " ".join([f"{len(self._modelData_[section].cat.categories)} categories:"] + \
+                                                    [f"{v}" for v in self._modelData_[section].cat.categories[0:3]] + \
                                                     ["..."] + \
-                                                    ["%s" % v for v in self._modelData_[section].cat.categories[-3:]])
+                                                    [f"{v}" for v in self._modelData_[section].cat.categories[-3:]])
 
                                     else:
                                         ret = " ".join(["categories:"] + \
-                                                    ["%s" % v for v in self._modelData_[section].cat.categories])
+                                                    [f"{v}" for v in self._modelData_[section].cat.categories])
 
                                     return qVariant(ret)
 
                                 else:
-                                    return qVariant("%s" % self._modelData_[section].dtype) # the type of data at [section]
+                                    return qVariant(f"{self._modelData_[section].dtype}") # the type of data at [section]
 
                             else:
                                 return qVariant()
@@ -952,7 +957,7 @@ class TabularDataModel(QtCore.QAbstractTableModel):
                                     return qVariant("Sample")
 
                             else:
-                                return qVariant("%s (channel %d, %s)" % (self._modelData_.name, section-1, self._modelData_.dimensionality))
+                                return qVariant(f"{self._modelData_.name} (channel {section-1}, {self._modelData_.dimensionality})")
 
                     elif role in (QtCore.Qt.ToolTipRole, QtCore.Qt.AccessibleDescriptionRole):
                         try:
@@ -964,7 +969,7 @@ class TabularDataModel(QtCore.QAbstractTableModel):
                                 return qVariant(f"{tip}")
                             else:
                                 return qVariant()
-                        except:
+                        except: # noqa: E722
                             traceback.print_exc()
                             return qVariant()
 
@@ -1001,14 +1006,14 @@ class TabularDataModel(QtCore.QAbstractTableModel):
 
                 elif role in (QtCore.Qt.ToolTipRole, QtCore.Qt.AccessibleDescriptionRole):
                     if orientation == QtCore.Qt.Horizontal:
-                        lbl = "%s" % self._modelData_[:,section].dtype
+                        lbl = f"{self._modelData_[:,section].dtype}"
                         if isinstance(self._modelData_, pq.Quantity):
                             lbl += f" ({self._modelData_.units.dimensionality})"
                         return qVariant(lbl)
 
                     else:
                         if section < self._modelData_.shape[0]:
-                            return qVariant("%s" % self._modelData_[section,:].dtype)
+                            return qVariant(f"{self._modelData_[section,:].dtype}")
                         else:
                             return qVariant()
 
@@ -1063,15 +1068,15 @@ class TabularDataModel(QtCore.QAbstractTableModel):
         return mdata.iloc[row,col]
 
     @_modelDataGetter_.register(pd.Series)
-    def __modelDataGetter__(self, mdata: pd.DataFrame | pd.Series, row: int, col: int) -> object:
+    def __modelDataGetter__(self, mdata: pd.DataFrame | pd.Series, row: int, col: int) -> object: # noqa: F811
         return mdata.iloc[row]
 
     @_modelDataGetter_.register(pd.RangeIndex)
-    def __modelDataGetter__(self, mdata: pd.RangeIndex, row: int, col: int) -> object: # noqa
+    def __modelDataGetter__(self, mdata: pd.RangeIndex, row: int, col: int) -> object: # noqa: F811
         return mdata[row]
 
     @_modelDataGetter_.register(pd.Index)
-    def __modelDataGetter__(self, mdata: pd.Index, row: int, col: int) -> object: # noqa
+    def __modelDataGetter__(self, mdata: pd.Index, row: int, col: int) -> object: # noqa: F811
         if isinstance(mdata, pd.RangeIndex):
             val = mdata[row]
 
@@ -1081,7 +1086,7 @@ class TabularDataModel(QtCore.QAbstractTableModel):
         return val
 
     @_modelDataGetter_.register(TriggerProtocolList)
-    def __modelDataGetter__(self, mdata: TriggerProtocolList, row: int, col: int) -> object: # noqa
+    def __modelDataGetter__(self, mdata: TriggerProtocolList, row: int, col: int) -> object: # noqa: F811
         obj = mdata[row]
         attributeName = self._modelDataColumnHeaders_[col]
         if attributeName.lower() == "edit":
@@ -1279,7 +1284,7 @@ class TabularDataModel(QtCore.QAbstractTableModel):
         elif obj is ephys_pathways.SynapticPathway:
             self._modelDataColumnHeaders_ = dict(
                 tuple(
-                    map(
+                    map(  # noqa: C417
                         lambda x: (x[0], f"{x[1]}"),
                         enumerate(("name", "adc", "dac",
                                     "electrodeMode", "pathwayType", "Edit")
@@ -1290,7 +1295,7 @@ class TabularDataModel(QtCore.QAbstractTableModel):
         elif obj is ephys_pathways.RecordingEpisode:
             self._modelDataColumnHeaders_ = dict(
                 tuple(
-                    map( # noqa
+                    map( # noqa: C417
                         lambda x: (x[0], f"{x[1]}"),
                         enumerate(("name", "begin", "end", "beginFrame", "nFrames",
                                 "procedure", "protocol", "episodeType", "stimLayout",
@@ -1302,7 +1307,7 @@ class TabularDataModel(QtCore.QAbstractTableModel):
         elif obj is sdc.Episode:
             self._modelDataColumnHeaders_ = dict(
                 tuple(
-                    map( # noqa
+                    map( # noqa: C417
                         lambda x: (x[0], f"{x[1]}"),
                         enumerate(("name", "begin", "end", "beginFrame", "nFrames",
                                 "procedure", "Edit"))
@@ -1713,7 +1718,7 @@ class TabularDataModel(QtCore.QAbstractTableModel):
                     )
                 self._modelDataColumns_ = len(self._modelDataColumnHeaders_)
 
-            elif all(isinstance(d, (list, tuple. deque)) for d in data):
+            elif all(isinstance(d, (list, tuple, deque)) for d in data):
                 # NOTE: 2026-06-07 21:59:50 Row-major !!!
                 # i.e., access is data[row][column] ≡ data[y][x]
                 assert all(len(d) == len(data[0]) for d in data[1:]), "Sequences with non-rectangular shape are not supported"
@@ -1963,6 +1968,7 @@ class TabularDataModel(QtCore.QAbstractTableModel):
             else:
                 param = pyvalue
                 # params[attr] = pyvalue
+
             if old_val != param:
                 setattr(obj, attr, param)
 
@@ -1982,7 +1988,28 @@ class TabularDataModel(QtCore.QAbstractTableModel):
 
         else:
             try:
-                mdata[row][col] = pyvalue
+                if isinstance(obj, np.ndarray):
+                    # print(f"{self.__class__.__name__}._setValueInModelData_(pyvalue={pyvalue})")
+                    if dt.is_scalar(pyvalue):
+                        if obj.ndim == 0:
+                            # ignore "col"
+                            obj = pyvalue
+
+                        else:
+                            obj[col] = pyvalue
+                    else:
+                        if len(self._modelDataColumnHeaders_) == 1: # this happend when mdata is a 1D list or deque
+                            # the whole row is actually an array in a single "cell"
+                            obj = pyvalue
+                        else:
+                            raise RuntimeError("Array dimensions mismatch")
+                    mdata[row] = obj
+
+                else:
+                    mdata[row][col] = pyvalue
+
+                return True
+
             except:  # noqa: E722
                 traceback.print_exc()
                 return False
@@ -2028,18 +2055,18 @@ class TabularDataModel(QtCore.QAbstractTableModel):
     def immutability(self, value:dict):
         # d = {"columns":list(), "rows": list(), "joint":False}
         if not isinstance(value, dict):
-            self._immutability_ = {"columns":list(), "rows": list(), "joint":False}
+            self._immutability_ = {"columns": [], "rows": [], "joint": False}
         else:
             if "columns" in value and isinstance(value["columns"], typing.Sequence):
                 if len(value["columns"]) == 0 or not all(isinstance(v, int) for v in value["columns"]):
-                    self._immutability_["columns"] = list()
+                    self._immutability_["columns"] = []
 
                 else:
                     self._immutability_["columns"] = list(value["columns"])
 
             if "rows" in value and isinstance(value["rows"], typing.Sequence):
                 if len(value["rows"]) == 0 or not all(isinstance(v, int) for v in value["rows"]):
-                    self._immutability_["rows"] = list()
+                    self._immutability_["rows"] = []
 
                 else:
                     self._immutability_["rows"] = list(value["rows"])

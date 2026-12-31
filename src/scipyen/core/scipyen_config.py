@@ -153,7 +153,7 @@ from traitlets.utils.bunch import Bunch
 import traitlets.config  # noqa: F401
 from .traitcontainers import DataBag
 from core import (traitutils, strutils)  # noqa: F401
-from core.prog import (safewrapper, print_styled, scipywarn)  # noqa: F401
+from core.prog import (safewrapper, print_styled, scipywarn, timemethod)  # noqa: F401
 from core.workspacefunctions import user_workspace
 from core.scipyen_quantities import(quantity2str, str2quantity)
 from iolib.jsonio import (object2JSON, json2python)  # noqa: F401
@@ -1463,6 +1463,7 @@ class ScipyenConfigurable:
                 setter = getattr(self, settername)
                 setter(val)
 
+    # @timemethod
     def loadSettings(self):
         cfg = self.clsconfigurables
 

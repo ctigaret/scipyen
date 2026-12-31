@@ -5,6 +5,7 @@ from contextlib import (
 )
 from functools import wraps
 import time
+from qtpy import QtCore
 
 class Timer(object):
     r"""Recipe 13.13 "Making a Stopwatch Timer" in Python Cookbook 3rd Ed. 2013"""

@@ -152,6 +152,10 @@ class TableEditor(ScipyenViewer):
         super().__init__(data=data, parent=parent, win_title=win_title, doc_title = doc_title, ID=ID, *args, **kwargs) # calls _configureUI_ and loadSettings
 
         self._decimals_ = kwargs.pop("decimals", None)
+        self._useInlineArrayEditor_ = kwargs.pop("useInlineArrayEditor", False)
+
+        if not isinstance(self._useInlineArrayEditor_, bool):
+            self._useInlineArrayEditor_ = False
 
         self.selectedColumnIndex      = None
         self.selectedRowIndex         = None
@@ -755,3 +759,12 @@ class TableEditor(ScipyenViewer):
             self._decimals_ = None
 
         self.tableWidget.decimals = self._decimals_
+
+    @property
+    def useInlineArrayEditor(self) -> bool:
+        return self._useInlineArrayEditor_
+
+    @useInlineArrayEditor.setter
+    def useInlineArrayEditor(self, val: bool):
+        self._useInlineArrayEditor_ = val is True
+        self.tableWidget.useInlineArrayEditor = self._useInlineArrayEditor_

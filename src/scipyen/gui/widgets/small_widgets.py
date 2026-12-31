@@ -518,7 +518,8 @@ class LineEdit(QtWidgets.QLineEdit):
     def __init__(self, parent: QtWidgets.QWidget | None = None,
                  contents: str | None = None,
                  lazy: bool = False,
-                 validator: QtGui.QValidator | None = None):
+                 validator: QtGui.QValidator | None = None,
+                 **kwargs):
         contents_ = None
         parent_ = None
 
@@ -683,7 +684,9 @@ class LineEdit(QtWidgets.QLineEdit):
     @property
     def lazy(self) -> bool:
         r"""When True, the widget emits sig_textChanged after pressing the Enter (Return) key.
-    The textChanged signal should NOT be connected to any slot in your UI.
+    The textChanged signal (inherited from QLineEdit) should NOT be connected to
+    any slot in your UI.
+
     Instead, connect the sig_textChanged signal of this widget to your UI slot(s).
 
     When, False, then you should connect the textChanged signal to your UI slot(s)
@@ -707,9 +710,11 @@ class ArrayEditorWidget(QtWidgets.QFrame):
     r"""Widget for editing (small) numeric arrays"""
     sig_valueChanged = Signal(object, name = "sig_valueChanged")
 
+    defaultMaxArraySize = 10
+
     def __init__(self, parent = None,
                  value: np.ndarray | typing.Sequence | typing.Set | None = None,
-                 ):
+                 **kwargs):
         value_ = None
 
         if isinstance(parent, QtWidgets.QWidget):
@@ -735,6 +740,12 @@ class ArrayEditorWidget(QtWidgets.QFrame):
 
         self._value_ = value_
 
+        maxArraySize = kwargs.pop("maxArraySize", self.defaultMaxArraySize)
+        if not isinstance(maxArraySize, int) or maxArraySize <= 0:
+            maxArraySize = self.defaultMaxArraySize
+
+        self._maxArraySize_ = maxArraySize
+
         self._configureUI_()
 
     def _configureUI_(self):
@@ -744,7 +755,7 @@ class ArrayEditorWidget(QtWidgets.QFrame):
         self._setup_widgets_()
 
     def _setup_widgets_(self):
-        if self._value_ is None or (isinstance(self._value_, (typing.Sequence, typing.Set)) and all(isinstance(v, numbers.Number) for v in self._value_)):
+        if self._value_ is None or (isinstance(self._value_, (typing.Sequence, set)) and all(isinstance(v, numbers.Number) for v in self._value_)):
             w = LineEdit(parent=self)
             w.redoAvailable = True
             w.undoAvailable = True
@@ -755,10 +766,11 @@ class ArrayEditorWidget(QtWidgets.QFrame):
                 w.setText(f"{self._value_}")
 
             w.textChanged.connect(self._slot_valuesEdited)
-            w.sig_lazy.connect(self._slot_lazyTextChanges)
+            w.sig_lazy.connect(self._slot_lazyTextChanged)
 
         elif isinstance(self._value_, np.ndarray):
-            if not dt.is_vector(self._value_) or self._value_.size > 5: # seems like a good compromise?
+            # print(f"{self.__class__.__name__}<{self.objectName()}>._setup_widgets_ value {self._value_} is:\nscalar -> {dt.is_scalar(self._value_)}\nvector -> {dt.is_vector(self._value_)}\nsize: {self._value_.size}")
+            if not (dt.is_scalar(self._value_) or dt.is_vector(self._value_)) or self._value_.size > self._maxArraySize_: # seems like a good compromise?
                 if self._value_.ndim < 3:
                     w = ElidedPushButton(self)
                     w.setText(f"Edit {type(self._value_).__name__} with size {self._value_.size} and shape {self._value_.shape}")
@@ -777,7 +789,7 @@ class ArrayEditorWidget(QtWidgets.QFrame):
                 w.setValidator(NumericStringValidator(self))
                 w.setText(f"{self._value_}")
                 w.textChanged.connect(self._slot_valuesEdited)
-                w.sig_lazy.connect(self._slot_lazyTextChanges)
+                w.sig_lazy.connect(self._slot_lazyTextChanged)
 
         self._inputWidget_ = w
 
@@ -805,46 +817,79 @@ class ArrayEditorWidget(QtWidgets.QFrame):
             self._value_ = te.value()
 
     @Slot(bool)
-    def _slot_lazyTextChanges(self, val: bool):
+    def _slot_lazyTextChanged(self, val: bool):
         if not isinstance(self._inputWidget_, LineEdit):
             return
+
         if val is True:
             if self._inputWidget_.receivers(self._inputWidget_.textChanged) > 0:
-                self._inputWidget_.textChanged.disconnect(self._slot_timesChanged)
+                self._inputWidget_.textChanged.disconnect(self._slot_valuesEdited)
 
-            self._inputWidget_.sig_textChanged.connect(self._slot_timesChanged)
+            self._inputWidget_.sig_textChanged.connect(self._slot_valuesEdited)
 
         else:
             if self.timesLineEdit.receivers(self.timesLineEdit.sig_textChanged) > 0:
-                self.timesLineEdit.sig_textChanged.disconnect(self._slot_timesChanged)
+                self.timesLineEdit.sig_textChanged.disconnect(self._slot_valuesEdited)
 
-            self.timesLineEdit.textChanged.connect(self._slot_timesChanged)
+            self.timesLineEdit.textChanged.connect(self._slot_valuesEdited)
 
     @Slot(str)
     def _slot_valuesEdited(self, value: str):
-       if len(value.strip()) == 0:
-           self._value_ = None
-       else:
-           try:
-               v = eval(value) # will eval numeric sequences; will fail for arrays
-               self._value_ = v
-           except: # noqa
-                try:
-                    v = scq.str2quantity_2(value)
-                    self._value_ = v
-                except: # noqa
-                    return
+        # print(f"{self.__class__.__name__}<{self.objectName()}>._slot_valuesEdited(value = {value})")
+        if len(value.strip()) == 0:
+            self._value_ = None
+
+        else:
+            try:
+                v = scq.str2quantity_2(value)
+                self._value_ = v
+                # self.sig_valueChanged.emit(self._value_)
+            except:
+                traceback.print_exc()
+                return
+            # # CAUTION: 2026-12-30 22:50:53 Brute force approach
+            # try:
+            #     v = eval(value) # will eval numeric sequences; will fail for arrays
+            #     self._value_ = v
+            #     self.sig_valueChanged.emit(self._value_)
+            #
+            # except: # noqa
+            #     traceback.print_exc()
+            #     try:
+            #         v = scq.str2quantity_2(value)
+            #         self._value_ = v
+            #         self.sig_valueChanged.emit(self._value_)
+            #
+            #     except: # noqa
+            #         traceback.print_exc()
+            #         return
+
+        # print(f"\t to emit {self._value_}")
+        self.sig_valueChanged.emit(self._value_)
 
     def value(self):
         return self._value_
 
-    def setValue(self, value: np.ndarray | typing.Sequence | typing.Set | None = None):
+    def setValue(self, value: np.ndarray | typing.Sequence | set | None = None):
         if (isinstance(value, np.ndarray) and issubclass(value.dtype.type, np.number)
-            or (isinstance(value, (typing.Sequence, typing.Set)) and all(isinstance(v, numbers.Number) for v in value))):
+            or (isinstance(value, (typing.Sequence, set)) and all(isinstance(v, numbers.Number) for v in value))):
             self._value_ = value
 
         else:
             self._value_ = None
+
+        self._update_()
+
+    @property
+    def maxArraySize(self) -> int:
+        return self._maxArraySize_
+
+    @maxArraySize.setter
+    def maxArraySize(self, val: int):
+        if not isinstance(val, int) or val <= 0:
+            self._maxArraySize_ = self.defaultMaxArraySize
+        else:
+            self._maxArraySize_ = val
 
         self._update_()
 
@@ -2589,8 +2634,8 @@ class GenericInputWidget(QtWidgets.QFrame):
     # TODO: 2026-04-09 01:14:54
     # implement instantiation of objects with default (0-argument) c'tor -- maybe in a separate widget
 
-    def __init__(self, parent = None, varType: typing.Union[
-                typing.Set[type], typing.Sequence[type],
+    def __init__(self, parent = None, varType: typing.Union[  # noqa: UP007
+                set[type], typing.Sequence[type],
                 typing.Sequence[numbers.Number],
                 pq.UnitQuantity, pq.Quantity,
                 InputSpec, dataclasses.Field,
@@ -2598,9 +2643,8 @@ class GenericInputWidget(QtWidgets.QFrame):
                 type(dataclasses.MISSING)
                 ] = dataclasses.MISSING,
                 default = dataclasses.MISSING,
-                 value = dataclasses.MISSING,
-                 valueChoices: typing.Set | typing.Sequence | None = None,
-
+                value = dataclasses.MISSING,
+                valueChoices: set | typing.Sequence | None = None,
                  ):
         if isinstance(parent, QtWidgets.QWidget):
             parent_ = parent
@@ -2664,7 +2708,7 @@ class GenericInputWidget(QtWidgets.QFrame):
 
             if not ((isinstance(varType, type) and varType in self.SUPPORTED_TYPES)
                     or (
-                        isinstance(varType, (typing.Set, typing.Sequence))
+                        isinstance(varType, (set, typing.Sequence))
                         and len(varType)>0
                         and all(dt.check_type(v, self.SUPPORTED_TYPES).value for v in varType)
                         # and all((isinstance(v, type) and dt.check_type(v, self.SUPPORTED_TYPES).value) for v in varType)
@@ -2750,6 +2794,7 @@ class GenericInputWidget(QtWidgets.QFrame):
         elif isinstance(self._vartype_, type):
             self._inputWidget_ = self._createInputWidget_(self._vartype_)
             self._typeCombo_ = None
+
         else:
             self._typeCombo_ = QtWidgets.QComboBox(parent=self)
             self._typeCombo_.setEditable(False)
@@ -2796,7 +2841,7 @@ class GenericInputWidget(QtWidgets.QFrame):
 
         if isinstance(val, QtCore.Qt.CheckState):
             if self._current_vartype_  is Tribool:
-                v_ = None if val == QtCore.Qt.PartiallyChecked else True if val == QtCore.Qt.Checked else False
+                v_ = None if val == QtCore.Qt.PartiallyChecked else val == QtCore.Qt.Checked
                 self._cached_value_[self._current_vartype_] = Tribool(v_)
 
             elif self._current_vartype_ is bool:
@@ -2815,7 +2860,7 @@ class GenericInputWidget(QtWidgets.QFrame):
     def _slot_valueChoiceIndexChanged(self, ndx: int):
         if len(self._value_choices_) == 0:
             return
-        choices =  self._value_choices_.get(self._current_vartype_, list())
+        choices =  self._value_choices_.get(self._current_vartype_, [])
         if len(choices) == 0:
             return
 
@@ -2844,11 +2889,12 @@ class GenericInputWidget(QtWidgets.QFrame):
             if isinstance(self._inputWidget_, QtWidgets.QComboBox):
                 if self._current_vartype_ in self._value_choices_:
                     choices = self._value_choices_[self._current_vartype_]
-                    if isinstance(cachedVal, self._current_vartype_):
-                        if cachedVal != dataclasses.MISSING and isinstance(cachedVal, self._current_vartype_):
-                            if cachedVal in choices:
-                                with qtutils.SignalBlocker(self._inputWidget_):
-                                    self._inputWidget_.setCurrentIndex(choices.index(cachedVal))
+                    if (isinstance(cachedVal, self._current_vartype_)
+                        and cachedVal != dataclasses.MISSING
+                        and isinstance(cachedVal, self._current_vartype_)
+                        and cachedVal in choices):
+                        with qtutils.SignalBlocker(self._inputWidget_):
+                            self._inputWidget_.setCurrentIndex(choices.index(cachedVal))
 
                     ndx = self._inputWidget_.currentIndex()
 
@@ -2866,7 +2912,7 @@ class GenericInputWidget(QtWidgets.QFrame):
                 state = self._inputWidget_.checkState()
 
                 if self._current_vartype_ is Tribool:
-                    v_ = None if state == QtCore.Qt.PartiallyChecked else True if state == QtCore.Qt.Checked else False
+                    v_ = None if state == QtCore.Qt.PartiallyChecked else state == QtCore.Qt.Checked
                     self._cached_value_[self._current_vartype_] = Tribool(v_)
 
                 elif self._current_vartype_ is bool:
@@ -2885,7 +2931,7 @@ class GenericInputWidget(QtWidgets.QFrame):
         if self._cached_value_[self._current_vartype_] == dataclasses.MISSING:
             if isinstance(self._inputWidget_, QtWidgets.QComboBox):
                 ndx = self._inputWidget_.currentIndex()
-                choices =  self._value_choices_.get(self._current_vartype_, list())
+                choices =  self._value_choices_.get(self._current_vartype_, [])
                 if ndx >= 0 and ndx < len(choices):
                     self._cached_value_[self._current_vartype_] = choices[ndx]
             else:
@@ -2926,7 +2972,7 @@ class GenericInputWidget(QtWidgets.QFrame):
 
             self._current_vartype_ = self._vartype_[ndx]
 
-            self._vartype_names_ = list(map(lambda t: t.__name__, self._vartype_))
+            self._vartype_names_ = [t.__name__ for t in self._vartype_]
 
         if isinstance(valueChoices, set):
             valueChoices = list(valueChoices)
@@ -2939,10 +2985,11 @@ class GenericInputWidget(QtWidgets.QFrame):
                      self._value_choices_ = {self._vartype_: valueChoices}
 
                 else:
-                     self._value_choices_ = dict(map(lambda t: (t, unique(list(filter(lambda c: isinstance(c, t), valueChoices)))), self._vartype_))
+                     self._value_choices_ = {t: unique(list(filter(lambda c: isinstance(c, t), valueChoices))) for t in self._vartype_}
+                     # self._value_choices_ = dict(map(lambda t: (t, unique(list(filter(lambda c: isinstance(c, t), valueChoices)))), self._vartype_))
 
         else:
-            self._value_choices_ = dict()
+            self._value_choices_ = {}
 
         if self._inputWidget_:
             self._layout_.removeWidget(self._inputWidget_)
@@ -2967,10 +3014,11 @@ class GenericInputWidget(QtWidgets.QFrame):
                 if isinstance(self._inputWidget_, QtWidgets.QComboBox):
                     if self._current_vartype_ in self._value_choices_:
                         choices = self._value_choices_[self._current_vartype_]
-                        if isinstance(cachedVal, self._current_vartype_):
-                            if cachedVal != dataclasses.MISSING and isinstance(cachedVal, self._current_vartype_):
-                                if cachedVal in choices:
-                                    self._inputWidget_.setCurrentIndex(choices.index(cachedVal))
+                        if (isinstance(cachedVal, self._current_vartype_)
+                            and cachedVal != dataclasses.MISSING
+                            and isinstance(cachedVal, self._current_vartype_)
+                            and cachedVal in choices):
+                            self._inputWidget_.setCurrentIndex(choices.index(cachedVal))
 
                         ndx = self._inputWidget_.currentIndex()
 
@@ -2988,7 +3036,7 @@ class GenericInputWidget(QtWidgets.QFrame):
                     state = self._inputWidget_.checkState()
 
                     if self._current_vartype_  is Tribool:
-                        v_ = None if state == QtCore.Qt.PartiallyChecked else True if state == QtCore.Qt.Checked else False
+                        v_ = None if state == QtCore.Qt.PartiallyChecked else state == QtCore.Qt.Checked
                         self._cached_value_[self._current_vartype_] = Tribool(v_)
 
                     elif self._current_vartype_ is bool:
@@ -3007,7 +3055,7 @@ class GenericInputWidget(QtWidgets.QFrame):
         if t in self._value_choices_ and len(self._value_choices_[t]):
             w = QtWidgets.QComboBox(parent = self)
             w.setEditable(False)
-            w.insertItems(0, list(map(lambda v: f"{v}",  self._value_choices_[t])))
+            w.insertItems(0, [f"{v}" for v in self._value_choices_[t]])
 
             if isinstance(value, t) and value in  self._value_choices_[t]:
                 ndx =  self._value_choices_[t].index(self._default_)
@@ -3083,10 +3131,11 @@ class GenericInputWidget(QtWidgets.QFrame):
                 if value is None:
                     value = pq.dimensionless
 
-                elif isinstance(value, pq.Quantity) and not isinstance(value, pq.UnitQuantity):
-                    if len(value.units.dimensionality) == 1:
-                        if value == self._default_:
-                            self._default_ = self._default_.units.dimensionality[0][0]
+                elif (isinstance(value, pq.Quantity)
+                      and not isinstance(value, pq.UnitQuantity)
+                      and len(value.units.dimensionality) == 1
+                      and value == self._default_):
+                    self._default_ = self._default_.units.dimensionality[0][0]
 
                 if isinstance(value, pq.UnitQuantity):
                     w.setValue(value)
@@ -3142,7 +3191,7 @@ class GenericInputWidget(QtWidgets.QFrame):
                 state = w.checkState()
 
                 if self._current_vartype_  is Tribool:
-                    v_ = None if state == QtCore.Qt.PartiallyChecked else True if state == QtCore.Qt.Checked else False
+                    v_ = None if state == QtCore.Qt.PartiallyChecked else state == QtCore.Qt.Checked
                     self._value_ = Tribool(v_)
 
                 elif self._current_vartype_ is bool:
@@ -3158,9 +3207,11 @@ class GenericInputWidget(QtWidgets.QFrame):
         return w
 
     def _check_update_value_choices_(self, t: type, val: typing.Any):
-        if t in  self._value_choices_ and len( self._value_choices_[t]):
-            if isinstance(val, t) and val not in  self._value_choices_[t]:
-                 self._value_choices_[t].insert(0, val)
+        if (t in  self._value_choices_
+            and len(self._value_choices_[t])
+            and isinstance(val, t)
+            and val not in self._value_choices_[t]):
+            self._value_choices_[t].insert(0, val)
 
 
     def validate(self, *args) -> bool:

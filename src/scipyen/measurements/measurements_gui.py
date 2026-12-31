@@ -340,11 +340,21 @@ class BasicSignalMeasurement(QtWidgets.QWidget, Ui_BasicSignalMeasurementWidget)
     #   1. TableEditorWidget
     #       requires location specs as tabular data (array/matrix etc) which may
     #       not always be the case
-    #   2. OR a custom ListWidget - to be defined
+    #
+    #       doable is presenting a list of quantity arrays, BUT in this case the
+    #       the item delegate opens a tableeditor widget; to avoid this, I must
+    #       code a flag to force the use of array editor widget instead of table editor widget
+    #
+    #   2. OR design a custom ListWidget
     #       use small_widgets.ArrayEditorWidget as item delegate for each item
     #       context menu to allow addition, removal, sorting
     #       ALTERNATIVELY this can be a TableEditorWidget with a single column
     #       using ArrayEditorWidget as item delegate
+    #
+    #       this is a more long-term project which woudl involve a custom ListItemModel
+    #       which I may revisit in the new year (useful for other things like as well)
+    #
+    #    Option (1) looks more doable right now
     #
     # location from layout page -> might need self.signalViewer to visualize the locations on data
     #

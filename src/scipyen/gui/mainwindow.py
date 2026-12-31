@@ -1297,6 +1297,10 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         # anywhere - keep available as app-wide threadpool for various sub-apps
         self.threadpool = QtCore.QThreadPool()
 
+        # access history database independently of the shell
+        self.historyAccessor = HistoryAccessor() # imported from IPython.core.history
+        # should not interfere with the history
+
         self._winFlagsCache_ = self.windowFlags()
 
         # if isinstance(getattr(self, "configurable_traits", None), DataBag):
@@ -1474,7 +1478,6 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         self.configTag = self.__class__.__name__
         self.loadSettings()
 
-        self.sig_splashMessage.emit("Loading User Plugins...")
 
         self._updateConsolesEditor()
 
@@ -1520,6 +1523,7 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
         # ### BEGIN NOTE: 2024-05-29 13:04:00
         #
         # Asynchronously launch the plugin loading mechanism
+        self.sig_splashMessage.emit("Loading User Plugins...")
         self.startPluginLoad.emit()
         #
         # ### END   NOTE: 2024-05-29 13:04:00
@@ -4392,9 +4396,9 @@ class ScipyenWindow(QtWidgets.QMainWindow, Ui_MainWindow, WorkspaceGuiMixin):
             # this is always 1 immediately after initialization
             self.executionCount = self.ipkernel.shell.execution_count
 
-            # access history database independently of the shell
-            self.historyAccessor = HistoryAccessor() # imported from IPython.core.history
-            # should not interfere with the history
+            # # access history database independently of the shell
+            # self.historyAccessor = HistoryAccessor() # imported from IPython.core.history
+            # # should not interfere with the history
 
             hist = self.historyAccessor.search('*')
 

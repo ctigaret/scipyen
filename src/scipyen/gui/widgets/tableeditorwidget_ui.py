@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'tableeditorwidget.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.11.1
+## Created by: Qt User Interface Compiler version 6.12.1
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -62,14 +62,23 @@ class Ui_TableEditorWidget(object):
 
         self.horizontalLayout.addWidget(self.nextSliceToolButton)
 
+        self.useInlineArrayEditorToolButton = QToolButton(TableEditorWidget)
+        self.useInlineArrayEditorToolButton.setObjectName(u"useInlineArrayEditorToolButton")
+        icon4 = QIcon(QIcon.fromTheme(u"text-field-framed"))
+        self.useInlineArrayEditorToolButton.setIcon(icon4)
+        self.useInlineArrayEditorToolButton.setCheckable(True)
+        self.useInlineArrayEditorToolButton.setAutoRaise(True)
+
+        self.horizontalLayout.addWidget(self.useInlineArrayEditorToolButton)
+
         self.horizontalSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
         self.horizontalLayout.addItem(self.horizontalSpacer)
 
         self.setEditableToolButton = QToolButton(TableEditorWidget)
         self.setEditableToolButton.setObjectName(u"setEditableToolButton")
-        icon4 = QIcon(QIcon.fromTheme(u"object-locked"))
-        self.setEditableToolButton.setIcon(icon4)
+        icon5 = QIcon(QIcon.fromTheme(u"object-locked"))
+        self.setEditableToolButton.setIcon(icon5)
         self.setEditableToolButton.setCheckable(True)
         self.setEditableToolButton.setAutoRaise(True)
 
@@ -124,6 +133,7 @@ class Ui_TableEditorWidget(object):
         self.nextSliceToolButton.setToolTip(QCoreApplication.translate("TableEditorWidget", u"Next frame of data", None))
 #endif // QT_CONFIG(tooltip)
         self.nextSliceToolButton.setText(QCoreApplication.translate("TableEditorWidget", u"Next", None))
+        self.useInlineArrayEditorToolButton.setText(QCoreApplication.translate("TableEditorWidget", u"...", None))
 #if QT_CONFIG(tooltip)
         self.setEditableToolButton.setToolTip(QCoreApplication.translate("TableEditorWidget", u"Allow/Prevent Editing", None))
 #endif // QT_CONFIG(tooltip)

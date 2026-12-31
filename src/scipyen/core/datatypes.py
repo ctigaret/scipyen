@@ -369,6 +369,7 @@ def is_vector(x):
 
 A vector is taken to be a numpy array with one dimension, or a numpy array |nbsp|
 with more than one dimensions and all but one axes are singleton axes.
+
 """
     import numpy as np
 

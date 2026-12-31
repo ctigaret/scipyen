@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 # $Id: tabledataview.py $
-# SPDX-FileCopyrightText: 2025 Cezar M. Tigaret <cezar.tigaret@gmail.com>
+# SPDX-FileCopyrightText: 2020-2025 Cezar M. Tigaret <cezar.tigaret@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
@@ -9,27 +8,27 @@
 # and tableeditor.TableEditor
 
 #### BEGIN core python modules
-from __future__ import print_function
+# from __future__ import print_function
 
-import os, inspect, warnings, traceback, datetime, typing, sys
-from functools import (singledispatch, singledispatchmethod)
+import os  # noqa: I001
+# from functools import (singledispatch, singledispatchmethod)
 
 #### END core python modules
 
 #### BEGIN 3rd party modules
-import pandas as pd
+# import pandas as pd
 
 r"""Custom table view, with placeholder text
 """
 
-import quantities as pq
+# import quantities as pq
 #import xarray as xa
-import numpy as np
-import neo
-from core.vigra_patches import vigra
+# import numpy as np
+# import neo
+# from core.vigra_patches import vigra
 # import qtpy
-from qtpy import (QtCore, QtGui, QtWidgets, QtXml, QtSvg, QtNetwork, )
-from qtpy.QtCore import (Signal, Slot, Property,)
+from qtpy import (QtCore, QtGui, QtWidgets) #, QtXml, QtSvg, QtNetwork, )  # noqa: I001
+from qtpy.QtCore import (Signal, Slot, Property,)  # noqa: F401
 __has_PySide6__ = False
 __has_PyQt6__ = False
 # __has_sip__ = False
@@ -52,6 +51,8 @@ else:
     QActionGroup = QtWidgets.QActionGroup
     QShortcut = QtWidgets.QShortcut
     # __has_sip__ = True
+
+from gui.itemmodels.roles import *  # noqa: I001
 
 class TableDataView(QtWidgets.QTableView):
     r"""Custom table view, with placeholder text.
@@ -141,7 +142,7 @@ For code painting the NW corner label see
         # NOTE: 2026-06-07 11:56:17
         # external editor NEEDS a separate QMainWindow!
         if isinstance(sender, QtWidgets.QPushButton):
-            model = self._currentModelIndex_.model()
+            # model = self._currentModelIndex_.model()
             role = ObjectDataRole if self._useObjectDataRole_ else QtCore.Qt.EditRole
 
             data = self._currentModelIndex_.data(role)

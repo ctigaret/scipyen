@@ -320,6 +320,19 @@ class MyProxyStyle(QtWidgets.QProxyStyle):
         
         return super().styleHint(hint, *args, **kwargs)
 
+# @prog.timefunc
+def installTranslator(app):
+    translator = QtCore.QTranslator(app)
+
+    if os.environ["QT_API"] == "pyside6":
+        translator.load(QtCore.QLocale.system(), "qtbase", "_", QtCore.QLibraryInfo.path(QtCore.QLibraryInfo.TranslationsPath))
+
+    else:
+        translator.load(QtCore.QLocale.system(), "qtbase", "_", QtCore.QLibraryInfo.location(QtCore.QLibraryInfo.TranslationsPath))
+
+    app.installTranslator(translator)
+
+# @prog.timefunc
 def main():
     # from gui import desktoputils # for is_kde or is_gnome
     # NOTE: 2025-01-22 08:57:15 
@@ -358,15 +371,17 @@ def main():
             app.setAttribute(QtCore.Qt.AA_DontUseNativeMenuBar, True)
             app.setAttribute(QtCore.Qt.AA_DontShowIconsInMenus, True)
 
-        translator = QtCore.QTranslator(app)
+        installTranslator(app)
 
-        if os.environ["QT_API"] == "pyside6":
-            translator.load(QtCore.QLocale.system(), "qtbase", "_", QtCore.QLibraryInfo.path(QtCore.QLibraryInfo.TranslationsPath))
-
-        else:
-            translator.load(QtCore.QLocale.system(), "qtbase", "_", QtCore.QLibraryInfo.location(QtCore.QLibraryInfo.TranslationsPath))
-
-        app.installTranslator(translator)
+        # translator = QtCore.QTranslator(app)
+        #
+        # if os.environ["QT_API"] == "pyside6":
+        #     translator.load(QtCore.QLocale.system(), "qtbase", "_", QtCore.QLibraryInfo.path(QtCore.QLibraryInfo.TranslationsPath))
+        #
+        # else:
+        #     translator.load(QtCore.QLocale.system(), "qtbase", "_", QtCore.QLibraryInfo.location(QtCore.QLibraryInfo.TranslationsPath))
+        #
+        # app.installTranslator(translator)
 
         # NOTE: 2025-07-01 14:45:39
         # This MUST be imported AFTER, and NOT BEFORE creating the app in the

@@ -395,7 +395,8 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
     def __init__(self, parent: QtWidgets.QWidget | None = None,
                  columnChoices: dict[int, dict[typing.Sequence, bool]] | None= None,
                  enforceFloat: bool = False,
-                 decimals: int | None = None):
+                 decimals: int | None = None,
+                 useInlineArrayEditor: bool = False):
         r"""Instantiates a PythonItemDelegate.
 
         Parameters:
@@ -432,6 +433,7 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
         self._usingObjectModel_: bool = False
         self._useObjectDataRole_: bool = False
         self._dataInObjectNode_: bool = False
+        self._useArrayEditorWidget_: bool = useInlineArrayEditor is True
         self._currentObjectNode_: ObjectNode | None = None
 
         self._currentModelIndex_: QtCore.QModelIndex | None = None
@@ -452,8 +454,6 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
 
         else:
             self._decimals_  = None
-
-        # self.sig_contentsChanged.connect(self._slot_sendToExternalEditor)
 
     def _checkColumnChoiceDict_(self, d:dict) -> bool:
         if not isinstance(d, dict):
@@ -545,6 +545,14 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
     @enforceFloat.setter
     def enforceFloat(self, val: bool):
         self._enforceFloat_ = val is True
+
+    @property
+    def useInlineArrayEditor(self) -> bool:
+        return self._useArrayEditorWidget_
+
+    @useInlineArrayEditor.setter
+    def useInlineArrayEditor(self, value: bool):
+        self._useArrayEditorWidget_ = value is True
 
     @property
     def columnChoices(self) -> dict:
@@ -643,20 +651,10 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
             else:
                 scipywarn(f"{self.__class__.__name__}.setChoicesForColumn: invalid choiceData: {choiceData}")
 
-    def createWidget(self, data:typing.Any,
-        choices: typing.Optional[  # noqa: UP045
-                                typing.Union[  # noqa: UP007
-                                    typing.Sequence[
-                                        typing.Union[enum.Enum,  # noqa: UP007
-                                                     enum.IntEnum,
-                                                     enum.Flag,
-                                                     TypeEnum,
-                                                     str]
-                                                    ],
-                                    dict]
-                                ] = None,
-        inModel: bool=True,
-        parent: QtWidgets.QWidget | None = None
+    def createWidget(self, data: typing.Any,
+                     choices: typing.Sequence[enum.Enum | enum.IntEnum | enum.Flag | TypeEnum | str] | dict | None = None,
+                     inModel: bool = True,
+                     parent: QtWidgets.QWidget | None = None
                      ) -> QtWidgets.QWidget:
         r"""Work around for use independently of an item model.
 
@@ -666,6 +664,8 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
     """
         from gui.widgets.tableeditorwidget import TableEditorWidget # import here to avoid circular imports (delegates is imported by tableeditorwidget as well)  # noqa: I001
         # from gui.itemmodels.tabulardatamodel import TabularDataModel
+
+        # print(f"{self.__class__.__name__}.createWidget(data: {type(data)})")
         widget = None
 
         if isinstance(data, (bool, np.bool)):# or "bool" in type(data).__name__:
@@ -746,7 +746,7 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
 
                     widget.currentIndexChanged.connect(self.slot_valueChanged)
 
-                    return widget
+                    # return widget
 
                 else:
                     scipywarn(f"Data ({data}) is not in the supplied choices ({choices})")
@@ -812,6 +812,7 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
                 widget.unitChanged.connect(self.slot_valueChanged)
 
             else:
+                # print(f"\t data.ndim: {data.ndim}")
                 if isinstance(data, neo.Event):
                     widget = neow.SimpleTriggerEventWidget(parent, data)
                     if not inModel:
@@ -821,93 +822,113 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
 
                 else:
                     isComplex = issubclass(data.dtype.type, np.complexfloating)
-                    if data.ndim == 0 or (data.ndim == 1 and data.size == 1):
-                        if isComplex:
-                            widget = smw.ComplexSpinBox(parent, data, enforceImmutableUnits=True) # disallow units change for individual data points in a Quantity
+
+                    if (self.useInlineArrayEditor
+                        and data.ndim <= 1
+                        and issubclass(data.dtype.type, (np.floating, np.integer, np.complexfloating))):
+                        widget = smw.ArrayEditorWidget(parent)
+                        if not inModel:
+                            widget.setValue(data)
+
+                        widget.sig_valueChanged.connect(self.slot_valueChanged)
+                        # widget.sig_valueChanged.connect(self.slot_dataChanged)
+
+                    else:
+                        if data.ndim == 0 or (data.ndim == 1 and data.size == 1):
+                            if isComplex:
+                                widget = smw.ComplexSpinBox(parent, data, enforceImmutableUnits=True) # disallow units change for individual data points in a Quantity
+
+                            else:
+                                widget = smw.QuantitySpinBox(parent, data, enforceImmutableUnits=True) # disallow units change for individual data points in a Quantity
+
+                            widget.setMinimum(-math.inf * data.units)
+                            widget.setMaximum(math.inf * data.units)
+                            widget.setSingleStep(1.0  * data.units)
+                            widget.disableUnitChange = True
+
+                            # widget.setValue(data)
+                            if not inModel:
+                                widget.setValue(data)
+
+                            widget.sig_valueChanged.connect(self.slot_valueChanged)
 
                         else:
-                            widget = smw.QuantitySpinBox(parent, data, enforceImmutableUnits=True) # disallow units change for individual data points in a Quantity
+                            widget = TableEditorWidget(parent, readOnly=False)
+                            if not inModel:
+                                widget.setData(data)
 
-                        widget.setMinimum(-math.inf * data.units)
-                        widget.setMaximum(math.inf * data.units)
-                        widget.setSingleStep(1.0  * data.units)
-                        widget.disableUnitChange = True
-
-                        # widget.setValue(data)
-                        if not inModel:
-                            widget.setValue(data)
-
-                        widget.sig_valueChanged.connect(self.slot_valueChanged)
-
-                    else:
-                        widget = TableEditorWidget(parent, readOnly=False)
-                        if not inModel:
-                            widget.setData(data)
-
-                        widget.sig_dataChanged.connect(self.slot_dataChanged)
-                        widget.sig_indexChanged.connect(self.sig_indexChanged) # connect signal 2 signal directly
-                        widget.sig_indexRowColChanged.connect(self.sig_indexRowColChanged) # connect signal 2 signal directly
+                            widget.sig_dataChanged.connect(self.slot_dataChanged)
+                            widget.sig_indexChanged.connect(self.sig_indexChanged) # connect signal 2 signal directly
+                            widget.sig_indexRowColChanged.connect(self.sig_indexRowColChanged) # connect signal 2 signal directly
 
         elif isinstance(data, np.ndarray):
-            if data.ndim == 0 or (data.ndim ==1 and data.size == 1):
-                if issubclass(data.dtype.type, np.floating):
-                    if isinstance(data, pq.Quantity):
-                        widget = smw.QuantitySpinBox(parent, data, enforceImmutableUnits=True) # disallow units change for individual data points in a Quantity
-                        widget.setMinimum(-math.inf * data.units)
-                        widget.setMaximum(math.inf * data.units)
-                        widget.setSingleStep(1.0  * data.units)
-                        widget.disableUnitChange = True
+            if (self.useInlineArrayEditor
+                and data.ndim <= 1
+                and issubclass(data.dtype.type, (np.floating, np.integer, np.complexfloating))):
+                widget = smw.ArrayEditorWidget(parent)
+                if not inModel:
+                    widget.setValue(data)
+                widget.sig_valueChanged.connect(self.slot_valueChanged)
+
+            else:
+                if data.ndim == 0 or (data.ndim ==1 and data.size == 1):
+                    if issubclass(data.dtype.type, np.floating):
+                        if isinstance(data, pq.Quantity):
+                            widget = smw.QuantitySpinBox(parent, data, enforceImmutableUnits=True) # disallow units change for individual data points in a Quantity
+                            widget.setMinimum(-math.inf * data.units)
+                            widget.setMaximum(math.inf * data.units)
+                            widget.setSingleStep(1.0  * data.units)
+                            widget.disableUnitChange = True
+                            if not inModel:
+                                widget.setValue(data)
+
+                            widget.sig_valueChanged.connect(self.slot_valueChanged)
+
+                        else:
+                            widget = QtWidgets.QDoubleSpinBox(parent, data)
+                            widget.setMinimum(-math.inf)
+                            widget.setMaximum(math.inf)
+                            if not inModel:
+                                widget.setValue(data)
+
+                            widget.valueChanged.connect(self.slot_valueChanged)
+
+                    elif issubclass(data.dtype.type, np.complexfloating):
+                        widget = smw.ComplexSpinBox(parent, data)
                         if not inModel:
                             widget.setValue(data)
 
                         widget.sig_valueChanged.connect(self.slot_valueChanged)
 
-                    else:
-                        widget = QtWidgets.QDoubleSpinBox(parent, data)
-                        widget.setMinimum(-math.inf)
-                        widget.setMaximum(math.inf)
+                    elif issubclass(data.dtype.type, np.integer):
+                        widget = QtWidgets.QSpinBox(parent)
+                        widget.setMinimum(-9999)
+                        widget.setMaximum(9999)
                         if not inModel:
                             widget.setValue(data)
 
                         widget.valueChanged.connect(self.slot_valueChanged)
 
-                elif issubclass(data.dtype.type, np.complexfloating):
-                    widget = smw.ComplexSpinBox(parent, data)
-                    if not inModel:
-                        widget.setValue(data)
+                    elif issubclass(data.dtype.type, np.character):
+                        widget = smw.LineEdit(data, parent=parent, lazy=True)
+                        widget.undoAvailable = True
+                        widget.redoAvailable = True
+                        widget.setClearButtonEnabled(True)
+                        # widget = smw.LazyLineEdit(parent)
+                        if not inModel:
+                            widget.setValue(data)
 
-                    widget.sig_valueChanged.connect(self.slot_valueChanged)
+                        widget.sig_textChanged.connect(self.slot_dataChanged)
 
-                elif issubclass(data.dtype.type, np.integer):
-                    widget = QtWidgets.QSpinBox(parent)
-                    widget.setMinimum(-9999)
-                    widget.setMaximum(9999)
-                    if not inModel:
-                        widget.setValue(data)
-
-                    widget.valueChanged.connect(self.slot_valueChanged)
-
-                elif issubclass(data.dtype.type, np.character):
-                    widget = smw.LineEdit(data, parent=parent, lazy=True)
-                    widget.undoAvailable = True
-                    widget.redoAvailable = True
-                    widget.setClearButtonEnabled(True)
-                    # widget = smw.LazyLineEdit(parent)
-                    if not inModel:
-                        widget.setValue(data)
-                        # widget.setText(data)
-
-                    widget.sig_textChanged.connect(self.slot_dataChanged)
-
-            else:
-                widget = TableEditorWidget(parent, readOnly=False)
-                widget.setData(data)
-                if not inModel:
+                else:
+                    widget = TableEditorWidget(parent, readOnly=False)
                     widget.setData(data)
+                    if not inModel:
+                        widget.setData(data)
 
-                widget.sig_dataChanged.connect(self.slot_dataChanged)
-                widget.sig_indexChanged.connect(self.sig_indexChanged)
-                widget.sig_indexRowColChanged.connect(self.sig_indexRowColChanged)
+                    widget.sig_dataChanged.connect(self.slot_dataChanged)
+                    widget.sig_indexChanged.connect(self.sig_indexChanged)
+                    widget.sig_indexRowColChanged.connect(self.sig_indexRowColChanged)
 
         elif isinstance(data, (vigra.filters.Kernel1D, vigra.filters.Kernel2D)):
             widget = TableEditorWidget(parent, readOnly=False)
@@ -1174,7 +1195,6 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
                             complex, np.complexfloating,
                             vigra.filters.Kernel1D, vigra.filters.Kernel2D,
                             str, np.character,
-                            # bytes, bytearray,
                             ))
                 or (
                     isinstance(obj, (pq.Quantity, np.ndarray))
@@ -1203,8 +1223,8 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
         self.sig_dataChanged.emit(self.sender())
         self.sig_contentsChanged.emit()
 
-    def createEditor(self, parent:QtWidgets.QWidget, option:int,
-                     index:QtCore.QModelIndex) -> QtWidgets.QWidget | None:
+    def createEditor(self, parent: QtWidgets.QWidget, option: int,
+                     index: QtCore.QModelIndex) -> QtWidgets.QWidget | None:
         r"""Overrides QStyledItemDelegate.createEditor
     """
         if not index.isValid():
@@ -1525,9 +1545,9 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
                     assert isinstance(editor, smw.QuantityChooserWidget), f"Incompatible editor widget type ({type(editor).__name__}) for {data_type_name} data"
 
                 else:
-                    assert isinstance(editor, (smw.QuantitySpinBox, smw.ComplexSpinBox, TableEditorWidget)), f"Incompatible editor widget type ({type(editor).__name__}) for {data_type_name} data"
+                    assert isinstance(editor, (smw.QuantitySpinBox, smw.ComplexSpinBox, smw.ArrayEditorWidget, TableEditorWidget)), f"Incompatible editor widget type ({type(editor).__name__}) for {data_type_name} data"
 
-                    if not isinstance(editor, TableEditorWidget) and data.ndim > 0:
+                    if not isinstance(editor, TableEditorWidget) and data.ndim > 1:
                         return
                     # if data.ndim > 0: # no editing of Quantity ARRAYS; only scalar Quantities can be edited; unlikely to encounter this, but here we go...
                     #     return
@@ -1599,7 +1619,7 @@ class PythonItemDelegate(QtWidgets.QStyledItemDelegate):
 
         if isinstance(editor, (QtWidgets.QSpinBox, QtWidgets.QDoubleSpinBox,
                                smw.QuantitySpinBox, smw.ComplexSpinBox,
-                               neow.SimpleTriggerEventWidget)):
+                               neow.SimpleTriggerEventWidget, smw.ArrayEditorWidget)):
             data = editor.value()
 
         elif isinstance(editor, QtWidgets.QLineEdit):
