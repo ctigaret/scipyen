@@ -23,6 +23,7 @@ from sympy import abc as symabc
 import PIL
 from PIL.Image import Image as PILImage
 import drawsvg as dw
+from traitlets import Bunch
 from tribool import Tribool
 
 # import matplotlib.pyplot as plt
@@ -31,6 +32,7 @@ from IPython.display import Image as IPImage
 from IPython.core.interactiveshell import is_integer_string
 
 import inflect
+from treelib import Tree, Node
 # import PIL # to convert latex strings to PIL Image
 
 InflectEngine = inflect.engine()
@@ -410,7 +412,6 @@ def ordinalToLetters(x: int, upperCase: bool = True) -> str:
 
 ordinal2letters = ordinalToLetters
 
-
 def lettersToOrdinal(x: str) -> int:
     r"""The inverse of ordinalToLetters.
     Case-insensitive.
@@ -436,21 +437,16 @@ def lettersToOrdinal(x: str) -> int:
 
 letters2ordinal = lettersToOrdinal
 
-# def str2sequence_2(s: str):
-#     from core.regexps import BRACKETED_SEQUENCE, DELIMITERS
-#
-#     DELIMITERS
-
 def detect_nested_sequences(s: str,
-                            pairs: typing.Dict[str, str] = None
+                            pairs: typing.Dict[str, str] = None,
+                            asTree: bool = False
                             ) -> typing.List[typing.Tuple[int,int,int,str,str]]:
     r"""Detects nested sequences (balanced and properly nested delimiters) in a string.
 
 .. |nbsp| unicode:: 0xA0
    :trim:
 
-The function supports any opening/closing pairs supplied |nbsp|
-(default: (), [], {}).
+The function supports any valid opening/closing pairs (by default these are: (), [], {}).
 
 Returns:
 =======
@@ -470,9 +466,15 @@ List of spans, nesting depth (1 is the outermost), and open & close characters:
 
 
 .. note::
-    GPT-5 mini, via Duck.ai, in answer to the query "stack-based python code for detecting nested sequences in a string"
+    Initial idea taken from GPT-5 mini, via Duck.ai, in answer to the query "stack-based python code for detecting nested sequences in a string", then develped by the author to use treelib
 """
     # NOTE: 2026-03-24 10:41:25 Stack-based function.
+
+    import quantities as pq
+    from core import scipyen_quantities as scq
+    from core.utilities import unique
+    from core import prog
+    from core.prog import scipywarn
 
     if pairs is None:
         pairs = {'(': ')', '[': ']', '{': '}'}
@@ -480,22 +482,53 @@ List of spans, nesting depth (1 is the outermost), and open & close characters:
     open_to_close: dict = pairs
     close_to_open: dict = {c: o for o, c in open_to_close.items()}
     stack: typing.List[typing.Tuple[str,int,int]] = []  # (open_char, index, depth)
+    nodeStack: list[Node] = []
     results: typing.List[typing.Tuple[int,int,int,str,str]] = []
     max_depth: int = 0
+
+    tree: Tree = Tree(identifier="Sequences")
+
+    # ensure a root node even if no sequences are detected
+    rootNode: Node = tree.create_node(identifier="Root", tag="Root") # aleays have the root node
+
+    seq_index: int  = 0
 
     for i, ch in enumerate(s):
         if ch in open_to_close:
             depth = len(stack) + 1
             stack.append((ch, i, depth))
+
             if depth > max_depth:
                 max_depth = depth
 
+            node = Node(identifier=f"s_{seq_index}", tag=f"s_{seq_index}", data = (i, ch, depth, False))
+            seq_index += 1
+
+            # print(f"opening character found: '{ch}' -> opening node {node.tag} with data {node.data} and pushed to stack ")
+
+            nodeStack.append(node)
+
+            if depth == 1:
+                # print(f"adding node {node.tag} to 'root'")
+                tree.add_node(node, parent=rootNode.tag)
+
+            else:
+                if len(nodeStack) > 1:
+                    # print(f"adding node {node.tag} to {nodeStack[-2].tag}")
+                    tree.add_node(node, parent = nodeStack[-2])
+
         elif ch in close_to_open:
             if not stack:
-                # unmatched closing; skip or handle as needed
+                # unmatched closing -> skip
                 continue
 
             open_ch, open_i, open_depth = stack.pop()
+
+            node = nodeStack.pop()
+
+            # print(f"node {node.tag} with data {node.data} popped from stack")
+
+            data = (open_i, i, open_depth, open_ch, ch)
 
             expected_open = close_to_open[ch]
 
@@ -504,12 +537,24 @@ List of spans, nesting depth (1 is the outermost), and open & close characters:
                 # If needed, you can implement error handling/recovery here.
                 continue
 
-            results.append((open_i, i, open_depth, open_ch, ch))
+            sub_s = s[data[0]:data[1]+1][1:-1]
+            delims = unique(sorted(_s if len(_s.strip()) == 0 else _s.strip() for _s in DELIMITERS.findall(sub_s)))
+
+            node.data = Bunch({"coords":data, "closed":True, "openchar": data[3], "closechar": data[4], "sub":sub_s, "deimiters": delims})
+            # node.data = data + (True, s[data[0]:data[1]+1])
+            # print(f"closing character found : '{ch}' for opening character '{open_ch}' -> last node from stack: {node.tag} -> closing with {node.data}")
+
+            results.append(data)
 
     # results currently in order of encountering closes; sort by open index if desired
     results.sort(key=lambda x: x[0]) # <- sorted by open index
 
-    return results
+    return tree if asTree else results
+
+def timed_detect_nested_sequences(*args, **kwargs):
+    from core.prog import timefunc
+    return timefunc(detect_nested_sequences)(*args, **kwargs)
+
 
 def parse_sequence(s: str, check: bool = False) -> typing.Optional[typing.Union[typing.Sequence, np.ndarray, Tribool]]:
     r"""Parses a string into a sequence of scalars, a plain numpy array or Quantity array.
@@ -527,168 +572,296 @@ Returns Tribool(False) when s is invalid, Tribool(None) when s is "intermediate"
     import quantities as pq
     from core import scipyen_quantities as scq
     from core.utilities import unique
+    from core import prog
+    from core.prog import scipywarn
 
     seqdepth = lambda x: x[2]
     openchar = lambda x: x[3]
     closechar = lambda x: x[4]
     seqstring = lambda x,y: y[x[0]+1: x[1]] # string between brackets
     bseqstring = lambda x,y: y[x[0]: x[1]+1]# as the above but WITH enclosing brackets
-
     # as bseqstring but also return the part of 'y' NOT in bseqstring,
     # effectively splits the original string into the sequence and everything else
     bseqstringsplit = lambda x,y: (y[x[0]: x[1]+1], y[:x[0]] + y[x[1]+1:])
 
-    seqs = detect_nested_sequences(s)
 
-    # print(f"{len(seqs)} sequences detected")
-
-    if len(seqs) == 1:
-        # one sequence = case of strings like [x y z] and optional units symbol
-        ochar = openchar(seqs[0])
-        ss = bseqstringsplit(seqs[0], s)
-        # print(f"ss = {ss}")
-        # first element is ALWAYS the bracketed sequence string, and is guaranteed
-        # by the detection function
-        # here we get the un-bracketed version straight on
-        s_ = ss[0][1:-1]  # un-bracketed version
-        # figure out if the sequence is delimited by spaces or commas
-        # if spaces => this came from a numpy array
-        # if commas => this came from a python list, in which case it should NOT
-        # be followed by a unit-like string; for example, a string like '[x,y] pA'
-        # is syntactically wrong
-        delims = unique(sorted(DELIMITERS.findall(s_)))
-        # print(f"delims = {delims}")
-
-        val = None
-
-        if len(delims) == 0 or len(delims) > 2:
-            return Tribool(False) # flag as Invalid so validator may attempt fixup
-
-        elif len(delims) == 2:
-            # bring down to one delimiter only, one of " " (space) "," (comma) or ", " (comma-space)
-            if delims[0] == " " and "," in delims[1]:
-                delims = delims[-1:] # so that delims remains a list
-            else:
-                return Tribool(False)
-
-        if delims[0] == " ":
-            if ochar == "{":
-                # set case
-                ss_ = s_.split(delims[0])
-                v_ = list()
-                try:
-                    for p in ss_:
-                        if NUMBER_MATCH.match(p):
-                            v_.append(eval(p))
-
-                    val = set(v_)
-                except:
-                    return Tribool(False)
-
-            else:
-                # numpy array case
-                try:
-                    val = np.fromstring(s_, sep = delims[0])
-                except:
-                    return Tribool(False)
-
-        elif "," in delims[0]:
-            # print("comma seq: ")
-            # case of python list or tuple
-            fn = None # list | tuple | set
-
-
-            if ochar == "[":
-                fn = list
-                # -> list (deque is represented as lists, so
-                # it is up to the user to figure this out)
-
-            elif ochar == "(":
-                # -> tuple
-                fn = tuple
-
-            elif ochar == "{":
-                # -> set; NOTE: dict NOT supported here
-                fn = set
-
-            else:
-                return Tribool(False)
-                # raise SyntaxError(f"Cannot parse substring {ss} into a sequence or set")
-
-            ss_ = s_.split(delims[0])
-
-            # print(f"sub-parts ss_ = {ss_}")
-
-            if any(p in (".", " ", "") for p in ss_):
-                return Tribool() # incomplete sequence, flag as intermediate
-
-
-            # check for any units symbols in the elements
-            val = list()
-
-            for p in ss_:
-                m = NUMBER_MATCH.match(p)
-                if m:
-                    v = eval(p[slice(*m.span())])
-
-                    d = DIMENSIONALITY_STRING.search(p)
-
-                    if d:
-                        dim = p[slice(*d.span())]
-                        v *= scq.unitQuantityFromNameOrSymbol(dim)
-
-                    val.append(v)
-
+    def _parse_node_data_(node, tree):
+        print(f"parsing node {node.tag}")
+        child_node_tags = tree.is_branch(node.tag)
+        if len(child_node_tags):
+            print(f"\t-> {len(child_node_tags)} children")
+            val = []
+            for child_tag in child_node_tags:
+                print(f"\t to parse {child_tag} subnode")
+                val_ = _parse_node_data_(tree.get_node(child_tag), tree)
+                if isinstance(val_, Tribool):
+                    return val_
                 else:
+                    val.append(val_)
+            # return val
+
+        else:
+            print(f"{node.tag} data = {node.data}")
+            ochar = openchar(node.data.coords)
+            print(f"ochar: '{ochar}'")
+            ss = bseqstringsplit(node.data.coords, s)
+            print(f"ss = {ss}")
+            ss_ = bseqstring(node.data.coords, s)
+            print(f"ss_ = {ss_}")
+            # first element is ALWAYS the bracketed sequence string, and is guaranteed
+            # by the detection function
+            # here we get the un-bracketed version straight on
+            s_ = ss[0][1:-1]  # un-bracketed version
+            print(f"s_ = {s_}")
+            # figure out if the sequence is delimited by spaces or commas
+            # if spaces => this came from a numpy array
+            # if commas => this came from a python list, in which case it should NOT
+            # be followed by a unit-like string; for example, a string like '[x,y] pA'
+            # is syntactically wrong
+            # delims = unique(sorted(DELIMITERS.findall(s_)))
+
+            # this one preserves the space delimiter but conflates similar non-space delimiters like ':' and ': '
+            delims = unique(sorted(_s if len(_s.strip()) == 0 else _s.strip() for _s in DELIMITERS.findall(s_)))
+
+            print(f"delims = {delims}")
+
+            val = None
+
+            if len(delims) in (0,1) and ochar == "(":
+                # might be a complex string representation
+                # WARNING: 2027-01-01 23:46:36
+                # complex('x + yj') WILL FAIL (malformed argument) but complex('x+yj') is valid
+                # so let's correct that
+                # NOTE: 2027-01-01 23:43:59
+                # on the other hand, eval('x + yj') and eval('x+yj') are both valid
+                # and return the same complex number (4+3j)
+                if len(delims) == 1 and len(delims[0].strip()) == 0:
+                    ss0 = ss[0].strip().replace(" ", "")
+                else:
+                    ss0 = ss[0]
+
+                try:
+                    val = complex(ss0)
+
+                except:
+                    scipywarn(f"cannot evaluate {ss0}")
                     return Tribool(False)
 
-            if len(val) == 0:
-                return Tribool()
+                if len(ss)> 1:
+                    d__ = DIMENSIONALITY_STRING.search(ss[1])
+                    if d__:
+                        dim__ = ss[1][slice(*d__.span())]
+                        val *= scq.unitQuantityFromNameOrSymbol(dim__)
 
-            if fn:
-                val = fn(val)
-
-            # raise SyntaxError(f"Cannot parse substring {ss[0]} into a sequence or set")
-
-            # print(f"value from {ss[0]} -> {val}")
-
-        if len(ss) == 2:
-            # print(f"last bit: '{ss[1]}'")
-            if len(ss[1].strip()):
-                u = None
-                if DIMENSIONALITY_STRING.match(ss[1].strip()):
-                    u = scq.unitQuantityFromNameOrSymbol(ss[1])
-
-                # print(f"from '{ss[1]}' -> {u}")
-
-                if isinstance(val, set):
-                    return Tribool(False)
-
-                elif isinstance(val, (tuple, list)):
-                    if all(isinstance(v, pq.Quantity) for v in val):
+                    else:
                         return Tribool(False)
 
-                    val = np.array(val)
+                return val
 
-                elif not isinstance(val, np.ndarray):
-                    return Tribool(False)
+            elif len(delims) == 2:
+                # bring down to one delimiter only, one of " " (space) "," (comma) or ", " (comma-space)
+                if delims[0] == " " and "," in delims[1]:
+                    delims = delims[-1:] # so that delims remains a list
 
-                if isinstance(u, pq.UnitQuantity):
-                    val = val * u
+                elif "," in delims[0] and ":" in delims[1]:
+                    make_dict = True
                 else:
                     return Tribool(False)
+
+            elif len(delims) > 2:
+                return Tribool(False) # flag as Invalid so validator may attempt fixup
+
+            if delims[0] == " ": # -> numpy array OR standard python set
+                if ochar == "{":
+                    # set case
+                    ss_ = s_.split(delims[0])
+                    v_ = list()
+                    try:
+                        for p in ss_:
+                            if NUMBER_MATCH.match(p):
+                                v_.append(eval(p))
+
+                        val = set(v_)
+                    except:
+                        return Tribool(False)
+
+                else:
+                    # numpy array case
+                    try:
+                        val = np.fromstring(s_, sep = delims[0])
+                    except:
+                        return Tribool(False)
+
+            elif "," in delims[0]:
+                # print("comma seq: ")
+                # case of standard python list, tuple, or set
+                fn = None
+
+                if ochar == "[":
+                    fn = list
+                    # -> list (deque is represented as lists, so only return list here
+                    # and leave up to the user to 'cast' to deque if needed)
+
+                elif ochar == "(":
+                    # -> tuple
+                    fn = tuple
+
+                elif ochar == "{":
+                    # -> dict | set
+                    fn = dict if make_dict else set
+
+                else:
+                    return Tribool(False)
+                    # raise SyntaxError(f"Cannot parse substring {ss} into a sequence or set")
+
+                ss_ = s_.split(delims[0])
+
+                print(f"sub-parts of ss -> ss_ = {ss_}")
+
+                if any(p in (".", " ", "") for p in ss_):
+                    return Tribool() # incomplete sequence, flag as intermediate
+
+
+                # check for any units symbols in the elements
+                val = []
+
+                print(f"fn is {fn}")
+
+                for p in ss_:
+                    print(f"p -> {p}")
+                    if ":" in p:
+                        p_ = p.split(":")
+                        print(f"p_ -> {p_}")
+                        if not make_dict or len(p_) != 2:
+                            scipywarn(f"Ambiguous collection element specification: {p}")
+                            return Tribool(False) # flag as invalid
+
+                        try:
+                            key = eval(p_[0])
+                            print(f"key -> {key}")
+                            if not prog.is_hashable(key):
+                                scipywarn("Key objects must be hashable")
+                                return Tribool(False) # flag as invalid
+
+                        except:
+                            scipywarn(f"Could not eval {p_[0]}")
+                            return Tribool(False) # flag as invalid
+                            # return Tribool() # flag as intermediate
+
+                        # try:
+                        #     value = parse_sequence(p_[1])
+
+                        p1 = p_[1].strip()
+
+                        if (p1.startswith("'") and p1.endswith("'")
+                            or (p1.startswith('"') and p1.endswith('"'))):
+                            v = p1
+
+                        else:
+                            m_ = COMPLEX_NUMBER_MATCH.match(p1) or NUMBER_MATCH.match(p1)
+                            print(f"m_ -> {m_}")
+
+                            if m_:
+                                v = eval(p1[slice(*m_.span())])
+
+                                d_ = DIMENSIONALITY_STRING.search(p1)
+                                print(f"d_ -> {d_}")
+
+                                # if d_:
+                                if d_ and d_.span()[0] == m_.span()[-1]:
+                                    dim_ = p1[slice(*d_.span())]
+                                    v *= scq.unitQuantityFromNameOrSymbol(dim_)
+
+
+                            else:
+                                scipywarn(f"Could not parse {p_[1]} ({p1})")
+                                return Tribool(False)
+
+                        print(f"v -> {v}")
+
+                        val.append((key, v))
+
+                    else:
+                        pp = p.strip()
+                        if ((pp.startswith("'") and pp.endswith("'"))
+                            or (pp.startswith('"') and pp.endswith('"'))):
+                            # this is a string -> OK to go into a list
+                            val.append(pp)
+
+                        else:
+                            m = COMPLEX_NUMBER_MATCH.match(pp) or NUMBER_MATCH.match(pp)
+                            print(f"m -> {m}")
+                            if m:
+                                v = eval(pp[slice(*m.span())])
+
+                                print(f" -> v = {v}")
+
+                                d = DIMENSIONALITY_STRING.search(pp)
+                                print(f"d -> {d}")
+
+                                if d:
+                                    dim = pp[slice(*d.span())]
+                                    v *= scq.unitQuantityFromNameOrSymbol(dim)
+
+                                val.append(v)
+
+                            else:
+                                scipywarn(f"Could not parse {p} ({pp})")
+                                return Tribool(False)
+
+                if len(val) == 0:
+                    return Tribool()
+
+                if fn:
+                    val = fn(val)
+
+                # raise SyntaxError(f"Cannot parse substring {ss[0]} into a sequence or set")
+
+                # print(f"value from {ss[0]} -> {val}")
+
+            if len(ss) == 2:
+                # print(f"last bit: '{ss[1]}'")
+                if len(ss[1].strip()):
+                    u = None
+                    if DIMENSIONALITY_STRING.match(ss[1].strip()):
+                        u = scq.unitQuantityFromNameOrSymbol(ss[1])
+
+                    # print(f"from '{ss[1]}' -> {u}")
+
+                    if isinstance(val, set):
+                        return Tribool(False)
+
+                    elif isinstance(val, (tuple, list)):
+                        if all(isinstance(v, pq.Quantity) for v in val):
+                            return Tribool(False)
+
+                        val = np.array(val)
+
+                    elif not isinstance(val, np.ndarray):
+                        return Tribool(False)
+
+                    if isinstance(u, pq.UnitQuantity):
+                        val = val * u
+                    else:
+                        return Tribool(False)
 
         return val
 
-    elif len(seqs) > 1:
-        depths = unique(list(map(seqdepth, seqs)))
-        # print(f"depths = {depths}")
-        if len(depths) > 1 or any(d>1 for d in depths):
-            return Tribool(False)
-            # raise SyntaxError(f"Strings with nested sequences are NOT supported: {s}")
 
-    elif len(seqs) == 0:
-        # no sequence detected by searching for brackets
+    # a tree with only a root node has len 1; an empty tree has len 0 (which will NEVER happen)
+    # thus, len(tree) equals the number of detected sequences + 1 !
+    tree = detect_nested_sequences(s, asTree=True)
+    nodes = [tree[node_id] for node_id in tree.expand_tree() if node_id != "Root"]
+
+    print(f"{len(nodes)} sequences detected")
+
+    # depths = unique(seqdepth(seqnode.data) for seqnode in nodes)
+    # print(f"depths = {depths}")
+
+    make_dict = False
+
+    if len(tree) == 1:
+        # no sequence detected by searching for specified delimiters
         # maybe this is a non-bracketed sequence;
         # HOWEVER:
         # the forms below are acceptable and should resolve to array([0.1 0.2 0.3]) * pA:
@@ -811,6 +984,35 @@ Returns Tribool(False) when s is invalid, Tribool(None) when s is "intermediate"
         else:
             return Tribool(False)
 
+    # if len(nodes) == 1:
+    elif len(tree) == 2: # one sequence = case of strings like [x y z] and optional units symbol
+        nodes = [tree[node_id] for node_id in tree.expand_tree() if node_id != "Root"]
+        return _parse_node_data_(nodes[0], tree)
+
+    # elif len(nodes) > 1:
+    elif len(tree) > 2:
+        # several, possibly nested sequences -> final result is a list
+        # individual element in the list might also be a list if it was parsed
+        # into nested sequences
+        result = []
+        nodes = [tree[node_id] for node_id in tree.expand_tree() if node_id != "Root"]
+        topnodes = [node for node in nodes if tree.level(node.tag) == 1]
+        for node in topnodes:
+            val = _parse_node_data_(node, tree)
+            if isinstance(val, Tribool):
+                return val
+
+            result.append(val)
+
+        return result
+        # udepths = unique([seqdepth(node.data) for node in nodes])
+        # # depths = unique(list(map(seqdepth, seqs)))
+        # print(f"unique depths = {udepths}")
+        # if len(udepths) > 1 or any(d>1 for d in udepths):
+        #     return Tribool(False)
+            # raise SyntaxError(f"Strings with nested sequences are NOT supported: {s}")
+
+    # elif len(nodes) == 0:
     return Tribool()
 
 def str2sequence(s: str) -> typing.List[str]:

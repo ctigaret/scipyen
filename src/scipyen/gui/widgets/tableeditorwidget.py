@@ -348,8 +348,10 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
             self.currentSlice = self.currentSlice + 1
 
     def _proposeNewRowObject_(self, row:int):
-        if (isinstance(self._data_, (list, deque)) and len(self._data_)
-            and (all(
+        # from gui import quickdialog as qd
+        if isinstance(self._data_, (list, deque)):
+            if (len(self._data_)
+                and (all(
                     isinstance(d,
                                    (int, float, str, bool, complex,
                                     np.integer, np.floating, np.complexfloating,
@@ -358,28 +360,48 @@ class TableEditorWidget(QtWidgets.QWidget, Ui_TableEditorWidget):
                                 )
                     for d in self._data_
                     ))):
-            obj = self._data_[row]
-            if isinstance(obj, (int, float, str, bool, complex)):
-                return type(obj())
+                obj = self._data_[row]
+                if isinstance(obj, (int, float, str, bool, complex)):
+                    return type(obj())
 
-            elif isinstance(obj, (np.integer, np.floating, np.complexfloating,
-                                    np.character, np.bool)):
-                if isinstance(obj, np.integer):
-                    return np.array([0])[0]
-                if isinstance(obj, np.floating):
-                    return np.array([0.])[0]
-                if isinstance(obj, np.complexfloating):
-                    return np.array([0j])[0]
-                if isinstance(obj, np.bool):
-                    return np.array([False])[0]
-                if isinstance(obj, np.character):
-                    return np.array([''])[0]
+                elif isinstance(obj, (np.integer, np.floating, np.complexfloating,
+                                        np.character, np.bool)):
+                    if isinstance(obj, np.integer):
+                        return np.array([0])[0]
 
-            elif isinstance(obj, pq.Quantity):
-                if isinstance(obj, pq.UnitQuantity):
-                    return deepcopy(obj)
+                    if isinstance(obj, np.floating):
+                        return np.array([0.])[0]
 
-                return 0*obj.units
+                    if isinstance(obj, np.complexfloating):
+                        return np.array([0j])[0]
+
+                    if isinstance(obj, np.bool):
+                        return np.array([False])[0]
+
+                    if isinstance(obj, np.character):
+                        return np.array([''])[0]
+
+                elif isinstance(obj, pq.Quantity):
+                    if isinstance(obj, pq.UnitQuantity):
+                        return deepcopy(obj)
+
+                    return 0*obj.units
+
+            else:
+                # ask user for literal specification of new data type
+                dlg = quickdialog.Quickdialog(self, "New row")
+                inputField = quickdialog.StringInput(dlg, "Object type:")
+                inputField.variable.undoAvailable = True
+                inputField.variable.redoAvailable = True
+                inputField.variable.setClearButtonEnabled(True)
+                inputField.variable.setToolTip("Enter the type of the object to be appended or inserted in the the data")
+                dlg.addwidget(inputField)
+                dlg.adjustSize()
+                if dlg.exec() == 0:
+                    return
+                typeName = inputField.text()
+                if len(typeName.strip()) == 0:
+                    return
 
     def _getCategoricalDataColumnIndexes_(self):
         if isinstance(self._dataModel_._modelData_, pd.DataFrame):

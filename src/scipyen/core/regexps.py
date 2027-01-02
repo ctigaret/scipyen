@@ -110,6 +110,14 @@ DELIMITERS = re.compile(r'[,\s;:|]+')
 # use with by calling its match() or search() method
 NUMBER_MATCH = re.compile(r'^\d+\.?\d*')
 
+NUMBER_PATTERN_STR = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
+
+COMPLEX_PATTERN_J = rf"(?<![\w.])[+-]?{NUMBER_PATTERN_STR}(?:[+-]{NUMBER_PATTERN_STR})?j(?!\w)"
+
+COMPLEX_PATTERN_j = rf"(?<![\w.])[+-]?(?:{NUMBER_PATTERN_STR})?(?:[+-]{NUMBER_PATTERN_STR})?j(?!\w)"
+
+COMPLEX_NUMBER_MATCH = re.compile(COMPLEX_PATTERN_J)
+
 DIMENSIONALITY_STRING = re.compile(r'([a-zA-Zμ\$\£\€\¢\¥ΩÅ°ᵒ]+?[μ\$\£\€\¢\¥ΩÅ°ᵒ\w*/]*?$)')
 
 BRACKETED_SEQUENCE = re.compile(r'[\[|\(|\{](.+?)[\]|\)|\}]')
@@ -125,6 +133,10 @@ NAKED_QUANTITY_SEQUENCE = re.compile(r'([0-9.+-]+?[,]{0,1})([\s])(\s\*\s){0,1}([
 HTML_TAG_RE = re.compile(r"</?[A-Za-z][A-Za-z0-9:-]*(?:\s+[^<>]*?)?\s*/?>")
 
 SCIENTIFIC_NUMBER_FORMAT_MATCH = re.compile(r'(^[\d]+?[.]??[\d]*?)((e|E)[+-]?[\d]*)')
+
+
+
+
 
 # makes sure there is at most a single dot or decimal separator
 # Examples:

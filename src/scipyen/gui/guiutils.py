@@ -81,7 +81,7 @@ class NumericStringValidator(QtGui.QValidator):
 
 .. warning::
 
-    Incomplete; needs handling of complex numbers and more flexibility wrt locale, decimal v hex etc
+    Incomplete: needs handling of complex numbers and more flexibility wrt locale, decimal v hex etc
 """
     # TODO 2026-04-09 00:43:04
     # complex numbers, lists of complex numbers, other string representations
@@ -95,7 +95,8 @@ class NumericStringValidator(QtGui.QValidator):
         r"""Implements Validator.validate().
 .. warning::
 
-    Unlike the Qt6 class, which returns only, QtGui.QValidator.State,  PyQt6 this is supposed to return a triple: QtGui.QValidator.State, str, int
+    Unlike the Qt6 class, which returns only QtGui.QValidator.State, in PyQt6
+    this is supposed to return a 3-tuple: QtGui.QValidator.State, str, int
 
 """
         from core.strutils import isnumber, is_sequence, parse_sequence, detect_nested_sequences

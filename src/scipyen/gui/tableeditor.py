@@ -15,7 +15,7 @@ copy/paste entire selection, not just row/column names ⇐ in TableEditorWidget
 #### BEGIN core python modules
 # from __future__ import print_function
 
-import os, inspect, warnings, traceback, datetime, typing, sys  # noqa: I001
+import os, inspect, traceback, datetime, typing, sys  # noqa: I001,F401
 from functools import (singledispatch, singledispatchmethod)  # noqa: F401
 from collections import deque
 

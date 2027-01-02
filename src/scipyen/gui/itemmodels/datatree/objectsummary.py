@@ -574,7 +574,7 @@ class ObjectSummary:
     @_summarizeObject_.register(bool)
     @_summarizeObject_.register(Tribool)
     def __summarizeObject__(self, obj: bool | Tribool):  # noqa: F811
-        self.Icon = getIcon("checkmark")
+        self.Icon = getIcon("checkmark") if isinstance(obj, bool) else getIcon("box")
         self.Size.display = "1"
 
     @_summarizeObject_.register(bytes)

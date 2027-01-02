@@ -2024,7 +2024,7 @@ class ComplexSpinBox(QtWidgets.QFrame):
     _default_internal_maximum_real = _default_internal_maximum_imag =  math.inf
 
     def __init__(self, parent: QtWidgets.QWidget | None = None,
-                 units: pq.Quantity | float | complex | int | None = None,
+                 units: pq.Quantity | float | complex | int | None = None,  # noqa: PYI041
                  singleStepReal: float | None = None,
                  singleStepImag: float | None = None,
                  stepTypeReal:  QtWidgets.QAbstractSpinBox.StepType | None = None,
@@ -2665,16 +2665,6 @@ class GenericInputWidget(QtWidgets.QFrame):
         self._vartypes_ = set()
         self._vartype_names_ = []
 
-        self._alwaysUseArrayEditor_ = kwargs.pop("alwaysUseArrayEditor", False)
-
-        if not isinstance(self._alwaysUseArrayEditor_, bool):
-            self._alwaysUseArrayEditor_ = False
-
-        self._alwaysUseQuantitySpinbox_ = kwargs.pop("alwaysUseQuantitySpinbox", False)
-
-        if not isinstance(self._alwaysUseQuantitySpinbox_, bool):
-            self._alwaysUseQuantitySpinbox_ = False
-
         if not isinstance(varType, type):
             self._value_ = varType
             self._vartypes_.add(type(self._value_))
@@ -2949,19 +2939,21 @@ class GenericInputWidget(QtWidgets.QFrame):
         if isinstance(val, InputSpec):
             default = val.default
             valueChoices = val.choices
-            self._vartypes_ += (val.type, )
+            if val.type not in self._vartypes_:
+                self._vartypes_ += (val.type, )
 
         elif isinstance(val, pq.UnitQuantity):
             default = val
             # if val == pq.dimensionless:
             valueChoices = None
-            self._vartypes_ += (type(val),)
-
+            if type(val) not in self._vartypes_:
+                self._vartypes_ += (type(val),)
 
         else:
             default = val
             valueChoices = None
-            self._vartypes_ += (type(val), )
+            if type(val) not in self._vartypes_:
+                self._vartypes_ += (type(val), )
 
 
         if len(self._vartypes_) > 1 and type(dataclasses.MISSING) in self._vartypes_:
@@ -3172,14 +3164,7 @@ class GenericInputWidget(QtWidgets.QFrame):
                 w.valueChanged.connect(self._slot_inputValueChanged)
 
             elif t in (float, np.floating):
-                if self.alwaysUseQuantitySpinbox:
-                    w = QuantitySpinBox(parent=self)
-
-                elif self.alwaysUseArrayEditor:
-                    w = ArrayEditorWidget(parent=self)
-
-                else:
-                    w = QtWidgets.QDoubleSpinBox(parent = self)
+                w = QuantitySpinBox(parent=self)
 
                 w.setMinimum(sys.float_info.min)
                 w.setMaximum(sys.float_info.max)
@@ -3228,21 +3213,12 @@ class GenericInputWidget(QtWidgets.QFrame):
                 w.valuechanged.connect(self._slot_inputValueChanged)
 
             elif t in (pq.Quantity, np.ndarray):
-                if isinstance(value, t):
-                    if value.size == 1 and not self.alwaysUseArrayEditor:
-                        w = QuantitySpinBox(parent=self)
-
-                    else:
-                        w = ArrayEditorWidget(parent=self)
-
-                    w.setValue(value)
-
+                if t.size == 1:
+                    w = QuantitySpinBox(parent=self)
                 else:
-                    if self.alwaysUseArrayEditor:
-                        w = ArrayEditorWidget(parent=self)
-                    else:
-                        w = QuantitySpinBox(parent=self)
+                    w = ArrayEditorWidget(parent=self)
 
+                w.setValue(value)
                 w.sig_valueChanged.connect(self._slot_inputValueChanged)
 
             elif t in (tuple, list, set):
@@ -3305,27 +3281,35 @@ class GenericInputWidget(QtWidgets.QFrame):
     def validate(self, *args) -> bool:
         return True # for now...
 
-    @property
-    def alwaysUseArrayEditor(self) -> bool:
-        return self._alwaysUseArrayEditor_
-
-    @alwaysUseArrayEditor.setter
-    def alwaysUseArrayEditor(self, val: bool):
-        oldVal = self._alwaysUseArrayEditor_
-        self._alwaysUseArrayEditor_ = val is True
-        # if val is True and not isinstance(self._inputWidget_, ArrayEditorWidget):
-        # TODO: 2026-12-31 19:09:02 finish me:
-        # switch input widget ot the new type ONLY WHERE APPROPRIATE
-        # i.e., check the type of the current value
-
-    @property
-    def alwaysUseQuantitySpinbox(self) -> bool:
-        return self._alwaysUseQuantitySpinbox_
-
-    @alwaysUseQuantitySpinbox.setter
-    def alwaysUseQuantitySpinbox(self, val: bool):
-        oldVal = self._alwaysUseQuantitySpinbox_
-        self._alwaysUseQuantitySpinbox_ = val is True
-        # TODO: 2026-12-31 19:09:02 finish me
-        # switch input widget ot the new type ONLY WHERE APPROPRIATE
-        # i.e., check the type of the current value
+#     @property
+#     def alwaysUseArrayEditor(self) -> bool:
+#         return self._alwaysUseArrayEditor_
+#
+#     @alwaysUseArrayEditor.setter
+#     def alwaysUseArrayEditor(self, val: bool):
+#         oldVal = self._alwaysUseArrayEditor_
+#         self._alwaysUseArrayEditor_ = val is True
+#         # if val is True and not isinstance(self._inputWidget_, ArrayEditorWidget):
+#         # TODO: 2026-12-31 19:09:02 finish me:
+#         # switch input widget ot the new type ONLY WHERE APPROPRIATE
+#         # i.e., check the type of the current value
+#         value = self.value()
+#         self.setValue(value)
+#
+#     @property
+#     def alwaysUseQuantitySpinbox(self) -> bool:
+#         return self._alwaysUseQuantitySpinbox_
+#
+#     @alwaysUseQuantitySpinbox.setter
+#     def alwaysUseQuantitySpinbox(self, val: bool):
+#         oldVal = self._alwaysUseQuantitySpinbox_
+#         self._alwaysUseQuantitySpinbox_ = val is True
+#         # TODO: 2026-12-31 19:09:02 finish me
+#         # switch input widget to the new type ONLY WHERE APPROPRIATE
+#         # i.e., check the type of the current value
+#
+#         if isinstance(self._inputWidget_, QtWidgets.QDoubleSpinBox):
+#
+#         value = self.value()
+#
+#         self.setValue(value)
